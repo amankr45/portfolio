@@ -1,0 +1,115 @@
+"""
+Portfolio API
+"""
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from app.core.config import (
+    SEED_DATABASE_ON_STARTUP,
+)
+from app.api.achievement import (
+    router as achievement_router,
+)
+from app.api.certificate import (
+    router as certificate_router,
+)
+from app.api.contact import (
+    router as contact_router,
+)
+from app.api.education import (
+    router as education_router,
+)
+from app.api.experience import (
+    router as experience_router,
+)
+from app.api.personal_info import (
+    router as personal_info_router,
+)
+from app.api.portfolio import (
+    router as portfolio_router,
+)
+from app.api.project import (
+    router as project_router,
+)
+from app.api.skill import (
+    router as skill_router,
+)
+from app.api.skill_category import (
+    router as skill_category_router,
+)
+from app.api.social_link import (
+    router as social_link_router,
+)
+from app.api.upload import (
+    router as upload_router,
+)
+from app.exception.handlers import (
+    register_exception_handlers,
+)
+from app.startup.startup import (
+    run_startup_tasks,
+)
+
+
+@asynccontextmanager
+async def lifespan(
+    app: FastAPI,
+):
+    """
+    Execute application startup and shutdown tasks.
+    """
+
+    if SEED_DATABASE_ON_STARTUP:
+        run_startup_tasks()
+
+    yield
+
+
+app = FastAPI(
+    title="Aman Kumar Portfolio API",
+    description="Backend API powering my personal portfolio website.",
+    version="1.0.0",
+    contact={
+        "name": "Aman Kumar",
+        "email": "amankrpes@gmail.com",
+    },
+    license_info={
+        "name": "MIT",
+    },
+    lifespan=lifespan,
+)
+
+register_exception_handlers(app)
+
+app.mount(
+    "/uploads",
+    StaticFiles(directory="uploads"),
+    name="uploads",
+)
+
+app.include_router(contact_router)
+app.include_router(personal_info_router)
+app.include_router(project_router)
+app.include_router(skill_category_router)
+app.include_router(skill_router)
+app.include_router(experience_router)
+app.include_router(education_router)
+app.include_router(certificate_router)
+app.include_router(social_link_router)
+app.include_router(achievement_router)
+app.include_router(upload_router)
+app.include_router(portfolio_router)
+
+
+@app.get("/")
+def home():
+    """
+    Health check endpoint.
+    """
+
+    return {
+        "message": "Portfolio API is running 🚀",
+    }

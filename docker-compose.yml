@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: portfolio-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: portfolio_db
+      POSTGRES_USER: portfoliodb
+      POSTGRES_PASSWORD: portfoliodb123
+
+    ports:
+      - "5436:5432"
+
+    volumes:
+      - portfolio_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  portfolio_postgres_data:

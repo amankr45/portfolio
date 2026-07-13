@@ -1,0 +1,98 @@
+"""
+Upload Service
+
+Business logic for file uploads.
+"""
+
+from pathlib import Path
+
+from fastapi import HTTPException, UploadFile, status
+
+from app.constants.upload_folder import (
+    UploadFolder,
+)
+from app.core.file_storage import (
+    delete_file,
+    save_file,
+)
+from app.core.upload_config import (
+    ALLOWED_CONTENT_TYPES,
+    ALLOWED_EXTENSIONS,
+    MAX_FILE_SIZE,
+)
+from app.schemas.file import (
+    FileUploadResponse,
+)
+
+
+class UploadService:
+    """
+    Service for uploading files.
+    """
+
+    def upload(
+        self,
+        file: UploadFile,
+        folder: UploadFolder,
+    ) -> FileUploadResponse:
+        """
+        Upload a file.
+        """
+
+        extension = Path(
+            file.filename
+        ).suffix.lower()
+
+        if extension not in ALLOWED_EXTENSIONS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only JPG, JPEG, PNG, WEBP and PDF files are allowed.",
+            )
+
+        if file.content_type not in ALLOWED_CONTENT_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Unsupported file type.",
+            )
+
+        contents = file.file.read()
+
+        if len(contents) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Maximum file size is 10 MB.",
+            )
+
+        file.file.seek(0)
+
+        file_path = save_file(
+            file=file,
+            folder=folder,
+        )
+
+        filename = Path(file_path).name
+
+        return FileUploadResponse(
+            filename=filename,
+            file_path=file_path,
+            file_url=f"/{file_path}",
+            content_type=file.content_type,
+            file_size=len(contents),
+        )
+
+
+    def delete(
+        self,
+        file_path: str,
+    ) -> None:
+        """
+        Delete an uploaded file.
+        """
+
+        deleted = delete_file(file_path)
+
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="File not found.",
+            )

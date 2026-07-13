@@ -1,0 +1,77 @@
+"""
+Personal Information Service
+"""
+
+from app.exception.duplicate_resource_exception import (
+    DuplicateResourceException,
+)
+from app.exception.resource_not_found_exception import (
+    ResourceNotFoundException,
+)
+from app.models.personal_info import PersonalInfo
+from app.repositories.personal_info_repository import (
+    PersonalInfoRepository,
+)
+from app.schemas.personal_info import (
+    PersonalInfoCreate,
+)
+
+
+class PersonalInfoService:
+    """
+    Service for Personal Information.
+    """
+
+    def __init__(
+        self,
+        repository: PersonalInfoRepository,
+    ):
+        self.repository = repository
+
+    def save(
+        self,
+        data: PersonalInfoCreate,
+    ) -> PersonalInfo:
+        """
+        Save personal profile.
+        """
+
+        existing = self.repository.get_profile()
+
+        if existing:
+            raise DuplicateResourceException(
+                "Profile already exists."
+            )
+
+        profile = PersonalInfo(
+            name=data.name,
+            tagline=data.tagline,
+            hero_title=data.hero_title,
+            hero_description=data.hero_description,
+            email=data.email,
+            github=str(data.github),
+            linkedin=str(data.linkedin),
+            location=data.location,
+            resume_url=str(data.resume_url),
+            status=data.status,
+        )
+
+        return self.repository.save(
+            profile,
+        )
+
+    def get_profile(
+        self,
+    ) -> PersonalInfo:
+        """
+        Return personal profile.
+        """
+
+        profile = self.repository.get_profile()
+
+        if profile is None:
+            raise ResourceNotFoundException(
+                "Profile not found."
+            )
+
+        return profile
