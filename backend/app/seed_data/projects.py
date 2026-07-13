@@ -20,7 +20,7 @@ PROJECTS = [
             "RESTful backend powering my portfolio website using FastAPI, "
             "SQLAlchemy, PostgreSQL, Alembic, and Docker."
         ),
-        "github_url": "",
+        "github_url": "https://github.com/amankr45/portfolio",
         "live_url": None,
         "image_url": None,
         "status": "In Progress",
