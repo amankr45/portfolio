@@ -20,6 +20,9 @@ from app.seed.education_seed import (
 from app.seed.experience_seed import (
     seed_experiences,
 )
+from app.seed.personal_info_seed import (
+    seed_personal_info,
+)
 from app.seed.project_highlight_seed import (
     seed_project_highlights,
 )
@@ -46,6 +49,8 @@ def seed_database(
     """
     Execute all seeders in the correct order.
     """
+
+    seed_personal_info(db)
 
     seed_skill_categories(db)
     seed_skills(db)

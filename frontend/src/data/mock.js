@@ -1,0 +1,174 @@
+// Portfolio Mock Data - Will be replaced by backend API calls
+
+export const personalInfo = {
+  name: "Aman Kumar",
+  tagline: "CS Undergrad & Full-Stack Developer",
+  heroTitle: ["Crafting", "Efficient", "Code"],
+  heroDescription:
+    "Computer Science undergraduate with a passion for building high-performance web applications and solving complex algorithmic challenges. Transforming logic into elegant, scalable solutions.",
+  email: "amankrpes@gmail.com",
+  github: "https://github.com/amankr45",
+  linkedin: "https://linkedin.com/in/aman-kumar-nistcse",
+  location: "India",
+  resumeUrl: "#",
+  status: "OPEN_TO_WORK",
+};
+
+export const metrics = [
+  { label: "PROBLEMS_SOLVED", value: "100+" },
+  { label: "PROJECTS_BUILT", value: "5+" },
+  { label: "STACK", value: "FULL_STACK" },
+];
+
+export const navLinks = [
+  { label: "HOME", href: "#home" },
+  { label: "PROJECTS", href: "#projects" },
+  { label: "SKILLS", href: "#skills" },
+  { label: "ACHIEVEMENTS", href: "#achievements" },
+  { label: "CONTACT", href: "#contact" },
+];
+
+export const aboutData = {
+  title: "ABOUT_ME",
+  description:
+    "I'm a Computer Science undergraduate (Class of 2027) with a strong foundation in Full Stack Web Development. I build interactive user interfaces with React.js and develop robust backend systems with Java and Python. My approach combines clean code architecture with algorithmic precision to deliver solutions that perform.",
+  highlights: [
+    { label: "FOCUS", value: "Full-Stack Development" },
+    { label: "APPROACH", value: "Algorithm-First Design" },
+    { label: "EDUCATION", value: "B.Tech CSE (2027)" },
+    { label: "STATUS", value: "Actively Learning" },
+  ],
+};
+
+export const projectsData = [
+  {
+    id: 1,
+    title: "Personal Portfolio Website",
+    codeName: "PROJECT_FOLIO",
+    description:
+      "Developed a responsive personal portfolio showcasing technical skills with modern UI/UX principles. Features smooth animations, dark theme, and optimized performance.",
+    techStack: ["React.js", "CSS3", "Vite"],
+    highlights: [
+      "Responsive design with Flexbox & Grid",
+      "Modern UI/UX with micro-animations",
+      "Deployed via Vercel with CI/CD",
+    ],
+    github: "https://github.com/amankr45",
+    live: "#",
+    status: "DEPLOYED",
+  },
+  {
+    id: 2,
+    title: "Algorithmic Problem Solver",
+    codeName: "PROJECT_ALGO",
+    description:
+      "Comprehensive collection of 100+ solved DSA problems covering sorting algorithms, graph traversals, dynamic programming, and advanced data structures.",
+    techStack: ["Java", "Python", "DSA"],
+    highlights: [
+      "100+ problems on LeetCode",
+      "Core algorithms: Sorting, Graphs, DP",
+      "Optimized for time & space complexity",
+    ],
+    github: "https://github.com/amankr45",
+    live: null,
+    status: "ACTIVE",
+  },
+  {
+    id: 3,
+    title: "Task Management System",
+    codeName: "PROJECT_TASK",
+    description:
+      "Full-stack task management application with user authentication, CRUD operations, and real-time updates. Built with modern web technologies.",
+    techStack: ["React.js", "Node.js", "MongoDB"],
+    highlights: [
+      "User authentication & authorization",
+      "RESTful API architecture",
+      "Real-time task updates",
+    ],
+    github: "https://github.com/amankr45",
+    live: null,
+    status: "IN_DEV",
+  },
+];
+
+export const skillsData = {
+  categories: [
+    {
+      name: "LANGUAGES",
+      skills: [
+        { name: "Java", level: 85 },
+        { name: "Python", level: 80 },
+        { name: "JavaScript", level: 82 },
+        { name: "SQL", level: 75 },
+        { name: "HTML/CSS", level: 90 },
+      ],
+    },
+    {
+      name: "FRAMEWORKS",
+      skills: [
+        { name: "React.js", level: 85 },
+        { name: "Node.js", level: 70 },
+        { name: "Express.js", level: 68 },
+        { name: "Tailwind CSS", level: 80 },
+      ],
+    },
+    {
+      name: "TOOLS",
+      skills: [
+        { name: "Git/GitHub", level: 88 },
+        { name: "VS Code", level: 90 },
+        { name: "MongoDB", level: 72 },
+        { name: "Vercel", level: 75 },
+        { name: "Linux", level: 65 },
+      ],
+    },
+  ],
+};
+
+export const achievementsData = [
+  {
+    id: 1,
+    title: "100+ LeetCode Problems",
+    description: "Solved 100+ data structures and algorithms problems covering arrays, trees, graphs, and dynamic programming.",
+    icon: "code",
+    metric: "100+",
+    metricLabel: "PROBLEMS",
+  },
+  {
+    id: 2,
+    title: "Full-Stack Projects",
+    description: "Built and deployed multiple full-stack web applications using modern frameworks and best practices.",
+    icon: "layers",
+    metric: "5+",
+    metricLabel: "PROJECTS",
+  },
+  {
+    id: 3,
+    title: "B.Tech Computer Science",
+    description: "Pursuing Bachelor of Technology in Computer Science & Engineering with focus on software development.",
+    icon: "graduation",
+    metric: "2027",
+    metricLabel: "CLASS_OF",
+  },
+  {
+    id: 4,
+    title: "Open Source Contributor",
+    description: "Active contributor to open source projects on GitHub, collaborating with developers worldwide.",
+    icon: "git",
+    metric: "10+",
+    metricLabel: "REPOS",
+  },
+];
+
+export const contactData = {
+  title: "INITIATE_CONTACT",
+  description: "Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.",
+  formFields: [
+    { name: "name", label: "YOUR_NAME", type: "text", placeholder: "Enter your name..." },
+    { name: "email", label: "YOUR_EMAIL", type: "email", placeholder: "Enter your email..." },
+    { name: "subject", label: "SUBJECT", type: "text", placeholder: "What's this about?" },
+    { name: "message", label: "MESSAGE", type: "textarea", placeholder: "Tell me about your project..." },
+  ],
+};
+
+

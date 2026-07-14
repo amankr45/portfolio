@@ -25,6 +25,12 @@ def register_exception_handlers(
 ) -> None:
     """
     Register global exception handlers.
+    
+    All error responses follow the format:
+    {
+        "error": "Human-readable error message",
+        "details": {...}  # Optional detailed error information
+    }
     """
 
     @app.exception_handler(
@@ -37,7 +43,8 @@ def register_exception_handlers(
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content={
-                "detail": str(exception),
+                "error": str(exception),
+                "details": None,
             },
         )
 
@@ -51,7 +58,8 @@ def register_exception_handlers(
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content={
-                "detail": str(exception),
+                "error": str(exception),
+                "details": None,
             },
         )
 
@@ -65,7 +73,8 @@ def register_exception_handlers(
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={
-                "detail": str(exception),
+                "error": str(exception),
+                "details": None,
             },
         )
 
@@ -79,7 +88,8 @@ def register_exception_handlers(
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
-                "detail": str(exception),
+                "error": str(exception),
+                "details": None,
             },
         )
 
@@ -93,7 +103,8 @@ def register_exception_handlers(
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
-                "detail": exception.errors(),
+                "error": "Request validation failed",
+                "details": exception.errors(),
             },
         )
 
@@ -107,6 +118,7 @@ def register_exception_handlers(
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
-                "detail": "Internal Server Error",
+                "error": "Internal Server Error",
+                "details": None,
             },
         )
