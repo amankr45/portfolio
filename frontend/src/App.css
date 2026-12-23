@@ -1,4 +1,4 @@
-﻿/* ========================================
+/* ========================================
    AMAN KUMAR | Portfolio — Dark Terminal Aesthetic
    ======================================== */
 
@@ -8,11 +8,12 @@
   --bg-secondary: #0c0c15;
   --bg-card: #0f0f1a;
   --bg-card-hover: #14142a;
-  --border-color: #1a1a30;
+  --border-color: #2e2e4d;
+  --border-interactive: #6b6b8a;
   --border-accent: rgba(0, 229, 255, 0.15);
   --text-primary: #e4e4ec;
-  --text-secondary: #6e6e8a;
-  --text-muted: #44445a;
+  --text-secondary: #9a9ab8;
+  --text-muted: #8484a3;
   --accent: #00e5ff;
   --accent-dim: #00b8d4;
   --accent-glow: rgba(0, 229, 255, 0.12);
@@ -141,7 +142,7 @@ body {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
@@ -156,7 +157,7 @@ body {
 .mobile-menu-btn {
   display: none;
   background: none;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   color: var(--text-secondary);
   padding: 8px;
   border-radius: 8px;
@@ -343,7 +344,7 @@ body {
   font-weight: 500;
   letter-spacing: 0.06em;
   text-decoration: none;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   cursor: pointer;
   transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
 }
@@ -1005,7 +1006,7 @@ body {
   text-decoration: none;
   padding: 10px 14px;
   border-radius: 8px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   background: var(--bg-card);
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
@@ -1060,7 +1061,7 @@ a.contact-link-item:hover {
 .form-group input,
 .form-group textarea {
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   border-radius: 8px;
   padding: 12px 14px;
   color: var(--text-primary);
@@ -1164,7 +1165,7 @@ a.contact-link-item:hover {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
