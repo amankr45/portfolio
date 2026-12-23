@@ -210,6 +210,15 @@ def get_portfolio_service(
     achievement_service: AchievementService = Depends(
         get_achievement_service,
     ),
+    experience_service: ExperienceService = Depends(
+        get_experience_service,
+    ),
+    education_service: EducationService = Depends(
+        get_education_service,
+    ),
+    certificate_service: CertificateService = Depends(
+        get_certificate_service,
+    ),
 ) -> PortfolioService:
     """
     Dependency for PortfolioService.
@@ -220,4 +229,7 @@ def get_portfolio_service(
         project_service,
         skill_category_service,
         achievement_service,
+        experience_service,
+        education_service,
+        certificate_service,
     )

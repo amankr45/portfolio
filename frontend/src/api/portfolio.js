@@ -72,12 +72,12 @@ export const getFeaturedCertificates = () =>
 /**
  * Fetch all experience entries
  */
-export const getExperience = () => apiClient.get('/experience');
+export const getExperience = () => apiClient.get('/experiences');
 
 /**
  * Fetch all education entries
  */
-export const getEducation = () => apiClient.get('/education');
+export const getEducation = () => apiClient.get('/educations');
 
 /**
  * Fetch personal info

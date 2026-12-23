@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
+import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
@@ -41,6 +41,9 @@ const PortfolioProvider = ({ children }) => {
           projectsData: mockData.projectsData,
           skillsData: mockData.skillsData,
           achievementsData: mockData.achievementsData,
+          experiencesData: mockData.experiencesData,
+          educationsData: mockData.educationsData,
+          certificatesData: mockData.certificatesData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -92,6 +95,11 @@ const Portfolio = () => {
       <main>
         <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />
+        <CareerTimeline
+          experiencesData={data.experiencesData}
+          educationsData={data.educationsData}
+          certificatesData={data.certificatesData}
+        />
         <Projects projectsData={data.projectsData} />
         <Skills skillsData={data.skillsData} />
         <Achievements achievementsData={data.achievementsData} />

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
+import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { isValidResumeUrl } from "../utils/portfolioAdapter";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -167,6 +168,16 @@ const Hero = ({ personalInfo, metrics }) => {
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
+            {isValidResumeUrl(personalInfo.resumeUrl) && (
+              <a
+                href={personalInfo.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cta-resume"
+              >
+                <FileText size={15} /> VIEW_RESUME
+              </a>
+            )}
             <a
               href={personalInfo.github}
               target="_blank"
