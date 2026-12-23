@@ -13,6 +13,7 @@ from app.constants.upload_folder import (
 )
 from app.core.file_storage import (
     delete_file,
+    list_files as list_stored_files,
     save_file,
 )
 from app.core.upload_config import (
@@ -96,3 +97,13 @@ class UploadService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="File not found.",
             )
+
+    def list_files(
+        self,
+        folder: UploadFolder | None = None,
+    ) -> list[dict]:
+        """
+        List uploaded files in storage.
+        """
+
+        return list_stored_files(folder=folder)

@@ -33,6 +33,32 @@ class PersonalInfoCreate(BaseModel):
     status: str
 
 
+class PersonalInfoUpdate(BaseModel):
+    """
+    Update schema.
+    """
+
+    name: str | None = None
+
+    tagline: str | None = None
+
+    hero_title: str | None = None
+
+    hero_description: str | None = None
+
+    email: EmailStr | None = None
+
+    github: HttpUrl | None = None
+
+    linkedin: HttpUrl | None = None
+
+    location: str | None = None
+
+    resume_url: HttpUrl | None = None
+
+    status: str | None = None
+
+
 class PersonalInfoResponse(BaseModel):
     """
     Response schema.

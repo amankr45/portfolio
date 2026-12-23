@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
+import LoginPage from "./components/admin/LoginPage";
+import AdminDashboard from "./components/admin/AdminDashboard";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
@@ -102,16 +104,40 @@ const Portfolio = () => {
   );
 };
 
+const ProtectedRoute = ({ children }) => {
+  const location = useLocation();
+  const token = localStorage.getItem("auth_token");
+
+  if (!token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
 function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <PortfolioProvider>
-          <Routes>
-            <Route path="/" element={<Portfolio />} />
-            <Route path="*" element={<Portfolio />} />
-          </Routes>
-        </PortfolioProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/admin/*"
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <PortfolioProvider>
+                <Portfolio />
+              </PortfolioProvider>
+            }
+          />
+        </Routes>
       </BrowserRouter>
     </ErrorBoundary>
   );

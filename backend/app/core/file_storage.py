@@ -92,3 +92,41 @@ def delete_file(
     path.unlink()
 
     return True
+
+
+def list_files(
+    folder: UploadFolder | None = None,
+) -> list[dict]:
+    """
+    List uploaded files, optionally filtered by folder.
+    """
+
+    import mimetypes
+
+    folders = (
+        {folder.value: DIRECTORIES[folder.value]}
+        if folder is not None
+        else DIRECTORIES
+    )
+
+    items: list[dict] = []
+    for folder_name, directory in folders.items():
+        if not directory.exists():
+            continue
+        for entry in sorted(directory.iterdir()):
+            if not entry.is_file():
+                continue
+            file_path = str(entry)
+            content_type, _ = mimetypes.guess_type(entry.name)
+            items.append(
+                {
+                    "filename": entry.name,
+                    "file_path": file_path,
+                    "file_url": f"/{file_path}",
+                    "content_type": content_type or "application/octet-stream",
+                    "file_size": entry.stat().st_size,
+                    "folder": folder_name,
+                }
+            )
+
+    return items
