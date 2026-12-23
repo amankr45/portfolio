@@ -8,6 +8,51 @@
 import * as mockData from '../data/mock';
 
 /**
+ * Check whether an external URL is valid and non-placeholder
+ * Filters out null, undefined, empty strings, and '#' dead anchors.
+ */
+export const isValidExternalUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  return trimmed.length > 0 && trimmed !== '#';
+};
+
+/**
+ * Normalize a project status string into a CSS modifier class name
+ */
+export const getStatusClassName = (status) => {
+  const normalized = (status || 'ACTIVE')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_]+/g, '-');
+  return `status-${normalized}`;
+};
+
+/**
+ * Adapt a single backend ProjectResponse to frontend format
+ */
+export const adaptProject = (project) => {
+  if (!project) return null;
+  return {
+    id: project.id,
+    title: project.title,
+    codeName: project.code_name || project.codeName || `PROJECT_${project.id}`,
+    description: project.description || '',
+    techStack: Array.isArray(project.technologies)
+      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.name))
+      : project.techStack || [],
+    highlights: Array.isArray(project.highlights)
+      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.text))
+      : [],
+    github: project.github_url ?? project.github ?? null,
+    live: project.live_url ?? project.live ?? null,
+    image: project.image_url ?? project.image ?? null,
+    status: project.status || 'ACTIVE',
+    featured: Boolean(project.featured),
+  };
+};
+
+/**
  * Adapt backend PortfolioResponse to frontend expected format
  *
  * Backend structure:
@@ -50,19 +95,7 @@ export const adaptPortfolioResponse = (backendData) => {
 
   // Transform projects data
   const projectsData = backendData?.projects
-    ? backendData.projects.map((project) => ({
-        id: project.id,
-        title: project.title,
-        codeName: project.code_name,
-        description: project.description,
-        techStack: (project.technologies || []).map((t) => t.name),
-        highlights: (project.highlights || []).map((h) => h.text),
-        github: project.github_url,
-        live: project.live_url,
-        image: project.image_url,
-        status: project.status || 'ACTIVE',
-        featured: project.featured || false,
-      }))
+    ? backendData.projects.map(adaptProject)
     : mockData.projectsData;
 
   // Transform skills data - group by category

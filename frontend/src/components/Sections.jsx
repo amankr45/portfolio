@@ -1,12 +1,18 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  getStatusClassName,
+  isValidExternalUrl,
+} from "../utils/portfolioAdapter";
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,
@@ -76,56 +82,241 @@ const About = ({ aboutData }) => {
   );
 };
 
-const Projects = ({ projectsData }) => {
+const Projects = ({ projectsData = [] }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const [selectedTech, setSelectedTech] = useState("ALL");
+  const [selectedStatus, setSelectedStatus] = useState("ALL");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+
+  const technologies = useMemo(() => {
+    const techSet = new Set();
+    projectsData.forEach((project) => {
+      (project.techStack || []).forEach((tech) => {
+        if (tech) techSet.add(tech);
+      });
+    });
+    return Array.from(techSet);
+  }, [projectsData]);
+
+  const statuses = useMemo(() => {
+    const statusSet = new Set();
+    projectsData.forEach((project) => {
+      if (project.status) statusSet.add(project.status);
+    });
+    return Array.from(statusSet);
+  }, [projectsData]);
+
+  const filteredProjects = useMemo(() => {
+    return projectsData.filter((project) => {
+      const matchesTech =
+        selectedTech === "ALL" ||
+        (project.techStack || []).includes(selectedTech);
+      const matchesStatus =
+        selectedStatus === "ALL" || project.status === selectedStatus;
+      const matchesFeatured = !featuredOnly || Boolean(project.featured);
+      return matchesTech && matchesStatus && matchesFeatured;
+    });
+  }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
+
+  const hasActiveFilters =
+    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
+
+  const resetFilters = () => {
+    setSelectedTech("ALL");
+    setSelectedStatus("ALL");
+    setFeaturedOnly(false);
+  };
+
   return (
-    <section id="projects" className="projects-section">
+    <section id="projects" ref={ref} className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
-      <div ref={ref} className="projects-grid">
-        {projectsData.map((project, i) => (
-          <motion.div
-            key={project.id}
-            className="project-card"
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: 0.15 * i }}
-          >
-            <div className="project-card-header">
-              <span className="project-codename">{project.codeName}</span>
-              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
-                <span className="status-indicator" />
-                {project.status}
-              </span>
-            </div>
-            <h3 className="project-title">{project.title}</h3>
-            <p className="project-desc">{project.description}</p>
-            <ul className="project-highlights">
-              {project.highlights.map((h, j) => (
-                <li key={j}>
-                  <ChevronRight size={12} className="hl-arrow" />
-                  {h}
-                </li>
+
+      <div className="projects-filter-toolbar" aria-label="Project filters">
+        <div className="filter-group">
+          <span className="filter-label">TECH_STACK</span>
+          <div className="filter-chips" role="group" aria-label="Filter by technology">
+            <button
+              type="button"
+              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
+              onClick={() => setSelectedTech("ALL")}
+              aria-pressed={selectedTech === "ALL"}
+            >
+              ALL
+            </button>
+            {technologies.map((tech) => (
+              <button
+                key={tech}
+                type="button"
+                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
+                onClick={() =>
+                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
+                }
+                aria-pressed={selectedTech === tech}
+              >
+                {tech}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="filter-controls-row">
+          <div className="filter-group">
+            <span className="filter-label">STATUS</span>
+            <div className="filter-chips" role="group" aria-label="Filter by status">
+              <button
+                type="button"
+                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
+                onClick={() => setSelectedStatus("ALL")}
+                aria-pressed={selectedStatus === "ALL"}
+              >
+                ALL
+              </button>
+              {statuses.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
+                  onClick={() =>
+                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
+                  }
+                  aria-pressed={selectedStatus === status}
+                >
+                  {status}
+                </button>
               ))}
-            </ul>
-            <div className="project-tech">
-              {project.techStack.map((t, j) => (
-                <span key={j} className="tech-badge">{t}</span>
-              ))}
             </div>
-            <div className="project-links">
-              <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
-                <Github size={15} /> SOURCE
-              </a>
-              {project.live && (
-                <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
-                  <ExternalLink size={15} /> LIVE
-                </a>
-              )}
-            </div>
-          </motion.div>
-        ))}
+          </div>
+
+          <div className="filter-meta-actions">
+            <button
+              type="button"
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              <Star size={14} />
+              <span>FEATURED</span>
+            </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              SHOWING {filteredProjects.length} OF {projectsData.length}
+            </span>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="filter-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={13} />
+                <span>RESET</span>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
+
+      {filteredProjects.length === 0 ? (
+        <div className="projects-empty-state">
+          <p className="projects-empty-title">NO_MATCHING_PROJECTS</p>
+          <p className="projects-empty-desc">
+            No projects match the current filter combination. Clear filters to view all projects.
+          </p>
+          <button
+            type="button"
+            className="filter-reset-cta"
+            onClick={resetFilters}
+          >
+            <RotateCcw size={15} />
+            <span>RESET FILTERS</span>
+          </button>
+        </div>
+      ) : (
+        <div className="projects-grid">
+          {filteredProjects.map((project, i) => (
+            <motion.article
+              key={project.id}
+              className="project-card"
+              initial={{ opacity: 0, y: 24 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
+            >
+              <Link
+                to={`/projects/${project.id}`}
+                className="project-cover-link"
+                aria-label={`View ${project.title} details`}
+              >
+                <ProjectCover
+                  image={project.image}
+                  title={project.title}
+                  codeName={project.codeName}
+                  variant="card"
+                />
+              </Link>
+
+              <div className="project-card-body">
+                <div className="project-card-header">
+                  <span className="project-codename">{project.codeName}</span>
+                  <div className="project-badges">
+                    {project.featured && (
+                      <span className="project-featured-badge">FEATURED</span>
+                    )}
+                    <span className={`project-status ${getStatusClassName(project.status)}`}>
+                      <span className="status-indicator" />
+                      {project.status}
+                    </span>
+                  </div>
+                </div>
+                <h3 className="project-title">
+                  <Link to={`/projects/${project.id}`} className="project-title-link">
+                    {project.title}
+                  </Link>
+                </h3>
+                <p className="project-desc">{project.description}</p>
+                <ul className="project-highlights">
+                  {(project.highlights || []).map((h, j) => (
+                    <li key={j}>
+                      <ChevronRight size={12} className="hl-arrow" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <div className="project-tech">
+                  {(project.techStack || []).map((t, j) => (
+                    <span key={j} className="tech-badge">{t}</span>
+                  ))}
+                </div>
+                <div className="project-links">
+                  <Link to={`/projects/${project.id}`} className="project-link details">
+                    VIEW DETAILS <ArrowRight size={14} />
+                  </Link>
+                  {isValidExternalUrl(project.github) && (
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-link"
+                    >
+                      <Github size={15} /> SOURCE
+                    </a>
+                  )}
+                  {isValidExternalUrl(project.live) && (
+                    <a
+                      href={project.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-link live"
+                    >
+                      <ExternalLink size={15} /> LIVE
+                    </a>
+                  )}
+                </div>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      )}
     </section>
   );
 };

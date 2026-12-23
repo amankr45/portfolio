@@ -54,8 +54,10 @@ export const projectsData = [
       "Deployed via Vercel with CI/CD",
     ],
     github: "https://github.com/amankr45",
-    live: "#",
+    live: null,
+    image: null,
     status: "DEPLOYED",
+    featured: true,
   },
   {
     id: 2,
@@ -71,7 +73,9 @@ export const projectsData = [
     ],
     github: "https://github.com/amankr45",
     live: null,
+    image: null,
     status: "ACTIVE",
+    featured: true,
   },
   {
     id: 3,
@@ -87,7 +91,9 @@ export const projectsData = [
     ],
     github: "https://github.com/amankr45",
     live: null,
+    image: null,
     status: "IN_DEV",
+    featured: false,
   },
 ];
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -7,10 +8,16 @@ const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState("#home");
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
+      if (isProjectDetailRoute) return;
       const sections = navLinks.map((l) => l.href.replace("#", ""));
       for (const sec of [...sections].reverse()) {
         const el = document.getElementById(sec);
@@ -22,18 +29,30 @@ const Header = () => {
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
     setMobileOpen(false);
-    const el = document.getElementById(href.replace("#", ""));
+    const targetId = href.replace("#", "");
+    if (location.pathname !== "/") {
+      navigate(`/${href}`, { state: { scrollTo: targetId } });
+      return;
+    }
+    const el = document.getElementById(targetId);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
-        <a href="#home" onClick={() => scrollTo("#home")} className="header-brand">
+        <a
+          href="/#home"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollTo("#home");
+          }}
+          className="header-brand"
+        >
           <Terminal size={18} className="brand-icon" />
           <span>AMAN_KUMAR</span>
         </a>
@@ -42,12 +61,12 @@ const Header = () => {
           {navLinks.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={`/${link.href}`}
               onClick={(e) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -59,6 +78,7 @@ const Header = () => {
           target="_blank"
           rel="noopener noreferrer"
           className="header-github-btn"
+          aria-label="GitHub Profile"
         >
           <Github size={16} />
         </a>
@@ -83,12 +103,12 @@ const Header = () => {
             {navLinks.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
+                href={`/${link.href}`}
                 onClick={(e) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>

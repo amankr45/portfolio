@@ -24,7 +24,7 @@ export const getProjectById = (id) => apiClient.get(`/projects/${id}`);
 /**
  * Fetch featured projects
  */
-export const getFeaturedProjects = () => apiClient.get('/projects?featured=true');
+export const getFeaturedProjects = () => apiClient.get('/projects/featured');
 
 /**
  * Create a new project
