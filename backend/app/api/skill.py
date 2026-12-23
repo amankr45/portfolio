@@ -6,6 +6,7 @@ REST API endpoints for Skills.
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.auth import require_admin
 from app.core.dependencies import get_skill_service
 from app.schemas.skill import (
     SkillCreate,
@@ -24,6 +25,7 @@ router = APIRouter(
     "/skill-categories/{category_id}/skills",
     response_model=SkillResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_skill(
     category_id: int,
