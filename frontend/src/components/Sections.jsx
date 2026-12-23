@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { createContact } from "../api";
 import { getErrorMessage } from "../utils/portfolioAdapter";
+import AccessibleLink from "./AccessibleLink";
 
 const iconMap = {
   code: Code2,
@@ -114,13 +115,25 @@ const Projects = ({ projectsData }) => {
               ))}
             </div>
             <div className="project-links">
-              <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
-                <Github size={15} /> SOURCE
-              </a>
+              <AccessibleLink
+                href={project.github}
+                external
+                icon={<Github size={15} />}
+                srSuffix={project.title ? `for ${project.title}` : undefined}
+                className="project-link"
+              >
+                SOURCE
+              </AccessibleLink>
               {project.live && (
-                <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
-                  <ExternalLink size={15} /> LIVE
-                </a>
+                <AccessibleLink
+                  href={project.live}
+                  external
+                  icon={<ExternalLink size={15} />}
+                  srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                  className="project-link live"
+                >
+                  LIVE
+                </AccessibleLink>
               )}
             </div>
           </motion.div>
@@ -253,18 +266,29 @@ const Contact = ({ personalInfo }) => {
             Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
-            <a href={`mailto:${personalInfo.email}`} className="contact-link-item">
-              <Mail size={18} />
+            <AccessibleLink
+              href={`mailto:${personalInfo.email}`}
+              icon={<Mail size={18} />}
+              className="contact-link-item"
+            >
               <span>{personalInfo.email}</span>
-            </a>
-            <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Linkedin size={18} />
+            </AccessibleLink>
+            <AccessibleLink
+              href={personalInfo.linkedin}
+              external
+              icon={<Linkedin size={18} />}
+              className="contact-link-item"
+            >
               <span>LinkedIn</span>
-            </a>
-            <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Github size={18} />
+            </AccessibleLink>
+            <AccessibleLink
+              href={personalInfo.github}
+              external
+              icon={<Github size={18} />}
+              className="contact-link-item"
+            >
               <span>GitHub</span>
-            </a>
+            </AccessibleLink>
             <div className="contact-link-item">
               <MapPin size={18} />
               <span>{personalInfo.location}</span>
@@ -344,15 +368,23 @@ const Footer = ({ personalInfo }) => (
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
-          <Github size={18} />
-        </a>
-        <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
-          <Linkedin size={18} />
-        </a>
-        <a href={`mailto:${personalInfo.email}`}>
-          <Mail size={18} />
-        </a>
+        <AccessibleLink
+          href={personalInfo.github}
+          external
+          label="GitHub profile"
+          icon={<Github size={18} />}
+        />
+        <AccessibleLink
+          href={personalInfo.linkedin}
+          external
+          label="LinkedIn profile"
+          icon={<Linkedin size={18} />}
+        />
+        <AccessibleLink
+          href={`mailto:${personalInfo.email}`}
+          label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
+          icon={<Mail size={18} />}
+        />
       </div>
     </div>
     <div className="footer-bar">

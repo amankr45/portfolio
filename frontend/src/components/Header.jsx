@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
 import { navLinks } from "../data/mock";
+import AccessibleLink from "./AccessibleLink";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -54,14 +55,13 @@ const Header = () => {
           ))}
         </nav>
 
-        <a
+        <AccessibleLink
           href="https://github.com/amankr45"
-          target="_blank"
-          rel="noopener noreferrer"
+          external
+          label="GitHub profile"
+          icon={<Github size={16} />}
           className="header-github-btn"
-        >
-          <Github size={16} />
-        </a>
+        />
 
         <button
           className="mobile-menu-btn"
@@ -167,14 +167,15 @@ const Hero = ({ personalInfo, metrics }) => {
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
-            <a
+            <AccessibleLink
               href={personalInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
+              external
+              icon={<ExternalLink size={14} />}
+              iconPosition="end"
               className="cta-secondary"
             >
-              VIEW_SOURCE <ExternalLink size={14} />
-            </a>
+              VIEW_SOURCE
+            </AccessibleLink>
           </motion.div>
         </div>
 
