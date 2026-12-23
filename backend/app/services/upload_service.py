@@ -12,6 +12,7 @@ from app.constants.upload_folder import (
     UploadFolder,
 )
 from app.core.file_storage import (
+    FileSizeLimitExceededError,
     delete_file,
     save_file,
 )
@@ -55,20 +56,17 @@ class UploadService:
                 detail="Unsupported file type.",
             )
 
-        contents = file.file.read()
-
-        if len(contents) > MAX_FILE_SIZE:
+        try:
+            file_path, file_size = save_file(
+                file=file,
+                folder=folder,
+                max_size=MAX_FILE_SIZE,
+            )
+        except FileSizeLimitExceededError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Maximum file size is 10 MB.",
-            )
-
-        file.file.seek(0)
-
-        file_path = save_file(
-            file=file,
-            folder=folder,
-        )
+            ) from exc
 
         filename = Path(file_path).name
 
@@ -77,7 +75,7 @@ class UploadService:
             file_path=file_path,
             file_url=f"/{file_path}",
             content_type=file.content_type,
-            file_size=len(contents),
+            file_size=file_size,
         )
 
 
