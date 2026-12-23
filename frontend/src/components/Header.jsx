@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { scrollToSection } from "../utils/scrollToSection";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -26,14 +27,20 @@ const Header = () => {
 
   const scrollTo = (href) => {
     setMobileOpen(false);
-    const el = document.getElementById(href.replace("#", ""));
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToSection(href);
   };
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
-        <a href="#home" onClick={() => scrollTo("#home")} className="header-brand">
+        <a
+          href="#home"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollTo("#home");
+          }}
+          className="header-brand"
+        >
           <Terminal size={18} className="brand-icon" />
           <span>AMAN_KUMAR</span>
         </a>
@@ -112,7 +119,7 @@ const Hero = ({ personalInfo, metrics }) => {
   }, [typedIndex, statusText.length]);
 
   return (
-    <section id="home" className="hero-section">
+    <section id="home" tabIndex={-1} className="hero-section">
       <div className="hero-bg-grid" />
       <div className="hero-content">
         <div className="hero-left">
@@ -162,7 +169,7 @@ const Hero = ({ personalInfo, metrics }) => {
               className="cta-primary"
               onClick={(e) => {
                 e.preventDefault();
-                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                scrollToSection("#contact");
               }}
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
