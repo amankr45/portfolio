@@ -134,18 +134,3 @@ export const getErrorMessage = (error) => {
 
   return 'Failed to load portfolio data. Please try again.';
 };
-
-/**
- * Merge partial data with existing data
- * Useful for incremental updates
- */
-export const mergePortfolioData = (existing, partial) => {
-  return {
-    personalInfo: { ...existing.personalInfo, ...partial.personalInfo },
-    projectsData: partial.projectsData || existing.projectsData,
-    skillsData: partial.skillsData || existing.skillsData,
-    achievementsData: partial.achievementsData || existing.achievementsData,
-    metrics: partial.metrics || existing.metrics,
-    aboutData: partial.aboutData || existing.aboutData,
-  };
-};
