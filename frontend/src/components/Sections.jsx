@@ -1,12 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar
+  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X
 } from "lucide-react";
 import { createContact } from "../api";
 import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
+import AccessibleLink from "./AccessibleLink";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -127,23 +128,49 @@ const About = ({ aboutData }) => {
   );
 };
 
-const Background = ({ experiencesData = [], educationsData = [], certificatesData = [] }) => {
+const CAREER_TABS = [
+  { id: "experience", label: "EXPERIENCE" },
+  { id: "education", label: "EDUCATION" },
+  { id: "certificates", label: "CERTIFICATES" },
+];
+
+const CareerTimeline = ({
+  experiencesData = [],
+  educationsData = [],
+  certificatesData = [],
+}) => {
+  const [activeTab, setActiveTab] = useState("experience");
+  const tabRefs = useRef([]);
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
 
-  const experiences = [...(experiencesData || [])].sort(
-    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
-  );
-  const educations = [...(educationsData || [])].sort(
-    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
-  );
-  const certificates = [...(certificatesData || [])].sort(
-    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
-  );
+  const handleTabKeyDown = (e, index) => {
+    let nextIndex = null;
+    if (e.key === "ArrowRight") {
+      nextIndex = (index + 1) % CAREER_TABS.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIndex = (index - 1 + CAREER_TABS.length) % CAREER_TABS.length;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = CAREER_TABS.length - 1;
+    }
 
-  if (experiences.length === 0 && educations.length === 0 && certificates.length === 0) {
-    return null;
-  }
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setActiveTab(CAREER_TABS[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const primaryEducation = educationsData[0];
+  const primaryEducationSummary = primaryEducation
+    ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(", ")
+    : "View Academic Background";
+  const certificateCountLabel =
+    certificatesData.length === 1
+      ? "1 Verified Credential"
+      : `${certificatesData.length} Verified Credentials`;
 
   return (
     <section id="background" aria-labelledby="background-heading" className="background-section">
@@ -152,115 +179,175 @@ const Background = ({ experiencesData = [], educationsData = [], certificatesDat
         title="BACKGROUND"
         subtitle="Work experience, education history, and credentials"
       />
-      <div ref={ref} className="background-content">
-        {experiences.length > 0 && (
-          <div className="background-subsection">
-            <div className="background-sub-header">
-              <Briefcase size={16} className="cat-icon" />
-              <span>EXPERIENCE</span>
-            </div>
-            <div className="timeline-list">
-              {experiences.map((exp, i) => (
-                <motion.article
-                  key={exp.id ?? `${exp.companyName}-${i}`}
-                  className="timeline-card"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={isInView ? { opacity: 1, y: 0 } : {}}
-                  transition={{ duration: 0.45, delay: 0.1 * i }}
-                >
-                  <div className="timeline-header">
-                    <div>
-                      <h3 className="timeline-title">{exp.position}</h3>
-                      <p className="timeline-org">{exp.companyName}</p>
+
+      <motion.div
+        ref={ref}
+        initial={{ opacity: 0, y: 24 }}
+        animate={isInView ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.5 }}
+      >
+        <div
+          className="career-tabs"
+          role="tablist"
+          aria-label="Career sections"
+        >
+          {CAREER_TABS.map((tab, index) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                id={`tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`panel-${tab.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                className={`career-tab ${isSelected ? "career-tab-active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === "experience" && (
+          <div
+            id="panel-experience"
+            role="tabpanel"
+            aria-labelledby="tab-experience"
+            className="career-panel"
+          >
+            {experiencesData.length > 0 ? (
+              <div className="timeline-rail">
+                {experiencesData.map((exp) => {
+                  const meta = [exp.companyName, exp.employmentType, exp.location]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div key={exp.id} className="timeline-item">
+                      <span className="timeline-dot" aria-hidden="true" />
+                      <article className="timeline-card">
+                        <div className="timeline-card-header">
+                          <div>
+                            <h3 className="timeline-title">{exp.position}</h3>
+                            {meta && <p className="timeline-meta">{meta}</p>}
+                          </div>
+                          {exp.dateRange && (
+                            <span className="timeline-date">{exp.dateRange}</span>
+                          )}
+                        </div>
+                        {exp.description && (
+                          <p className="timeline-desc">{exp.description}</p>
+                        )}
+                      </article>
                     </div>
-                    {exp.employmentType && (
-                      <span className="timeline-badge">{exp.employmentType}</span>
-                    )}
-                  </div>
-                  <div className="timeline-meta">
-                    <span className="timeline-meta-item">
-                      <Calendar size={13} />
-                      {formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking)}
-                    </span>
-                    {exp.location && (
-                      <span className="timeline-meta-item">
-                        <MapPin size={13} />
-                        {exp.location}
-                      </span>
-                    )}
-                  </div>
-                  {exp.description && <p className="timeline-desc">{exp.description}</p>}
-                </motion.article>
-              ))}
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="career-empty">NO_EXPERIENCE_RECORDS_FOUND</div>
+            )}
+
+            <div className="career-preview-strip">
+              <button
+                type="button"
+                className="career-preview-card"
+                onClick={() => setActiveTab("education")}
+              >
+                <div>
+                  <span className="career-preview-label">EDUCATION</span>
+                  <span className="career-preview-value">
+                    {primaryEducationSummary}
+                  </span>
+                </div>
+                <ArrowRight size={18} className="career-preview-arrow" />
+              </button>
+              <button
+                type="button"
+                className="career-preview-card"
+                onClick={() => setActiveTab("certificates")}
+              >
+                <div>
+                  <span className="career-preview-label">CERTIFICATES</span>
+                  <span className="career-preview-value">
+                    {certificateCountLabel}
+                  </span>
+                </div>
+                <ArrowRight size={18} className="career-preview-arrow" />
+              </button>
             </div>
           </div>
         )}
 
-        {educations.length > 0 && (
-          <div className="background-subsection">
-            <div className="background-sub-header">
-              <GraduationCap size={16} className="cat-icon" />
-              <span>EDUCATION</span>
-            </div>
-            <div className="timeline-list">
-              {educations.map((edu, i) => (
-                <motion.article
-                  key={edu.id ?? `${edu.institutionName}-${i}`}
-                  className="timeline-card"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={isInView ? { opacity: 1, y: 0 } : {}}
-                  transition={{ duration: 0.45, delay: 0.1 * i }}
-                >
-                  <div className="timeline-header">
-                    <div>
-                      <h3 className="timeline-title">
-                        {edu.degree}
-                        {edu.fieldOfStudy ? ` — ${edu.fieldOfStudy}` : ""}
-                      </h3>
-                      <p className="timeline-org">{edu.institutionName}</p>
+        {activeTab === "education" && (
+          <div
+            id="panel-education"
+            role="tabpanel"
+            aria-labelledby="tab-education"
+            className="career-panel"
+          >
+            {educationsData.length > 0 ? (
+              <div className="timeline-rail">
+                {educationsData.map((edu) => {
+                  const heading = [edu.degree, edu.fieldOfStudy]
+                    .filter(Boolean)
+                    .join(", ");
+                  const meta = [
+                    edu.institutionName,
+                    edu.location,
+                    edu.grade ? `Grade: ${edu.grade}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div key={edu.id} className="timeline-item">
+                      <span className="timeline-dot" aria-hidden="true" />
+                      <article className="timeline-card">
+                        <div className="timeline-card-header">
+                          <div>
+                            <h3 className="timeline-title">{heading}</h3>
+                            {meta && <p className="timeline-meta">{meta}</p>}
+                          </div>
+                          {edu.dateRange && (
+                            <span className="timeline-date">{edu.dateRange}</span>
+                          )}
+                        </div>
+                        {edu.description && (
+                          <p className="timeline-desc">{edu.description}</p>
+                        )}
+                      </article>
                     </div>
-                    {edu.grade && <span className="timeline-badge">{edu.grade}</span>}
-                  </div>
-                  <div className="timeline-meta">
-                    <span className="timeline-meta-item">
-                      <Calendar size={13} />
-                      {formatDateRange(edu.startDate, edu.endDate, edu.currentlyStudying)}
-                    </span>
-                    {edu.location && (
-                      <span className="timeline-meta-item">
-                        <MapPin size={13} />
-                        {edu.location}
-                      </span>
-                    )}
-                  </div>
-                  {edu.description && <p className="timeline-desc">{edu.description}</p>}
-                </motion.article>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="career-empty">NO_EDUCATION_RECORDS_FOUND</div>
+            )}
           </div>
         )}
 
-        {certificates.length > 0 && (
-          <div className="background-subsection">
-            <div className="background-sub-header">
-              <Award size={16} className="cat-icon" />
-              <span>CERTIFICATES</span>
-            </div>
-            <div className="certificates-grid">
-              {certificates.map((cert, i) => {
-                const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
-                return (
-                  <motion.article
-                    key={cert.id ?? `${cert.title}-${i}`}
-                    className="certificate-card"
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={isInView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 0.45, delay: 0.1 * i }}
-                  >
-                    <div className="cert-header">
-                      <Award size={18} className="cat-icon" />
-                      {cert.issueDate && (
-                        <span className="cert-date">{formatDateLabel(cert.issueDate)}</span>
+        {activeTab === "certificates" && (
+          <div
+            id="panel-certificates"
+            role="tabpanel"
+            aria-labelledby="tab-certificates"
+            className="career-panel"
+          >
+            {certificatesData.length > 0 ? (
+              <div className="certificates-grid">
+                {certificatesData.map((cert, index) => (
+                  <article key={cert.id} className="certificate-card">
+                    <div className="certificate-card-top">
+                      <span className="certificate-tag">
+                        VERIFIED_CREDENTIAL // {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {cert.dateRange && (
+                        <span className="certificate-date">{cert.dateRange}</span>
                       )}
                     </div>
                     <h3 className="cert-title">{cert.title}</h3>
@@ -269,22 +356,26 @@ const Background = ({ experiencesData = [], educationsData = [], certificatesDat
                       <p className="cert-id">ID: {cert.credentialId}</p>
                     )}
                     {hasCredentialUrl && (
-                      <a
+                      <AccessibleLink
                         href={cert.credentialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        external
+                        icon={<ExternalLink size={13} />}
+                        iconPosition="end"
+                        srSuffix={cert.title ? `for ${cert.title}` : undefined}
                         className="cert-verify-link"
                       >
-                        VERIFY_CREDENTIAL <ExternalLink size={13} />
-                      </a>
+                        VERIFY_CREDENTIAL
+                      </AccessibleLink>
                     )}
-                  </motion.article>
-                );
-              })}
-            </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="career-empty">NO_CERTIFICATES_FOUND</div>
+            )}
           </div>
         )}
-      </div>
+      </motion.div>
     </section>
   );
 };
@@ -292,7 +383,49 @@ const Background = ({ experiencesData = [], educationsData = [], certificatesDat
 const Projects = ({ projectsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const [selectedTech, setSelectedTech] = useState("ALL");
+  const [selectedStatus, setSelectedStatus] = useState("ALL");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+
+  const technologies = useMemo(() => {
+    const techSet = new Set();
+    projectsData.forEach((project) => {
+      (project.techStack || []).forEach((tech) => {
+        if (tech) techSet.add(tech);
+      });
+    });
+    return Array.from(techSet);
+  }, [projectsData]);
+
+  const statuses = useMemo(() => {
+    const statusSet = new Set();
+    projectsData.forEach((project) => {
+      if (project.status) statusSet.add(project.status);
+    });
+    return Array.from(statusSet);
+  }, [projectsData]);
+
+  const filteredProjects = useMemo(() => {
+    return projectsData.filter((project) => {
+      const matchesTech =
+        selectedTech === "ALL" ||
+        (project.techStack || []).includes(selectedTech);
+      const matchesStatus =
+        selectedStatus === "ALL" || project.status === selectedStatus;
+      const matchesFeatured = !featuredOnly || Boolean(project.featured);
+      return matchesTech && matchesStatus && matchesFeatured;
+    });
+  }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
+
+  const hasActiveFilters =
+    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
+
+  const resetFilters = () => {
+    setSelectedTech("ALL");
+    setSelectedStatus("ALL");
+    setFeaturedOnly(false);
+  };
+
   return (
     <section id="projects" aria-labelledby="projects-heading" className="projects-section">
       <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
@@ -330,20 +463,133 @@ const Projects = ({ projectsData }) => {
             {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
               <div className="project-links">
                 {isValidExternalUrl(project.github) && (
-                  <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
-                    <Github size={15} /> SOURCE
-                  </a>
+                  <AccessibleLink
+                    href={project.github}
+                    external
+                    icon={<Github size={15} />}
+                    srSuffix={project.title ? `for ${project.title}` : undefined}
+                    className="project-link"
+                  >
+                    SOURCE
+                  </AccessibleLink>
                 )}
                 {isValidExternalUrl(project.live) && (
-                  <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
-                    <ExternalLink size={15} /> LIVE
-                  </a>
+                  <AccessibleLink
+                    href={project.live}
+                    external
+                    icon={<ExternalLink size={15} />}
+                    srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                    className="project-link live"
+                  >
+                    LIVE
+                  </AccessibleLink>
                 )}
               </div>
             )}
-          </motion.div>
-        ))}
+          </div>
+        </div>
       </div>
+
+      {filteredProjects.length === 0 ? (
+        <div className="projects-empty-state">
+          <p className="projects-empty-title">NO_MATCHING_PROJECTS</p>
+          <p className="projects-empty-desc">
+            No projects match the current filter combination. Clear filters to view all projects.
+          </p>
+          <button
+            type="button"
+            className="filter-reset-cta"
+            onClick={resetFilters}
+          >
+            <RotateCcw size={15} />
+            <span>RESET FILTERS</span>
+          </button>
+        </div>
+      ) : (
+        <div className="projects-grid">
+          {filteredProjects.map((project, i) => (
+            <motion.article
+              key={project.id}
+              className="project-card"
+              initial={{ opacity: 0, y: 24 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
+            >
+              <Link
+                to={`/projects/${project.id}`}
+                className="project-cover-link"
+                aria-label={`View ${project.title} details`}
+              >
+                <ProjectCover
+                  image={project.image}
+                  title={project.title}
+                  codeName={project.codeName}
+                  variant="card"
+                />
+              </Link>
+
+              <div className="project-card-body">
+                <div className="project-card-header">
+                  <span className="project-codename">{project.codeName}</span>
+                  <div className="project-badges">
+                    {project.featured && (
+                      <span className="project-featured-badge">FEATURED</span>
+                    )}
+                    <span className={`project-status ${getStatusClassName(project.status)}`}>
+                      <span className="status-indicator" />
+                      {project.status}
+                    </span>
+                  </div>
+                </div>
+                <h3 className="project-title">
+                  <Link to={`/projects/${project.id}`} className="project-title-link">
+                    {project.title}
+                  </Link>
+                </h3>
+                <p className="project-desc">{project.description}</p>
+                <ul className="project-highlights">
+                  {(project.highlights || []).map((h, j) => (
+                    <li key={j}>
+                      <ChevronRight size={12} className="hl-arrow" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <div className="project-tech">
+                  {(project.techStack || []).map((t, j) => (
+                    <span key={j} className="tech-badge">{t}</span>
+                  ))}
+                </div>
+                <div className="project-links">
+                  <Link to={`/projects/${project.id}`} className="project-link details">
+                    VIEW DETAILS <ArrowRight size={14} />
+                  </Link>
+                  {isValidExternalUrl(project.github) && (
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-link"
+                    >
+                      <Github size={15} /> SOURCE
+                    </a>
+                  )}
+                  {isValidExternalUrl(project.live) && (
+                    <a
+                      href={project.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-link live"
+                    >
+                      <ExternalLink size={15} /> LIVE
+                    </a>
+                  )}
+                </div>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      )}
     </section>
   );
 };
@@ -450,21 +696,37 @@ const Contact = ({ personalInfo }) => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const successTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimeoutRef.current) {
+        clearTimeout(successTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (successTimeoutRef.current) {
+      clearTimeout(successTimeoutRef.current);
+      successTimeoutRef.current = null;
+    }
     setSubmitting(true);
+    setSubmitted(false);
     setError(null);
     try {
       await createContact(form);
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSubmitted(false), 4000);
+      successTimeoutRef.current = setTimeout(() => {
+        setSubmitted(false);
+        successTimeoutRef.current = null;
+      }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
     } finally {
       setSubmitting(false);
     }
@@ -485,21 +747,32 @@ const Contact = ({ personalInfo }) => {
             Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
-            <a href={`mailto:${personalInfo.email}`} className="contact-link-item">
-              <Mail size={18} />
+            <AccessibleLink
+              href={`mailto:${personalInfo.email}`}
+              icon={<Mail size={18} />}
+              className="contact-link-item"
+            >
               <span>{personalInfo.email}</span>
-            </a>
+            </AccessibleLink>
             {isValidExternalUrl(personalInfo.linkedin) && (
-              <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-                <Linkedin size={18} />
+              <AccessibleLink
+                href={personalInfo.linkedin}
+                external
+                icon={<Linkedin size={18} />}
+                className="contact-link-item"
+              >
                 <span>LinkedIn</span>
-              </a>
+              </AccessibleLink>
             )}
             {isValidExternalUrl(personalInfo.github) && (
-              <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-                <Github size={18} />
+              <AccessibleLink
+                href={personalInfo.github}
+                external
+                icon={<Github size={18} />}
+                className="contact-link-item"
+              >
                 <span>GitHub</span>
-              </a>
+              </AccessibleLink>
             )}
             <div className="contact-link-item">
               <MapPin size={18} />
@@ -509,21 +782,37 @@ const Contact = ({ personalInfo }) => {
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit}>
-          {submitted && (
-            <div className="form-success">
-              <span>MESSAGE_SENT_SUCCESSFULLY</span>
+          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {submitted && (
+                <div className="form-success">
+                  <span>MESSAGE_SENT_SUCCESSFULLY</span>
+                </div>
+              )}
             </div>
-          )}
-          {error && (
-            <div className="form-error">
-              <span>{error}</span>
+            <div role="alert" aria-live="assertive" aria-atomic="true">
+              {error && (
+                <div className="form-error">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    className="form-error-dismiss"
+                    onClick={() => setError(null)}
+                    aria-label="Dismiss error message"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
           <div className="form-row">
             <div className="form-group">
-              <label>YOUR_NAME</label>
+              <label htmlFor="contact-name">YOUR_NAME</label>
               <input
+                id="contact-name"
                 type="text"
+                autoComplete="name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Enter your name..."
@@ -531,9 +820,11 @@ const Contact = ({ personalInfo }) => {
               />
             </div>
             <div className="form-group">
-              <label>YOUR_EMAIL</label>
+              <label htmlFor="contact-email">YOUR_EMAIL</label>
               <input
+                id="contact-email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="Enter your email..."
@@ -542,8 +833,9 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label>SUBJECT</label>
+            <label htmlFor="contact-subject">SUBJECT</label>
             <input
+              id="contact-subject"
               type="text"
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
@@ -552,8 +844,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <div className="form-group">
-            <label>MESSAGE</label>
+            <label htmlFor="contact-message">MESSAGE</label>
             <textarea
+              id="contact-message"
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               placeholder="Tell me about your project..."
@@ -562,9 +855,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} />
+            <Send size={16} aria-hidden="true" />
             {submitting ? "SENDING..." : "SEND_MESSAGE"}
-            <ArrowRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         </form>
       </motion.div>
@@ -581,18 +874,26 @@ const Footer = ({ personalInfo }) => (
       </div>
       <div className="footer-links">
         {isValidExternalUrl(personalInfo.github) && (
-          <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
-            <Github size={18} />
-          </a>
+          <AccessibleLink
+            href={personalInfo.github}
+            external
+            label="GitHub profile"
+            icon={<Github size={18} />}
+          />
         )}
         {isValidExternalUrl(personalInfo.linkedin) && (
-          <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
-            <Linkedin size={18} />
-          </a>
+          <AccessibleLink
+            href={personalInfo.linkedin}
+            external
+            label="LinkedIn profile"
+            icon={<Linkedin size={18} />}
+          />
         )}
-        <a href={`mailto:${personalInfo.email}`}>
-          <Mail size={18} />
-        </a>
+        <AccessibleLink
+          href={`mailto:${personalInfo.email}`}
+          label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
+          icon={<Mail size={18} />}
+        />
       </div>
     </div>
     <div className="footer-bar">
@@ -601,4 +902,4 @@ const Footer = ({ personalInfo }) => (
   </footer>
 );
 
-export { About, Background, Projects, Skills, Achievements, Contact, Footer };
+export { About, CareerTimeline, Projects, Skills, Achievements, Contact, Footer };
