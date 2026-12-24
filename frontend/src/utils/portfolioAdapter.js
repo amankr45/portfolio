@@ -109,12 +109,29 @@ export const isValidResumeUrl = (url) => {
 
 /**
  * Check whether an external URL is valid and non-placeholder
- * Filters out null, undefined, empty strings, and '#' dead anchors.
+ * Filters out null, undefined, empty strings, '#' dead anchors, and non-HTTP schemes.
  */
 export const isValidExternalUrl = (url) => {
   if (typeof url !== 'string') return false;
   const trimmed = url.trim();
-  return trimmed.length > 0 && trimmed !== '#';
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed);
+};
+
+/**
+ * Return trimmed valid HTTP/HTTPS URL or null
+ */
+export const sanitizeExternalUrl = (url) =>
+  isValidExternalUrl(url) ? url.trim() : null;
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:)
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
 export const sanitizeExternalUrl = (url) => {
@@ -429,15 +446,46 @@ export const parseValidationErrors = (error) => {
  * Adapt backend errors to user-friendly messages
  */
 export const getErrorMessage = (error) => {
-  if (!error) return 'An unknown error occurred';
+  if (!error) return 'An unknown error occurred. Please try again.';
 
-  if (typeof error === 'string') return error;
+  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        error.originalError?.message ||
+        '';
 
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
+  const normalizedMessage = String(rawMessage).trim();
 
-  // Handle nested response error payload
-  if (error.response?.data?.error) return error.response.data.error;
+  // Translate Axios timeout failures into plain language
+  if (
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(normalizedMessage)
+  ) {
+    return 'The request timed out while connecting to the server. Please try again.';
+  }
+
+  // Translate Axios / browser network failures into plain language
+  const hasNetworkCode = code === 'ERR_NETWORK';
+  const hasNetworkText =
+    /^network error$/i.test(normalizedMessage) ||
+    /failed to fetch/i.test(normalizedMessage) ||
+    /network request failed/i.test(normalizedMessage);
+  const hasUnansweredRequest =
+    typeof error === 'object' &&
+    !error.status &&
+    !error.response &&
+    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
+
+  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
+    return 'Unable to reach the server right now. Please check your connection and try again.';
+  }
+
+  if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
 };

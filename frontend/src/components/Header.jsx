@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
@@ -23,6 +25,10 @@ const Header = () => {
   );
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
@@ -174,6 +180,14 @@ const Header = () => {
       }
     };
 
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      scrollToSection(targetHash);
+    };
+
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("hashchange", syncFromLocationHash);
@@ -197,7 +211,7 @@ const Header = () => {
     setMobileOpen(false);
     setActiveLink(targetHash);
     suppressSpyUntilRef.current = Date.now() + 600;
-    if (isProjectDetailRoute) {
+    if (location.pathname !== "/") {
       navigate(`/${targetHash}`, { state: { scrollTo: targetHash.slice(1) } });
       return;
     }
@@ -372,7 +386,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 View Source
               </AccessibleLink>
             )}
-          </div>
+          </motion.div>
         </div>
 
         <div className="hero-right">

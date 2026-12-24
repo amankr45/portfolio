@@ -1,83 +1,19 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, FileText, X
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidExternalUrl, parseValidationErrors } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  getStatusClassName,
+  isValidExternalUrl,
+} from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
-
-// Frontend validation limits mirror ContactCreate in backend/app/schemas/contact.py
-const CONTACT_FIELD_LIMITS = {
-  name: { min: 2, max: 100 },
-  subject: { min: 5, max: 255 },
-  message: { min: 10, max: 2000 },
-};
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const validateContactForm = (values) => {
-  const errors = {};
-  const trimmedName = values.name.trim();
-  const trimmedEmail = values.email.trim();
-  const trimmedSubject = values.subject.trim();
-  const trimmedMessage = values.message.trim();
-
-  if (!trimmedName) {
-    errors.name = `Name is required (at least ${CONTACT_FIELD_LIMITS.name.min} characters).`;
-  } else if (trimmedName.length < CONTACT_FIELD_LIMITS.name.min) {
-    errors.name = `Name must be at least ${CONTACT_FIELD_LIMITS.name.min} characters.`;
-  } else if (values.name.length > CONTACT_FIELD_LIMITS.name.max) {
-    errors.name = `Name must be at most ${CONTACT_FIELD_LIMITS.name.max} characters.`;
-  }
-
-  if (!trimmedEmail) {
-    errors.email = "Email address is required.";
-  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-    errors.email = "Please enter a valid email address.";
-  }
-
-  if (!trimmedSubject) {
-    errors.subject = `Subject is required (at least ${CONTACT_FIELD_LIMITS.subject.min} characters).`;
-  } else if (trimmedSubject.length < CONTACT_FIELD_LIMITS.subject.min) {
-    errors.subject = `Subject must be at least ${CONTACT_FIELD_LIMITS.subject.min} characters.`;
-  } else if (values.subject.length > CONTACT_FIELD_LIMITS.subject.max) {
-    errors.subject = `Subject must be at most ${CONTACT_FIELD_LIMITS.subject.max} characters.`;
-  }
-
-  if (!trimmedMessage) {
-    errors.message = `Message is required (at least ${CONTACT_FIELD_LIMITS.message.min} characters).`;
-  } else if (trimmedMessage.length < CONTACT_FIELD_LIMITS.message.min) {
-    errors.message = `Message must be at least ${CONTACT_FIELD_LIMITS.message.min} characters.`;
-  } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
-    errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
-  }
-
-  return errors;
-};
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const formatDateLabel = (dateStr) => {
-  if (!dateStr || typeof dateStr !== "string") return "";
-  const parts = dateStr.split("-");
-  if (parts.length >= 2) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
-      return `${MONTHS[monthIndex]} ${year}`;
-    }
-  }
-  return dateStr;
-};
-
-const formatDateRange = (startDate, endDate, isCurrent) => {
-  const start = formatDateLabel(startDate);
-  const end = isCurrent ? "Present" : formatDateLabel(endDate);
-  if (start && end) return `${start} — ${end}`;
-  return start || end || "";
-};
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,
@@ -725,28 +661,10 @@ const Contact = ({ personalInfo }) => {
     };
   }, []);
 
-  const handleFieldChange = (field, value) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (error) {
-      setError(null);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitted(false);
-
-    const validationErrors = validateContactForm(form);
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      setError("Please fix the highlighted fields before sending.");
-      return;
+  const submitContact = async () => {
+    if (successTimeoutRef.current) {
+      clearTimeout(successTimeoutRef.current);
+      successTimeoutRef.current = null;
     }
 
     setSubmitting(true);
@@ -768,18 +686,25 @@ const Contact = ({ personalInfo }) => {
         setFieldErrors(parsedFieldErrors);
       }
       const errorMessage = getErrorMessage(err);
-      setError(errorMessage || "Failed to send. Please try again.");
+      setError(errorMessage || "Unable to send your message right now. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const getDescribedBy = (field, hasHint = false) => {
-    const ids = [];
-    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
-    if (hasHint) ids.push(`contact-${field}-hint`);
-    return ids.length > 0 ? ids.join(" ") : undefined;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitContact();
   };
+
+  const handleFieldChange = (field) => (e) => {
+    if (error) setError(null);
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const mailtoHref = `mailto:${personalInfo?.email || ""}?subject=${encodeURIComponent(
+    form.subject || "Portfolio Inquiry"
+  )}&body=${encodeURIComponent(form.message)}`;
 
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
@@ -833,18 +758,33 @@ const Contact = ({ personalInfo }) => {
             <div className="form-success" role="status">
               <span>MESSAGE_SENT_SUCCESSFULLY</span>
             </div>
-          )}
-          {error && (
-            <div className="form-error" role="alert">
-              <span>{error}</span>
-              <button
-                type="button"
-                className="form-error-dismiss"
-                onClick={() => setError(null)}
-                aria-label="Dismiss error"
-              >
-                <X size={14} />
-              </button>
+            <div role="alert" aria-live="assertive" aria-atomic="true">
+              {error && (
+                <div className="form-error">
+                  <span className="form-error-message">{error}</span>
+                  <div className="form-error-actions">
+                    <button
+                      type="button"
+                      className="form-error-btn form-error-retry"
+                      onClick={submitContact}
+                      disabled={submitting}
+                    >
+                      {submitting ? "Retrying..." : "Retry"}
+                    </button>
+                    <a href={mailtoHref} className="form-error-btn form-error-mailto">
+                      Email Directly
+                    </a>
+                    <button
+                      type="button"
+                      className="form-error-btn form-error-dismiss"
+                      onClick={() => setError(null)}
+                      aria-label="Dismiss error message"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           <div className="form-row">
@@ -855,7 +795,7 @@ const Contact = ({ personalInfo }) => {
                 type="text"
                 autoComplete="name"
                 value={form.name}
-                onChange={(e) => handleFieldChange("name", e.target.value)}
+                onChange={handleFieldChange("name")}
                 placeholder="Enter your name..."
                 minLength={CONTACT_FIELD_LIMITS.name.min}
                 maxLength={CONTACT_FIELD_LIMITS.name.max}
@@ -882,7 +822,7 @@ const Contact = ({ personalInfo }) => {
                 type="email"
                 autoComplete="email"
                 value={form.email}
-                onChange={(e) => handleFieldChange("email", e.target.value)}
+                onChange={handleFieldChange("email")}
                 placeholder="Enter your email..."
                 className={fieldErrors.email ? "input-invalid" : undefined}
                 aria-invalid={fieldErrors.email ? "true" : undefined}
@@ -902,7 +842,7 @@ const Contact = ({ personalInfo }) => {
               id="contact-subject"
               type="text"
               value={form.subject}
-              onChange={(e) => handleFieldChange("subject", e.target.value)}
+              onChange={handleFieldChange("subject")}
               placeholder="What's this about?"
               minLength={CONTACT_FIELD_LIMITS.subject.min}
               maxLength={CONTACT_FIELD_LIMITS.subject.max}
@@ -930,7 +870,7 @@ const Contact = ({ personalInfo }) => {
             <textarea
               id="contact-message"
               value={form.message}
-              onChange={(e) => handleFieldChange("message", e.target.value)}
+              onChange={handleFieldChange("message")}
               placeholder="Tell me about your project..."
               rows={5}
               minLength={CONTACT_FIELD_LIMITS.message.min}
