@@ -2,10 +2,10 @@
 Upload Folder Constants
 """
 
-from enum import Enum
+from enum import StrEnum
 
 
-class UploadFolder(str, Enum):
+class UploadFolder(StrEnum):
     """
     Supported upload folders.
     """

@@ -4,22 +4,13 @@ Generic Base Repository
 Provides common CRUD operations for all repositories.
 """
 
-from typing import Generic, TypeVar
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.base import Base
 
-T = TypeVar(
-    "T",
-    bound=Base,
-)
 
-
-class BaseRepository(
-    Generic[T],
-):
+class BaseRepository[T: Base]:
     """
     Generic repository providing common CRUD operations.
     """

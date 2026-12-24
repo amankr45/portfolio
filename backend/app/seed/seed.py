@@ -4,8 +4,6 @@ Database Seeder
 Main orchestrator for all application seeders.
 """
 
-import app.models
-
 from sqlalchemy.orm import Session
 
 from app.seed.achievement_seed import (

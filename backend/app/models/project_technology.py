@@ -6,6 +6,8 @@ Stores technologies used in a project.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import (
     ForeignKey,
     String,
@@ -17,6 +19,9 @@ from sqlalchemy.orm import (
 )
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.project import Project
 
 
 class ProjectTechnology(Base):
@@ -45,7 +50,7 @@ class ProjectTechnology(Base):
         index=True,
     )
 
-    project: Mapped["Project"] = relationship(
+    project: Mapped[Project] = relationship(
         back_populates="technologies",
         lazy="selectin",
     )

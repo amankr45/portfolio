@@ -9,7 +9,6 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-
 from app.repositories.achievement_repository import (
     AchievementRepository,
 )
@@ -40,7 +39,6 @@ from app.repositories.skill_repository import (
 from app.repositories.social_link_repository import (
     SocialLinkRepository,
 )
-
 from app.services.achievement_service import (
     AchievementService,
 )

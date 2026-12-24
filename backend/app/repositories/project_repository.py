@@ -13,7 +13,6 @@ from sqlalchemy.orm import (
 from app.models.project import Project
 from app.repositories.base_repository import BaseRepository
 
-
 PROJECT_LOAD_OPTIONS = (
     selectinload(Project.technologies),
     selectinload(Project.highlights),

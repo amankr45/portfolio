@@ -1,0 +1,18 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["alembic"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "PIE"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.params.Depends",
+    "fastapi.File",
+    "fastapi.params.File",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]

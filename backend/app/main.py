@@ -8,9 +8,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.core.config import (
-    SEED_DATABASE_ON_STARTUP,
-)
 from app.api.achievement import (
     router as achievement_router,
 )
@@ -46,6 +43,9 @@ from app.api.social_link import (
 )
 from app.api.upload import (
     router as upload_router,
+)
+from app.core.config import (
+    SEED_DATABASE_ON_STARTUP,
 )
 from app.exception.handlers import (
     register_exception_handlers,

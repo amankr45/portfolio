@@ -4,15 +4,13 @@ Contact API
 REST API endpoints for Contact.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.core.dependencies import get_contact_service
-
 from app.schemas.contact import (
     ContactCreate,
     ContactResponse,
 )
-
 from app.services.contact_service import ContactService
 
 router = APIRouter(

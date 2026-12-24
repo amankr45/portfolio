@@ -4,16 +4,16 @@ Contact Service
 Business logic for Contact.
 """
 
-from app.models.contact import Contact
-from app.repositories.contact_repository import ContactRepository
-from app.schemas.contact import ContactCreate
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
-
 from app.exception.resource_not_found_exception import (
     ResourceNotFoundException,
 )
+from app.models.contact import Contact
+from app.repositories.contact_repository import ContactRepository
+from app.schemas.contact import ContactCreate
+
 
 class ContactService:
     """

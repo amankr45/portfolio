@@ -6,6 +6,8 @@ Stores categories of skills.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import String
 from sqlalchemy.orm import (
     Mapped,
@@ -14,6 +16,9 @@ from sqlalchemy.orm import (
 )
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.skill import Skill
 
 
 class SkillCategory(Base):
@@ -41,7 +46,7 @@ class SkillCategory(Base):
         index=True,
     )
 
-    skills: Mapped[list["Skill"]] = relationship(
+    skills: Mapped[list[Skill]] = relationship(
         back_populates="category",
         cascade="all, delete-orphan",
         lazy="selectin",

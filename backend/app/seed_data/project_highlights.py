@@ -5,7 +5,9 @@ PROJECT_HIGHLIGHTS = [
     },
     {
         "project": "student-management-system",
-        "highlight": "Implemented layered architecture with Repository and Service patterns.",
+        "highlight": (
+            "Implemented layered architecture with Repository and Service patterns."
+        ),
     },
     {
         "project": "student-management-system",

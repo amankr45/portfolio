@@ -17,7 +17,6 @@ from app.seed.utils import (
 )
 from app.seed_data.skills import SKILLS
 
-
 logger = logging.getLogger(__name__)
 
 

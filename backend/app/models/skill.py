@@ -6,6 +6,8 @@ Stores individual skills.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import (
     ForeignKey,
     Integer,
@@ -18,6 +20,9 @@ from sqlalchemy.orm import (
 )
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.skill_category import SkillCategory
 
 
 class Skill(Base):
@@ -63,7 +68,7 @@ class Skill(Base):
         index=True,
     )
 
-    category: Mapped["SkillCategory"] = relationship(
+    category: Mapped[SkillCategory] = relationship(
         back_populates="skills",
         lazy="selectin",
     )

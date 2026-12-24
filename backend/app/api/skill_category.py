@@ -4,7 +4,7 @@ Skill Category API
 REST API endpoints for Skill Categories.
 """
 
-from fastapi import APIRouter, Depends,  status
+from fastapi import APIRouter, Depends, status
 
 from app.core.dependencies import get_skill_category_service
 from app.schemas.skill_category import (

@@ -33,7 +33,11 @@ def seed_personal_info(
         name="Aman Kumar",
         tagline="CS Undergrad & Full-Stack Developer",
         hero_title="Crafting, Efficient, Code",
-        hero_description="Computer Science undergraduate with a passion for building high-performance web applications and solving complex algorithmic challenges. Transforming logic into elegant, scalable solutions.",
+        hero_description=(
+            "Computer Science undergraduate with a passion for building "
+            "high-performance web applications and solving complex algorithmic "
+            "challenges. Transforming logic into elegant, scalable solutions."
+        ),
         email="amankrpes@gmail.com",
         github="https://github.com/amankr45",
         linkedin="https://linkedin.com/in/aman-kumar-nistcse",

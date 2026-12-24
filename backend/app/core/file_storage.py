@@ -9,10 +9,10 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import UploadFile
+
 from app.constants.upload_folder import (
     UploadFolder,
 )
-
 from app.core.upload_config import (
     ACHIEVEMENT_DIRECTORY,
     CERTIFICATE_DIRECTORY,

@@ -6,6 +6,8 @@ Stores portfolio projects.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import (
     Boolean,
     String,
@@ -18,6 +20,10 @@ from sqlalchemy.orm import (
 )
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.project_highlight import ProjectHighlight
+    from app.models.project_technology import ProjectTechnology
 
 
 class Project(Base):
@@ -82,13 +88,13 @@ class Project(Base):
         index=True,
     )
 
-    technologies: Mapped[list["ProjectTechnology"]] = relationship(
+    technologies: Mapped[list[ProjectTechnology]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
         lazy="selectin",
     )
 
-    highlights: Mapped[list["ProjectHighlight"]] = relationship(
+    highlights: Mapped[list[ProjectHighlight]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
         lazy="selectin",

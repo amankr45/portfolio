@@ -3,6 +3,7 @@ Personal Information API
 """
 
 from fastapi import APIRouter, Depends, status
+
 from app.core.dependencies import get_personal_info_service
 from app.schemas.personal_info import (
     PersonalInfoCreate,

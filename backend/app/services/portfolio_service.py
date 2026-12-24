@@ -6,7 +6,6 @@ Aggregates all portfolio data.
 
 from app.schemas.portfolio import PortfolioResponse
 from app.services.achievement_service import AchievementService
-from app.services.contact_service import ContactService
 from app.services.personal_info_service import PersonalInfoService
 from app.services.project_service import ProjectService
 from app.services.skill_category_service import SkillCategoryService

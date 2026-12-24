@@ -4,15 +4,15 @@ Skill Category Service
 Business logic for Skill Category.
 """
 
-from app.models.skill_category import SkillCategory
-from app.repositories.skill_category_repository import SkillCategoryRepository
-from app.schemas.skill_category import SkillCategoryCreate
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
 from app.exception.resource_not_found_exception import (
     ResourceNotFoundException,
 )
+from app.models.skill_category import SkillCategory
+from app.repositories.skill_category_repository import SkillCategoryRepository
+from app.schemas.skill_category import SkillCategoryCreate
 
 
 class SkillCategoryService:

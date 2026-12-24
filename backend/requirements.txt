@@ -28,6 +28,7 @@ pytest-cov==7.1.0
 python-dotenv==1.1.1
 python-multipart==0.0.32
 PyYAML==6.0.3
+ruff==0.17.6
 SQLAlchemy==2.0.42
 starlette==0.47.3
 typing-inspection==0.4.2

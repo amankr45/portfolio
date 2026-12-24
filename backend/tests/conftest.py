@@ -7,9 +7,7 @@ Shared fixtures for all tests.
 import os
 
 import pytest
-
 from fastapi.testclient import TestClient
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -21,10 +19,9 @@ os.environ.setdefault(
 )
 os.environ["SEED_DATABASE_ON_STARTUP"] = "false"
 
-from app.db.base import Base
-from app.db.session import get_db
-from app.main import app
-
+from app.db.base import Base  # noqa: E402
+from app.db.session import get_db  # noqa: E402
+from app.main import app  # noqa: E402
 
 engine = create_engine(
     TEST_DATABASE_URL,

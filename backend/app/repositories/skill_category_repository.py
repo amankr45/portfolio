@@ -13,7 +13,6 @@ from sqlalchemy.orm import (
 from app.models.skill_category import SkillCategory
 from app.repositories.base_repository import BaseRepository
 
-
 SKILL_CATEGORY_LOAD_OPTIONS = (
     selectinload(SkillCategory.skills),
 )
