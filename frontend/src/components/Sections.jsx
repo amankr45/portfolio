@@ -1,16 +1,82 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { Link } from "../utils/router";
+import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, FileText, Star, RotateCcw,
-  Copy, Check, X, AlertCircle, CheckCircle2
+  ArrowRight, Send, Mail, MapPin,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, getFieldErrors, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  isValidExternalUrl,
+  parseValidationErrors,
+} from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
+import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
+
+// Frontend validation limits mirror ContactCreate in backend/app/schemas/contact.py
+const CONTACT_FIELD_LIMITS = {
+  name: { min: 2, max: 100 },
+  subject: { min: 5, max: 255 },
+  message: { min: 10, max: 2000 },
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateContactForm = (values) => {
+  const errors = {};
+  const trimmedName = values.name.trim();
+  const trimmedEmail = values.email.trim();
+  const trimmedSubject = values.subject.trim();
+  const trimmedMessage = values.message.trim();
+
+  if (!trimmedName) {
+    errors.name = `Name is required (at least ${CONTACT_FIELD_LIMITS.name.min} characters).`;
+  } else if (trimmedName.length < CONTACT_FIELD_LIMITS.name.min) {
+    errors.name = `Name must be at least ${CONTACT_FIELD_LIMITS.name.min} characters.`;
+  } else if (values.name.length > CONTACT_FIELD_LIMITS.name.max) {
+    errors.name = `Name must be at most ${CONTACT_FIELD_LIMITS.name.max} characters.`;
+  }
+
+  if (!trimmedEmail) {
+    errors.email = "Email address is required.";
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!trimmedSubject) {
+    errors.subject = `Subject is required (at least ${CONTACT_FIELD_LIMITS.subject.min} characters).`;
+  } else if (trimmedSubject.length < CONTACT_FIELD_LIMITS.subject.min) {
+    errors.subject = `Subject must be at least ${CONTACT_FIELD_LIMITS.subject.min} characters.`;
+  } else if (values.subject.length > CONTACT_FIELD_LIMITS.subject.max) {
+    errors.subject = `Subject must be at most ${CONTACT_FIELD_LIMITS.subject.max} characters.`;
+  }
+
+  if (!trimmedMessage) {
+    errors.message = `Message is required (at least ${CONTACT_FIELD_LIMITS.message.min} characters).`;
+  } else if (trimmedMessage.length < CONTACT_FIELD_LIMITS.message.min) {
+    errors.message = `Message must be at least ${CONTACT_FIELD_LIMITS.message.min} characters.`;
+  } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
+    errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
+  }
+
+  return errors;
+};
+
+const getStatusSlug = (status = "") =>
+  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
+
+const formatProjectStatus = (status = "") => {
+  const normalized = getStatusSlug(status);
+  const labels = {
+    deployed: "Deployed",
+    active: "Active",
+    "in-dev": "In Dev",
+  };
+  return labels[normalized] || status.replace(/_/g, " ");
+};
 
 const iconMap = {
   code: Code2,
@@ -45,7 +111,7 @@ const formatAchievementDate = (dateValue) => {
   }).format(date);
 };
 
-const SectionHeader = ({ title, subtitle }) => {
+const SectionHeader = ({ title, subtitle, headingId }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
@@ -306,19 +372,17 @@ const CareerTimeline = ({
           >
             {certificatesData.length > 0 ? (
               <div className="certificates-grid">
-                {certificatesData.map((cert, index) => {
-                  const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
-                  return (
+                {certificatesData.map((cert, index) => (
                   <article key={cert.id} className="certificate-card">
                     <div className="certificate-card-top">
                       <span className="certificate-tag">
-                        VERIFIED_CREDENTIAL // {String(index + 1).padStart(2, "0")}
+                        Verified Credential // {String(index + 1).padStart(2, "0")}
                       </span>
                       {cert.dateRange && (
                         <span className="certificate-date">{cert.dateRange}</span>
                       )}
                     </div>
-                    <h4 className="cert-title">{cert.title}</h4>
+                    <h3 className="cert-title">{cert.title}</h3>
                     <p className="cert-issuer">{cert.issuer}</p>
                     {cert.credentialId && (
                       <p className="cert-id">ID: {cert.credentialId}</p>
@@ -332,12 +396,11 @@ const CareerTimeline = ({
                         srSuffix={cert.title ? `for ${cert.title}` : undefined}
                         className="cert-verify-link"
                       >
-                        VERIFY_CREDENTIAL
+                        Verify Credential
                       </AccessibleLink>
                     )}
                   </article>
-                  );
-                })}
+                ))}
               </div>
             ) : (
               <div className="career-empty">NO_CERTIFICATES_FOUND</div>
@@ -349,7 +412,7 @@ const CareerTimeline = ({
   );
 };
 
-const Projects = ({ projectsData }) => {
+const Projects = ({ projectsData = [] }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [selectedTech, setSelectedTech] = useState("ALL");
@@ -581,9 +644,55 @@ const Projects = ({ projectsData }) => {
                     )}
                   </div>
                 </div>
-              </motion.article>
-            );
-          })}
+                <h3 className="project-title">
+                  <Link to={`/projects/${project.id}`} className="project-title-link">
+                    {project.title}
+                  </Link>
+                </h3>
+                <p className="project-desc">{project.description}</p>
+                <ul className="project-highlights">
+                  {(project.highlights || []).map((h, j) => (
+                    <li key={j}>
+                      <ChevronRight size={12} className="hl-arrow" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <div className="project-tech">
+                  {(project.techStack || []).map((t, j) => (
+                    <span key={j} className="tech-badge">{t}</span>
+                  ))}
+                </div>
+                <div className="project-links">
+                  <Link to={`/projects/${project.id}`} className="project-link details">
+                    View Details <ArrowRight size={14} />
+                  </Link>
+                  {isValidExternalUrl(project.github) && (
+                    <AccessibleLink
+                      href={project.github}
+                      external
+                      icon={<GitHubIcon size={15} />}
+                      srSuffix={project.title ? `for ${project.title}` : undefined}
+                      className="project-link"
+                    >
+                      Source
+                    </AccessibleLink>
+                  )}
+                  {isValidExternalUrl(project.live) && (
+                    <AccessibleLink
+                      href={project.live}
+                      external
+                      icon={<ExternalLink size={15} />}
+                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                      className="project-link live"
+                    >
+                      LIVE
+                    </AccessibleLink>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </section>
@@ -813,10 +922,35 @@ const Contact = ({ personalInfo }) => {
     }
   };
 
-  const getDescribedBy = (field, hasHint) => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitted(false);
+
+    const validationErrors = validateContactForm(form);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setError("Please fix the highlighted fields before sending.");
+      return;
+    }
+
+    await submitContact();
+  };
+
+  const handleFieldChange = (field) => (e) => {
+    if (error) setError(null);
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const getDescribedBy = (field, hasHint = false) => {
     const ids = [];
-    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
     if (hasHint) ids.push(`contact-${field}-hint`);
+    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
     return ids.length > 0 ? ids.join(" ") : undefined;
   };
 
@@ -894,18 +1028,7 @@ const Contact = ({ personalInfo }) => {
             <div role="status" aria-live="polite" aria-atomic="true">
               {submitted && (
                 <div className="form-success">
-                  <div className="form-banner-message">
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    <span>MESSAGE_SENT_SUCCESSFULLY</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="banner-dismiss-btn"
-                    onClick={() => setSubmitted(false)}
-                    aria-label="Dismiss success banner"
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </button>
+                  <span>Message sent successfully</span>
                 </div>
               )}
             </div>
@@ -950,14 +1073,7 @@ const Contact = ({ personalInfo }) => {
           </div>
           <div className="form-row">
             <div className="form-group">
-              <div className="form-label-row">
-                <label htmlFor="contact-name">YOUR_NAME</label>
-                {nameHint && (
-                  <span id="contact-name-hint" className="form-field-hint">
-                    {nameHint}
-                  </span>
-                )}
-              </div>
+              <label htmlFor="contact-name">Your Name</label>
               <input
                 id="contact-name"
                 name="name"
@@ -980,9 +1096,7 @@ const Contact = ({ personalInfo }) => {
               )}
             </div>
             <div className="form-group">
-              <div className="form-label-row">
-                <label htmlFor="contact-email">YOUR_EMAIL</label>
-              </div>
+              <label htmlFor="contact-email">Your Email</label>
               <input
                 id="contact-email"
                 name="email"
@@ -1004,14 +1118,7 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <div className="form-label-row">
-              <label htmlFor="contact-subject">SUBJECT</label>
-              {subjectHint && (
-                <span id="contact-subject-hint" className="form-field-hint">
-                  {subjectHint}
-                </span>
-              )}
-            </div>
+            <label htmlFor="contact-subject">Subject</label>
             <input
               id="contact-subject"
               name="subject"
@@ -1033,14 +1140,7 @@ const Contact = ({ personalInfo }) => {
             )}
           </div>
           <div className="form-group">
-            <div className="form-label-row">
-              <label htmlFor="contact-message">MESSAGE</label>
-              {messageHint && (
-                <span id="contact-message-hint" className="form-field-hint">
-                  {messageHint}
-                </span>
-              )}
-            </div>
+            <label htmlFor="contact-message">Message</label>
             <textarea
               id="contact-message"
               name="message"

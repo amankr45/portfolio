@@ -171,22 +171,6 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
-/**
- * Normalize a project status string into a CSS modifier class name
- */
-export const sanitizeExternalUrl = (url) =>
-  isValidExternalUrl(url) ? url.trim() : null;
-
-/**
- * Validate social link URLs (supports http://, https://, and mailto:)
- */
-export const isValidSocialUrl = (url) => {
-  if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return false;
-  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
-};
-
 const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
 
 /**
@@ -225,8 +209,7 @@ export const adaptProject = (project) => {
     github: sanitizeExternalUrl(project.github_url ?? project.github),
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
-    status,
-    statusKey: normalizeStatusKey(status),
+    status: project.status || 'ACTIVE',
     featured: Boolean(project.featured),
   };
 };

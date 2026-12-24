@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
@@ -6,13 +6,25 @@ import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills 
 import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NotFound from "./components/NotFound";
-import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
-import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
+
+const LoginPage = lazy(() => import("./components/admin/LoginPage"));
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
+
+const RouteFallback = () => (
+  <main className="portfolio-app loading-screen">
+    <div className="loader" role="status" aria-live="polite" aria-busy="true">
+      <span className="loader-text">Loading module</span>
+      <div className="loader-bar" aria-hidden="true">
+        <div className="loader-bar-fill" />
+      </div>
+    </div>
+  </main>
+);
 
 const PortfolioContext = createContext(null);
 
@@ -96,10 +108,10 @@ const Portfolio = () => {
 
   if (loading) {
     return (
-      <div className="portfolio-app loading-screen">
-        <div className="loader">
+      <main className="portfolio-app loading-screen">
+        <div className="loader" role="status" aria-live="polite" aria-busy="true">
           <span className="loader-text">Loading portfolio</span>
-          <div className="loader-bar">
+          <div className="loader-bar" aria-hidden="true">
             <div className="loader-bar-fill" />
           </div>
         </div>
@@ -131,7 +143,7 @@ const Portfolio = () => {
       >
         Skip to main content
       </a>
-      <Header />
+      <Header personalInfo={data.personalInfo} />
       {isOffline && !bannerDismissed && (
         <div className="offline-banner" role="status" aria-live="polite">
           <div className="offline-banner-inner">
