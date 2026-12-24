@@ -4,24 +4,111 @@ import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "
 import { navLinks } from "../data/mock";
 
 const Header = () => {
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(
+    () => typeof window !== "undefined" && window.scrollY > 50
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState("#home");
 
   useEffect(() => {
+    let rafId = null;
+
+    const updateScrolled = () => {
+      rafId = null;
+      const isScrolled = window.scrollY > 50;
+      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
+    };
+
     const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-      const sections = navLinks.map((l) => l.href.replace("#", ""));
-      for (const sec of [...sections].reverse()) {
-        const el = document.getElementById(sec);
-        if (el && el.getBoundingClientRect().top <= 120) {
-          setActiveLink(`#${sec}`);
-          break;
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateScrolled);
+    };
+
+    rafId = window.requestAnimationFrame(updateScrolled);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    const observedSections = navLinks.reduce((acc, link) => {
+      const id = link.href.replace("#", "");
+      const el = document.getElementById(id);
+      if (el) {
+        acc.push({ href: link.href, el });
+      }
+      return acc;
+    }, []);
+
+    let observer = null;
+    if (observedSections.length > 0 && typeof IntersectionObserver !== "undefined") {
+      const sectionIndexByHref = new Map(
+        observedSections.map((section, index) => [section.href, index])
+      );
+      const visibleHrefs = new Set();
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const href = `#${entry.target.id}`;
+            if (entry.isIntersecting) {
+              visibleHrefs.add(href);
+            } else {
+              visibleHrefs.delete(href);
+            }
+          }
+
+          let nextActive = null;
+
+          if (visibleHrefs.size > 0) {
+            for (let i = observedSections.length - 1; i >= 0; i -= 1) {
+              if (visibleHrefs.has(observedSections[i].href)) {
+                nextActive = observedSections[i].href;
+                break;
+              }
+            }
+          } else {
+            let highestAboveIndex = -1;
+            let lowestBelowIndex = Infinity;
+
+            for (const entry of entries) {
+              const index = sectionIndexByHref.get(`#${entry.target.id}`);
+              if (index === undefined) continue;
+              const rootTop = entry.rootBounds ? entry.rootBounds.top : 120;
+              if (entry.boundingClientRect.top <= rootTop) {
+                if (index > highestAboveIndex) highestAboveIndex = index;
+              } else if (index < lowestBelowIndex) {
+                lowestBelowIndex = index;
+              }
+            }
+
+            if (highestAboveIndex !== -1) {
+              nextActive = observedSections[highestAboveIndex].href;
+            } else if (lowestBelowIndex !== Infinity) {
+              nextActive = observedSections[Math.max(0, lowestBelowIndex - 1)].href;
+            }
+          }
+
+          if (nextActive !== null) {
+            setActiveLink((prev) => (prev === nextActive ? prev : nextActive));
+          }
+        },
+        {
+          rootMargin: "-120px 0px -70% 0px",
+          threshold: 0,
         }
+      );
+
+      for (const { el } of observedSections) {
+        observer.observe(el);
+      }
+    }
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      if (observer) {
+        observer.disconnect();
       }
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const scrollTo = (href) => {
