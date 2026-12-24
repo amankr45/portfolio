@@ -9,8 +9,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.dependencies import get_contact_service
 
 from app.schemas.contact import (
+    ContactConstraintsResponse,
     ContactCreate,
     ContactResponse,
+    get_contact_constraints,
 )
 
 from app.services.contact_service import ContactService
@@ -19,6 +21,18 @@ router = APIRouter(
     prefix="/contacts",
     tags=["Contacts"],
 )
+
+
+@router.get(
+    "/constraints",
+    response_model=ContactConstraintsResponse,
+)
+def get_constraints():
+    """
+    Return authoritative validation constraints for contact fields.
+    """
+
+    return get_contact_constraints()
 
 
 @router.post(

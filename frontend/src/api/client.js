@@ -71,6 +71,7 @@ apiClient.interceptors.response.use(
       status: error.response?.status,
       message: errorMessage,
       details: errorResponse?.details,
+      fieldErrors: errorResponse?.field_errors,
     });
 
     // Handle 401 Unauthorized globally
@@ -84,6 +85,7 @@ apiClient.interceptors.response.use(
       status: error.response?.status,
       message: errorMessage,
       details: errorResponse?.details || null,
+      fieldErrors: errorResponse?.field_errors || null,
       originalError: error,
     });
   }

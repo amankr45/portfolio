@@ -1,12 +1,12 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench
+  ChevronRight, Braces, Server, Wrench, X
 } from "lucide-react";
-import { createContact } from "../api";
-import { getErrorMessage } from "../utils/portfolioAdapter";
+import { createContact, getContactConstraints } from "../api";
+import { getErrorMessage, getFieldErrors } from "../utils/portfolioAdapter";
 
 const iconMap = {
   code: Code2,
@@ -211,32 +211,169 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
+const DEFAULT_CONTACT_CONSTRAINTS = {
+  name: { min_length: 2, max_length: 100 },
+  email: { min_length: null, max_length: null },
+  subject: { min_length: 5, max_length: 255 },
+  message: { min_length: 10, max_length: 2000 },
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const mergeContactConstraints = (remote) => {
+  if (!remote || typeof remote !== "object") {
+    return DEFAULT_CONTACT_CONSTRAINTS;
+  }
+
+  const merged = {};
+  for (const field of Object.keys(DEFAULT_CONTACT_CONSTRAINTS)) {
+    const fallback = DEFAULT_CONTACT_CONSTRAINTS[field];
+    const incoming = remote[field];
+    merged[field] = {
+      min_length:
+        incoming && (typeof incoming.min_length === "number" || incoming.min_length === null)
+          ? incoming.min_length
+          : fallback.min_length,
+      max_length:
+        incoming && (typeof incoming.max_length === "number" || incoming.max_length === null)
+          ? incoming.max_length
+          : fallback.max_length,
+    };
+  }
+  return merged;
+};
+
+const validateContactForm = (form, constraints) => {
+  const errors = {};
+
+  for (const field of ["name", "email", "subject", "message"]) {
+    const value = form[field] ?? "";
+    const trimmed = value.trim();
+    const rules = constraints[field] || {};
+
+    if (!trimmed) {
+      errors[field] = "This field is required.";
+      continue;
+    }
+
+    if (field === "email" && !EMAIL_PATTERN.test(trimmed)) {
+      errors.email = "Please enter a valid email address.";
+      continue;
+    }
+
+    if (typeof rules.min_length === "number" && value.length < rules.min_length) {
+      const unit = rules.min_length === 1 ? "character" : "characters";
+      errors[field] = `Must be at least ${rules.min_length} ${unit}.`;
+      continue;
+    }
+
+    if (typeof rules.max_length === "number" && value.length > rules.max_length) {
+      const unit = rules.max_length === 1 ? "character" : "characters";
+      errors[field] = `Must be at most ${rules.max_length} ${unit}.`;
+    }
+  }
+
+  return errors;
+};
+
+const formatConstraintHint = (value, rules) => {
+  const length = (value ?? "").length;
+  const parts = [];
+  if (typeof rules?.min_length === "number") {
+    parts.push(`min ${rules.min_length}`);
+  }
+  if (typeof rules?.max_length === "number") {
+    parts.push(`${length}/${rules.max_length}`);
+  } else if (parts.length > 0) {
+    parts.push(`${length} chars`);
+  }
+  return parts.join(" · ");
+};
+
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [constraints, setConstraints] = useState(DEFAULT_CONTACT_CONSTRAINTS);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
+  useEffect(() => {
+    let isMounted = true;
+    const loadConstraints = async () => {
+      try {
+        const response = await getContactConstraints();
+        if (isMounted && response?.data) {
+          setConstraints(mergeContactConstraints(response.data));
+        }
+      } catch (err) {
+        console.warn("Contact constraints unavailable, using fallback defaults:", getErrorMessage(err));
+      }
+    };
+
+    loadConstraints();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setSubmitted(false);
+    setError(null);
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+    setSubmitted(false);
+
+    const validationErrors = validateContactForm(form, constraints);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setError("Please fix the highlighted fields and try again.");
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
     try {
       await createContact(form);
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
+      setFieldErrors({});
       setTimeout(() => setSubmitted(false), 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
+      const serverFieldErrors = getFieldErrors(err);
+      if (Object.keys(serverFieldErrors).length > 0) {
+        setFieldErrors(serverFieldErrors);
+      }
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const getDescribedBy = (field, hasHint) => {
+    const ids = [];
+    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
+    if (hasHint) ids.push(`contact-${field}-hint`);
+    return ids.length > 0 ? ids.join(" ") : undefined;
+  };
+
+  const nameHint = formatConstraintHint(form.name, constraints.name);
+  const subjectHint = formatConstraintHint(form.subject, constraints.subject);
+  const messageHint = formatConstraintHint(form.message, constraints.message);
 
   return (
     <section id="contact" className="contact-section">
@@ -272,58 +409,137 @@ const Contact = ({ personalInfo }) => {
           </div>
         </div>
 
-        <form className="contact-form" onSubmit={handleSubmit}>
+        <form className="contact-form" onSubmit={handleSubmit} noValidate>
           {submitted && (
-            <div className="form-success">
+            <div className="form-success" role="status">
               <span>MESSAGE_SENT_SUCCESSFULLY</span>
             </div>
           )}
           {error && (
-            <div className="form-error">
+            <div className="form-error" role="alert">
               <span>{error}</span>
+              <button
+                type="button"
+                className="form-error-dismiss"
+                onClick={() => setError(null)}
+                aria-label="Dismiss error"
+              >
+                <X size={16} />
+              </button>
             </div>
           )}
           <div className="form-row">
             <div className="form-group">
-              <label>YOUR_NAME</label>
+              <div className="form-label-row">
+                <label htmlFor="contact-name">YOUR_NAME</label>
+                {nameHint && (
+                  <span id="contact-name-hint" className="form-field-hint">
+                    {nameHint}
+                  </span>
+                )}
+              </div>
               <input
+                id="contact-name"
+                name="name"
                 type="text"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
+                minLength={constraints.name.min_length ?? undefined}
+                maxLength={constraints.name.max_length ?? undefined}
+                className={fieldErrors.name ? "input-invalid" : undefined}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={getDescribedBy("name", Boolean(nameHint))}
                 required
               />
+              {fieldErrors.name && (
+                <span id="contact-name-error" className="form-field-error">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
             <div className="form-group">
-              <label>YOUR_EMAIL</label>
+              <div className="form-label-row">
+                <label htmlFor="contact-email">YOUR_EMAIL</label>
+              </div>
               <input
+                id="contact-email"
+                name="email"
                 type="email"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
+                minLength={constraints.email.min_length ?? undefined}
+                maxLength={constraints.email.max_length ?? undefined}
+                className={fieldErrors.email ? "input-invalid" : undefined}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={getDescribedBy("email", false)}
                 required
               />
+              {fieldErrors.email && (
+                <span id="contact-email-error" className="form-field-error">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
           </div>
           <div className="form-group">
-            <label>SUBJECT</label>
+            <div className="form-label-row">
+              <label htmlFor="contact-subject">SUBJECT</label>
+              {subjectHint && (
+                <span id="contact-subject-hint" className="form-field-hint">
+                  {subjectHint}
+                </span>
+              )}
+            </div>
             <input
+              id="contact-subject"
+              name="subject"
               type="text"
               value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              onChange={(e) => handleFieldChange("subject", e.target.value)}
               placeholder="What's this about?"
+              minLength={constraints.subject.min_length ?? undefined}
+              maxLength={constraints.subject.max_length ?? undefined}
+              className={fieldErrors.subject ? "input-invalid" : undefined}
+              aria-invalid={Boolean(fieldErrors.subject)}
+              aria-describedby={getDescribedBy("subject", Boolean(subjectHint))}
               required
             />
+            {fieldErrors.subject && (
+              <span id="contact-subject-error" className="form-field-error">
+                {fieldErrors.subject}
+              </span>
+            )}
           </div>
           <div className="form-group">
-            <label>MESSAGE</label>
+            <div className="form-label-row">
+              <label htmlFor="contact-message">MESSAGE</label>
+              {messageHint && (
+                <span id="contact-message-hint" className="form-field-hint">
+                  {messageHint}
+                </span>
+              )}
+            </div>
             <textarea
+              id="contact-message"
+              name="message"
               value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              onChange={(e) => handleFieldChange("message", e.target.value)}
               placeholder="Tell me about your project..."
               rows={5}
+              minLength={constraints.message.min_length ?? undefined}
+              maxLength={constraints.message.max_length ?? undefined}
+              className={fieldErrors.message ? "input-invalid" : undefined}
+              aria-invalid={Boolean(fieldErrors.message)}
+              aria-describedby={getDescribedBy("message", Boolean(messageHint))}
               required
             />
+            {fieldErrors.message && (
+              <span id="contact-message-error" className="form-field-error">
+                {fieldErrors.message}
+              </span>
+            )}
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />

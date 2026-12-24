@@ -107,6 +107,11 @@ export const getFeaturedSocialLinks = () =>
 export const getContacts = () => apiClient.get('/contacts');
 
 /**
+ * Fetch contact field validation constraints
+ */
+export const getContactConstraints = () => apiClient.get('/contacts/constraints');
+
+/**
  * Create a new contact/message
  */
 export const createContact = (data) => apiClient.post('/contacts', data);

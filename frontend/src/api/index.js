@@ -26,6 +26,7 @@ export {
   getSocialLinks,
   getFeaturedSocialLinks,
   getContacts,
+  getContactConstraints,
   createContact,
   uploadFile,
 } from './portfolio';
