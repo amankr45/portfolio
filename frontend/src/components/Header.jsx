@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -24,21 +25,34 @@ const Header = () => {
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
   const suppressSpyUntilRef = useRef(0);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const scrollTo = useCallback((href) => {
-    const targetHash = resolveSectionHash(href);
-    setMobileOpen(false);
-    setActiveLink(targetHash);
-    suppressSpyUntilRef.current = Date.now() + 600;
-    scrollToSection(targetHash);
-  }, []);
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
+
+  const scrollTo = useCallback(
+    (href) => {
+      const targetHash = resolveSectionHash(href);
+      const targetId = targetHash.slice(1);
+      setMobileOpen(false);
+      if (location.pathname !== "/") {
+        navigate(`/${targetHash}`, { state: { scrollTo: targetId } });
+        return;
+      }
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      scrollToSection(targetHash);
+    },
+    [location.pathname, navigate]
+  );
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
     const ratios = new Map(sectionIds.map((id) => [id, 0]));
 
     const updateActiveFromRatios = () => {
-      if (Date.now() < suppressSpyUntilRef.current) {
+      if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
         return;
       }
 
@@ -82,17 +96,21 @@ const Header = () => {
       }
     );
 
-    const observedElements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
-    observedElements.forEach((el) => observer.observe(el));
+    if (!isProjectDetailRoute) {
+      const observedElements = sectionIds
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+      observedElements.forEach((el) => observer.observe(el));
+    }
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
+      if (isProjectDetailRoute) return;
       updateActiveFromRatios();
     };
 
     const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
       const targetHash = resolveSectionHash(window.location.hash);
       setActiveLink(targetHash);
       suppressSpyUntilRef.current = Date.now() + 600;
@@ -103,7 +121,7 @@ const Header = () => {
     };
 
     // Handle initial URL hash on mount
-    if (window.location.hash) {
+    if (!isProjectDetailRoute && window.location.hash) {
       const initialHash = resolveSectionHash(window.location.hash);
       if (initialHash !== "#home") {
         suppressSpyUntilRef.current = Date.now() + 600;
@@ -125,13 +143,13 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, []);
+  }, [isProjectDetailRoute]);
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
         <a
-          href="#home"
+          href="/#home"
           onClick={(e) => {
             e.preventDefault();
             scrollTo("#home");
@@ -146,13 +164,13 @@ const Header = () => {
           {navLinks.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={`/${link.href}`}
               onClick={(e) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              aria-current={activeLink === link.href ? "location" : undefined}
-              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+              aria-current={effectiveActiveLink === link.href ? "location" : undefined}
+              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -164,6 +182,7 @@ const Header = () => {
           target="_blank"
           rel="noopener noreferrer"
           className="header-github-btn"
+          aria-label="GitHub Profile"
         >
           <Github size={16} />
         </a>
@@ -189,13 +208,13 @@ const Header = () => {
             {navLinks.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
+                href={`/${link.href}`}
                 onClick={(e) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                aria-current={activeLink === link.href ? "location" : undefined}
-                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+                aria-current={effectiveActiveLink === link.href ? "location" : undefined}
+                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>

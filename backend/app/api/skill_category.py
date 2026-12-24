@@ -6,6 +6,7 @@ REST API endpoints for Skill Categories.
 
 from fastapi import APIRouter, Depends,  status
 
+from app.core.auth import require_admin
 from app.core.dependencies import get_skill_category_service
 from app.schemas.skill_category import (
     SkillCategoryCreate,
@@ -25,6 +26,7 @@ router = APIRouter(
     "",
     response_model=SkillCategoryResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_skill_category(
     data: SkillCategoryCreate,
@@ -75,6 +77,7 @@ def get_skill_category(
 @router.delete(
     "/{category_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_skill_category(
     category_id: int,

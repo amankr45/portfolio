@@ -155,9 +155,11 @@ export const projectsData = [
       "Modern UI/UX with micro-animations",
       "Deployed via Vercel with CI/CD",
     ],
-    github: "https://github.com/amankr45/portfolio",
+    github: "https://github.com/amankr45",
     live: null,
+    image: null,
     status: "DEPLOYED",
+    featured: true,
   },
   {
     id: 2,
@@ -173,7 +175,9 @@ export const projectsData = [
     ],
     github: "https://github.com/amankr45/student-management-system-java",
     live: null,
+    image: null,
     status: "ACTIVE",
+    featured: true,
   },
   {
     id: 3,
@@ -189,7 +193,9 @@ export const projectsData = [
     ],
     github: null,
     live: null,
+    image: null,
     status: "IN_DEV",
+    featured: false,
   },
 ];
 

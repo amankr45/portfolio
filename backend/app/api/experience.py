@@ -7,6 +7,7 @@ REST API endpoints for Experience.
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.db.session import get_db
 from app.repositories.experience_repository import (
     ExperienceRepository,
@@ -41,6 +42,7 @@ def get_service(
     "",
     response_model=ExperienceResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_experience(
     data: ExperienceCreate,
@@ -87,6 +89,7 @@ def get_experience(
 @router.delete(
     "/{experience_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_experience(
     experience_id: int,

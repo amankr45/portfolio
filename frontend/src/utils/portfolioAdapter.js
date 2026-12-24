@@ -39,6 +39,41 @@ const sortByDisplayOrder = (items) =>
   [...items].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 
 /**
+ * Normalize a project status string into a CSS modifier class name
+ */
+export const getStatusClassName = (status) => {
+  const normalized = (status || 'ACTIVE')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_]+/g, '-');
+  return `status-${normalized}`;
+};
+
+/**
+ * Adapt a single backend ProjectResponse to frontend format
+ */
+export const adaptProject = (project) => {
+  if (!project) return null;
+  return {
+    id: project.id,
+    title: project.title,
+    codeName: project.code_name || project.codeName || `PROJECT_${project.id}`,
+    description: project.description || '',
+    techStack: Array.isArray(project.technologies)
+      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.name))
+      : project.techStack || [],
+    highlights: Array.isArray(project.highlights)
+      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.text))
+      : [],
+    github: sanitizeExternalUrl(project.github_url ?? project.github),
+    live: sanitizeExternalUrl(project.live_url ?? project.live),
+    image: sanitizeExternalUrl(project.image_url ?? project.image),
+    status: project.status || 'ACTIVE',
+    featured: Boolean(project.featured),
+  };
+};
+
+/**
  * Adapt backend PortfolioResponse to frontend expected format
  *
  * Backend structure:
@@ -84,20 +119,8 @@ export const adaptPortfolioResponse = (backendData) => {
     : mockData.personalInfo;
 
   // Transform projects data
-  const projectsData = Array.isArray(backendData?.projects)
-    ? backendData.projects.map((project) => ({
-        id: project.id,
-        title: project.title,
-        codeName: project.code_name,
-        description: project.description,
-        techStack: (project.technologies || []).map((t) => t.name),
-        highlights: (project.highlights || []).map((h) => h.text),
-        github: sanitizeExternalUrl(project.github_url),
-        live: sanitizeExternalUrl(project.live_url),
-        image: sanitizeExternalUrl(project.image_url),
-        status: project.status || 'ACTIVE',
-        featured: project.featured || false,
-      }))
+  const projectsData = backendData?.projects
+    ? backendData.projects.map(adaptProject)
     : mockData.projectsData;
 
   // Transform skills data - group by category
