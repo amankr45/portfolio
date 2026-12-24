@@ -42,11 +42,9 @@ class SkillService:
         Save a skill under a category.
         """
 
-        category = self.category_repository.find_by_id(
+        if not self.category_repository.exists_by_id(
             category_id,
-        )
-
-        if category is None:
+        ):
             raise ResourceNotFoundException(
                 "Skill category not found."
             )
@@ -65,7 +63,7 @@ class SkillService:
             icon=data.icon,
             proficiency=data.proficiency,
             display_order=data.display_order,
-            category=category,
+            category_id=category_id,
         )
 
         return self.skill_repository.save(
@@ -80,11 +78,9 @@ class SkillService:
         Return skills of a category.
         """
 
-        category = self.category_repository.find_by_id(
+        if not self.category_repository.exists_by_id(
             category_id,
-        )
-
-        if category is None:
+        ):
             raise ResourceNotFoundException(
                 "Skill category not found."
             )
