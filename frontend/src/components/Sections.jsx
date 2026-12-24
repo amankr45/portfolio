@@ -3,11 +3,33 @@ import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench
+  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage } from "../utils/portfolioAdapter";
+import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr || typeof dateStr !== "string") return "";
+  const parts = dateStr.split("-");
+  if (parts.length >= 2) {
+    const year = parts[0];
+    const monthIndex = parseInt(parts[1], 10) - 1;
+    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
+      return `${MONTHS[monthIndex]} ${year}`;
+    }
+  }
+  return dateStr;
+};
+
+const formatDateRange = (startDate, endDate, isCurrent) => {
+  const start = formatDateLabel(startDate);
+  const end = isCurrent ? "Present" : formatDateLabel(endDate);
+  if (start && end) return `${start} — ${end}`;
+  return start || end || "";
+};
 
 const iconMap = {
   code: Code2,
@@ -77,6 +99,169 @@ const About = ({ aboutData }) => {
   );
 };
 
+const Background = ({ experiencesData = [], educationsData = [], certificatesData = [] }) => {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, margin: "-80px" });
+
+  const experiences = [...(experiencesData || [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+  const educations = [...(educationsData || [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+  const certificates = [...(certificatesData || [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+
+  if (experiences.length === 0 && educations.length === 0 && certificates.length === 0) {
+    return null;
+  }
+
+  return (
+    <section id="background" className="background-section">
+      <SectionHeader
+        title="BACKGROUND"
+        subtitle="Work experience, education history, and credentials"
+      />
+      <div ref={ref} className="background-content">
+        {experiences.length > 0 && (
+          <div className="background-subsection">
+            <div className="background-sub-header">
+              <Briefcase size={16} className="cat-icon" />
+              <span>EXPERIENCE</span>
+            </div>
+            <div className="timeline-list">
+              {experiences.map((exp, i) => (
+                <motion.article
+                  key={exp.id ?? `${exp.companyName}-${i}`}
+                  className="timeline-card"
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={isInView ? { opacity: 1, y: 0 } : {}}
+                  transition={{ duration: 0.45, delay: 0.1 * i }}
+                >
+                  <div className="timeline-header">
+                    <div>
+                      <h3 className="timeline-title">{exp.position}</h3>
+                      <p className="timeline-org">{exp.companyName}</p>
+                    </div>
+                    {exp.employmentType && (
+                      <span className="timeline-badge">{exp.employmentType}</span>
+                    )}
+                  </div>
+                  <div className="timeline-meta">
+                    <span className="timeline-meta-item">
+                      <Calendar size={13} />
+                      {formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking)}
+                    </span>
+                    {exp.location && (
+                      <span className="timeline-meta-item">
+                        <MapPin size={13} />
+                        {exp.location}
+                      </span>
+                    )}
+                  </div>
+                  {exp.description && <p className="timeline-desc">{exp.description}</p>}
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {educations.length > 0 && (
+          <div className="background-subsection">
+            <div className="background-sub-header">
+              <GraduationCap size={16} className="cat-icon" />
+              <span>EDUCATION</span>
+            </div>
+            <div className="timeline-list">
+              {educations.map((edu, i) => (
+                <motion.article
+                  key={edu.id ?? `${edu.institutionName}-${i}`}
+                  className="timeline-card"
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={isInView ? { opacity: 1, y: 0 } : {}}
+                  transition={{ duration: 0.45, delay: 0.1 * i }}
+                >
+                  <div className="timeline-header">
+                    <div>
+                      <h3 className="timeline-title">
+                        {edu.degree}
+                        {edu.fieldOfStudy ? ` — ${edu.fieldOfStudy}` : ""}
+                      </h3>
+                      <p className="timeline-org">{edu.institutionName}</p>
+                    </div>
+                    {edu.grade && <span className="timeline-badge">{edu.grade}</span>}
+                  </div>
+                  <div className="timeline-meta">
+                    <span className="timeline-meta-item">
+                      <Calendar size={13} />
+                      {formatDateRange(edu.startDate, edu.endDate, edu.currentlyStudying)}
+                    </span>
+                    {edu.location && (
+                      <span className="timeline-meta-item">
+                        <MapPin size={13} />
+                        {edu.location}
+                      </span>
+                    )}
+                  </div>
+                  {edu.description && <p className="timeline-desc">{edu.description}</p>}
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {certificates.length > 0 && (
+          <div className="background-subsection">
+            <div className="background-sub-header">
+              <Award size={16} className="cat-icon" />
+              <span>CERTIFICATES</span>
+            </div>
+            <div className="certificates-grid">
+              {certificates.map((cert, i) => {
+                const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
+                return (
+                  <motion.article
+                    key={cert.id ?? `${cert.title}-${i}`}
+                    className="certificate-card"
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={isInView ? { opacity: 1, y: 0 } : {}}
+                    transition={{ duration: 0.45, delay: 0.1 * i }}
+                  >
+                    <div className="cert-header">
+                      <Award size={18} className="cat-icon" />
+                      {cert.issueDate && (
+                        <span className="cert-date">{formatDateLabel(cert.issueDate)}</span>
+                      )}
+                    </div>
+                    <h4 className="cert-title">{cert.title}</h4>
+                    <p className="cert-issuer">{cert.issuer}</p>
+                    {cert.credentialId && (
+                      <p className="cert-id">ID: {cert.credentialId}</p>
+                    )}
+                    {hasCredentialUrl && (
+                      <AccessibleLink
+                        href={cert.credentialUrl}
+                        external
+                        icon={<ExternalLink size={13} />}
+                        iconPosition="end"
+                        srSuffix={cert.title ? `for ${cert.title}` : undefined}
+                        className="cert-verify-link"
+                      >
+                        VERIFY_CREDENTIAL
+                      </AccessibleLink>
+                    )}
+                  </motion.article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
 const Projects = ({ projectsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
@@ -114,28 +299,32 @@ const Projects = ({ projectsData }) => {
                 <span key={j} className="tech-badge">{t}</span>
               ))}
             </div>
-            <div className="project-links">
-              <AccessibleLink
-                href={project.github}
-                external
-                icon={<Github size={15} />}
-                srSuffix={project.title ? `for ${project.title}` : undefined}
-                className="project-link"
-              >
-                SOURCE
-              </AccessibleLink>
-              {project.live && (
-                <AccessibleLink
-                  href={project.live}
-                  external
-                  icon={<ExternalLink size={15} />}
-                  srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                  className="project-link live"
-                >
-                  LIVE
-                </AccessibleLink>
-              )}
-            </div>
+            {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
+              <div className="project-links">
+                {isValidExternalUrl(project.github) && (
+                  <AccessibleLink
+                    href={project.github}
+                    external
+                    icon={<Github size={15} />}
+                    srSuffix={project.title ? `for ${project.title}` : undefined}
+                    className="project-link"
+                  >
+                    SOURCE
+                  </AccessibleLink>
+                )}
+                {isValidExternalUrl(project.live) && (
+                  <AccessibleLink
+                    href={project.live}
+                    external
+                    icon={<ExternalLink size={15} />}
+                    srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                    className="project-link live"
+                  >
+                    LIVE
+                  </AccessibleLink>
+                )}
+              </div>
+            )}
           </motion.div>
         ))}
       </div>
@@ -273,22 +462,26 @@ const Contact = ({ personalInfo }) => {
             >
               <span>{personalInfo.email}</span>
             </AccessibleLink>
-            <AccessibleLink
-              href={personalInfo.linkedin}
-              external
-              icon={<Linkedin size={18} />}
-              className="contact-link-item"
-            >
-              <span>LinkedIn</span>
-            </AccessibleLink>
-            <AccessibleLink
-              href={personalInfo.github}
-              external
-              icon={<Github size={18} />}
-              className="contact-link-item"
-            >
-              <span>GitHub</span>
-            </AccessibleLink>
+            {isValidExternalUrl(personalInfo.linkedin) && (
+              <AccessibleLink
+                href={personalInfo.linkedin}
+                external
+                icon={<Linkedin size={18} />}
+                className="contact-link-item"
+              >
+                <span>LinkedIn</span>
+              </AccessibleLink>
+            )}
+            {isValidExternalUrl(personalInfo.github) && (
+              <AccessibleLink
+                href={personalInfo.github}
+                external
+                icon={<Github size={18} />}
+                className="contact-link-item"
+              >
+                <span>GitHub</span>
+              </AccessibleLink>
+            )}
             <div className="contact-link-item">
               <MapPin size={18} />
               <span>{personalInfo.location}</span>
@@ -368,18 +561,22 @@ const Footer = ({ personalInfo }) => (
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        <AccessibleLink
-          href={personalInfo.github}
-          external
-          label="GitHub profile"
-          icon={<Github size={18} />}
-        />
-        <AccessibleLink
-          href={personalInfo.linkedin}
-          external
-          label="LinkedIn profile"
-          icon={<Linkedin size={18} />}
-        />
+        {isValidExternalUrl(personalInfo.github) && (
+          <AccessibleLink
+            href={personalInfo.github}
+            external
+            label="GitHub profile"
+            icon={<Github size={18} />}
+          />
+        )}
+        {isValidExternalUrl(personalInfo.linkedin) && (
+          <AccessibleLink
+            href={personalInfo.linkedin}
+            external
+            label="LinkedIn profile"
+            icon={<Linkedin size={18} />}
+          />
+        )}
         <AccessibleLink
           href={`mailto:${personalInfo.email}`}
           label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
@@ -393,4 +590,4 @@ const Footer = ({ personalInfo }) => (
   </footer>
 );
 
-export { About, Projects, Skills, Achievements, Contact, Footer };
+export { About, Background, Projects, Skills, Achievements, Contact, Footer };

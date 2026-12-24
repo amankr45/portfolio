@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
+import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import AccessibleLink from "./AccessibleLink";
+import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -100,9 +101,20 @@ const Header = () => {
   );
 };
 
-const Hero = ({ personalInfo, metrics }) => {
+const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
   const [typedIndex, setTypedIndex] = useState(0);
   const statusText = "SYSTEM_STATUS: ACTIVE";
+  const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
+  const hasValidGithub = isValidExternalUrl(personalInfo?.github);
+  const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
+    ? educationsData[0]
+    : null;
+  const educationSummary = primaryEducation
+    ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(" — ")
+    : null;
+  const validSocialLinks = Array.isArray(socialLinksData)
+    ? socialLinksData.filter((link) => isValidSocialUrl(link?.url))
+    : [];
 
   useEffect(() => {
     if (typedIndex < statusText.length) {
@@ -167,15 +179,28 @@ const Hero = ({ personalInfo, metrics }) => {
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
-            <AccessibleLink
-              href={personalInfo.github}
-              external
-              icon={<ExternalLink size={14} />}
-              iconPosition="end"
-              className="cta-secondary"
-            >
-              VIEW_SOURCE
-            </AccessibleLink>
+            {hasValidResume && (
+              <AccessibleLink
+                href={personalInfo.resumeUrl}
+                external
+                icon={<ExternalLink size={14} />}
+                iconPosition="end"
+                className="cta-resume"
+              >
+                <FileText size={15} aria-hidden="true" focusable="false" /> VIEW_RESUME
+              </AccessibleLink>
+            )}
+            {hasValidGithub && (
+              <AccessibleLink
+                href={personalInfo.github}
+                external
+                icon={<ExternalLink size={14} />}
+                iconPosition="end"
+                className="cta-secondary"
+              >
+                VIEW_SOURCE
+              </AccessibleLink>
+            )}
           </motion.div>
         </div>
 
@@ -217,11 +242,40 @@ const Hero = ({ personalInfo, metrics }) => {
               <p><span className="t-prompt">$</span> cat profile.json</p>
               <p className="t-output">{'{'}</p>
               <p className="t-output">&nbsp;&nbsp;"name": "{personalInfo.name}",</p>
-              <p className="t-output">&nbsp;&nbsp;"role": "Full-Stack Dev",</p>
-              <p className="t-output">&nbsp;&nbsp;"status": "<span className="t-active">available</span>"</p>
+              {personalInfo.tagline && (
+                <p className="t-output">&nbsp;&nbsp;"role": "{personalInfo.tagline}",</p>
+              )}
+              {personalInfo.location && (
+                <p className="t-output">&nbsp;&nbsp;"location": "{personalInfo.location}",</p>
+              )}
+              {educationSummary && (
+                <p className="t-output">&nbsp;&nbsp;"education": "{educationSummary}",</p>
+              )}
+              {personalInfo.status && (
+                <p className="t-output">&nbsp;&nbsp;"status": "<span className="t-active">{personalInfo.status}</span>"</p>
+              )}
               <p className="t-output">{'}'}</p>
               <p><span className="t-prompt">$</span> <span className="cursor-blink">_</span></p>
             </div>
+            {validSocialLinks.length > 0 && (
+              <div className="hero-social-links">
+                {validSocialLinks.map((link) => {
+                  const isExternal = isValidExternalUrl(link.url);
+                  return (
+                    <AccessibleLink
+                      key={link.id || link.platform}
+                      href={link.url}
+                      external={isExternal}
+                      icon={isExternal ? <ExternalLink size={12} /> : undefined}
+                      iconPosition="end"
+                      className="hero-social-pill"
+                    >
+                      <span>{link.platform}</span>
+                    </AccessibleLink>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
