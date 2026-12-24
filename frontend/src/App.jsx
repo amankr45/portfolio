@@ -2,8 +2,9 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
+import { About, Achievements, Background, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
+import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
@@ -41,6 +42,10 @@ const PortfolioProvider = ({ children }) => {
           projectsData: mockData.projectsData,
           skillsData: mockData.skillsData,
           achievementsData: mockData.achievementsData,
+          experiencesData: mockData.experiencesData,
+          educationsData: mockData.educationsData,
+          certificatesData: mockData.certificatesData,
+          socialLinksData: mockData.socialLinksData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -90,8 +95,18 @@ const Portfolio = () => {
     <div className="portfolio-app">
       <Header />
       <main>
-        <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
+        <Hero
+          personalInfo={data.personalInfo}
+          metrics={data.metrics}
+          educationsData={data.educationsData}
+          socialLinksData={data.socialLinksData}
+        />
         <About aboutData={data.aboutData} />
+        <Background
+          experiencesData={data.experiencesData}
+          educationsData={data.educationsData}
+          certificatesData={data.certificatesData}
+        />
         <Projects projectsData={data.projectsData} />
         <Skills skillsData={data.skillsData} />
         <Achievements achievementsData={data.achievementsData} />
@@ -109,7 +124,7 @@ function App() {
         <PortfolioProvider>
           <Routes>
             <Route path="/" element={<Portfolio />} />
-            <Route path="*" element={<Portfolio />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </PortfolioProvider>
       </BrowserRouter>
