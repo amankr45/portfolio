@@ -2126,11 +2126,33 @@ a.contact-link-item:hover {
   gap: 6px;
 }
 
+.form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .form-group label {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-muted);
   letter-spacing: 0.1em;
+}
+
+.form-field-hint {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.form-field-error {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #ff5f57;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
 }
 
 .form-group input,
@@ -2166,31 +2188,12 @@ a.contact-link-item:hover {
 }
 
 .form-group .input-invalid {
-  border-color: #ff5f57;
+  border-color: rgba(255, 95, 87, 0.7);
 }
 
 .form-group .input-invalid:focus {
   border-color: #ff5f57;
-  box-shadow: 0 0 0 3px rgba(255, 95, 87, 0.18);
-}
-
-.form-field-hint {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  letter-spacing: 0.03em;
-}
-
-.form-field-error {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: #ff5f57;
-  letter-spacing: 0.03em;
-  line-height: 1.4;
+  box-shadow: 0 0 0 3px rgba(255, 95, 87, 0.2);
 }
 
 .submit-btn {

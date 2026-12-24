@@ -202,13 +202,15 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: undefined,
+      details: errorResponse?.details,
+      fieldErrors: errorResponse?.field_errors,
     });
 
     return Promise.reject({
       status: undefined,
       message: errorMessage,
-      details: null,
+      details: errorResponse?.details || null,
+      fieldErrors: errorResponse?.field_errors || null,
       originalError: error,
     });
   } finally {

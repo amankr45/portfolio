@@ -171,6 +171,18 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
+const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
+
+/**
+ * Check whether a social link URL is a valid http(s) or mailto URL
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
 /**
  * Normalize a project status string into a CSS modifier class name
  */
@@ -492,6 +504,91 @@ export const getErrorMessage = (error) => {
   if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
+};
+
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
+const formatValidationDetailMessage = (fieldName, detail) => {
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg : 'Invalid value.';
+
+  if (errType === 'missing') {
+    return 'This field is required.';
+  }
+
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    errType === 'value_error' &&
+    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
+  ) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
+  }
+
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
+};
+
+/**
+ * Extract normalized field-level validation errors from an API error object.
+ * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
+ */
+export const getFieldErrors = (error) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
+  const details = error.details || error.response?.data?.details;
+  if (!Array.isArray(details)) return {};
+
+  const parsed = {};
+  for (const item of details) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
+      continue;
+    }
+    let parts = item.loc;
+    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      parts = parts.slice(1);
+    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      continue;
+    }
+    const fieldName = parts.map(String).join('.');
+    if (!fieldName || parsed[fieldName]) continue;
+    parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
+  }
+
+  return parsed;
 };
 
 /**

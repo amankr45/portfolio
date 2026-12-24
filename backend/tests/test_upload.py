@@ -682,7 +682,10 @@ def test_upload_valid_file_via_api(
     POST /upload should return HTTP 201 and persist a valid file.
     """
 
-    payload = _make_valid_pdf()
+    payload = (
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+        b"trailer\n<< /Root 1 0 R >>\n%%EOF\n"
+    )
     response = client.post(
         "/upload",
         params={"folder": UploadFolder.RESUMES.value},
@@ -707,8 +710,13 @@ def test_upload_exact_max_size_boundary(
     Uploads whose size equals MAX_FILE_SIZE (10 MB) exactly must be accepted.
     """
 
+    pdf_header = b"%PDF-1.4\n"
+    pdf_trailer = b"\n%%EOF\n"
+    padding_size = MAX_FILE_SIZE - len(pdf_header) - len(pdf_trailer)
+    boundary_payload = pdf_header + (b"0" * padding_size) + pdf_trailer
+
     upload_file = _make_upload_file(
-        _ChunkedValidPdfStream(MAX_FILE_SIZE),
+        io.BytesIO(boundary_payload),
         filename="boundary.pdf",
         content_type="application/pdf",
     )

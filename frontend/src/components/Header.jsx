@@ -39,13 +39,13 @@ const Header = () => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
     const ratios = new Map(sectionIds.map((id) => [id, 0]));
 
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      setActiveLink(resolveSectionHash(window.location.hash));
+    };
+
     const updateActiveFromRatios = () => {
       if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
-        return;
-      }
-
-      if (window.scrollY <= 10) {
-        setActiveLink((prev) => (prev === "#home" ? prev : "#home"));
         return;
       }
 
@@ -180,14 +180,6 @@ const Header = () => {
       }
     };
 
-    const syncFromLocationHash = () => {
-      if (isProjectDetailRoute) return;
-      const targetHash = resolveSectionHash(window.location.hash);
-      setActiveLink(targetHash);
-      suppressSpyUntilRef.current = Date.now() + 600;
-      scrollToSection(targetHash);
-    };
-
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("hashchange", syncFromLocationHash);
@@ -212,7 +204,7 @@ const Header = () => {
     setActiveLink(targetHash);
     suppressSpyUntilRef.current = Date.now() + 600;
     if (location.pathname !== "/") {
-      navigate(`/${targetHash}`, { state: { scrollTo: targetHash.slice(1) } });
+      navigate(`/${targetHash}`, { state: { scrollTo: targetHash.replace("#", "") } });
       return;
     }
     scrollToSection(targetHash);

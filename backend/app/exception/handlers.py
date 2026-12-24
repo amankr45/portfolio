@@ -2,9 +2,73 @@
 Global Exception Handlers
 """
 
+from typing import Any
+
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+_LOCATION_PREFIXES = {"body", "query", "path", "header", "cookie"}
+
+
+def _extract_field_name(loc: tuple[Any, ...] | list[Any]) -> str | None:
+    if not loc:
+        return None
+    parts = list(loc)
+    if len(parts) > 1 and parts[0] in _LOCATION_PREFIXES:
+        parts = parts[1:]
+    elif len(parts) == 1 and parts[0] in _LOCATION_PREFIXES:
+        return None
+    return ".".join(str(part) for part in parts)
+
+
+def _format_validation_message(field_name: str, err: dict[str, Any]) -> str:
+    err_type = err.get("type", "")
+    ctx = err.get("ctx") or {}
+    raw_msg = str(err.get("msg", "Invalid value."))
+
+    if err_type == "missing":
+        return "This field is required."
+
+    if err_type == "string_too_short":
+        min_length = ctx.get("min_length")
+        if min_length is not None:
+            unit = "character" if min_length == 1 else "characters"
+            return f"Must be at least {min_length} {unit}."
+
+    if err_type == "string_too_long":
+        max_length = ctx.get("max_length")
+        if max_length is not None:
+            unit = "character" if max_length == 1 else "characters"
+            return f"Must be at most {max_length} {unit}."
+
+    if err_type == "value_error" and (
+        field_name == "email" or "email address" in raw_msg.lower()
+    ):
+        return "Please enter a valid email address."
+
+    if err_type == "string_type":
+        return "Must be a valid text value."
+
+    cleaned = raw_msg
+    if cleaned.startswith("Value error, "):
+        cleaned = cleaned[len("Value error, "):]
+    if cleaned:
+        cleaned = cleaned[0].upper() + cleaned[1:]
+        if not cleaned.endswith("."):
+            cleaned += "."
+    return cleaned or "Invalid value."
+
+
+def _build_field_errors(errors: list[dict[str, Any]]) -> dict[str, str]:
+    field_errors: dict[str, str] = {}
+    for err in errors:
+        field_name = _extract_field_name(err.get("loc", ()))
+        if not field_name or field_name in field_errors:
+            continue
+        field_errors[field_name] = _format_validation_message(field_name, err)
+    return field_errors
 
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
@@ -100,11 +164,13 @@ def register_exception_handlers(
         request: Request,
         exception: RequestValidationError,
     ):
+        raw_errors = exception.errors()
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
                 "error": "Request validation failed",
-                "details": exception.errors(),
+                "details": jsonable_encoder(raw_errors),
+                "field_errors": _build_field_errors(raw_errors),
             },
         )
 

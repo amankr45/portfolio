@@ -14,19 +14,6 @@ import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapte
 import { scrollToSection } from "./utils/scrollToSection";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 
-const getFallbackPortfolioData = () => ({
-  personalInfo: mockData.personalInfo,
-  metrics: mockData.metrics,
-  aboutData: mockData.aboutData,
-  projectsData: mockData.projectsData,
-  skillsData: mockData.skillsData,
-  achievementsData: mockData.achievementsData,
-  experiencesData: mockData.experiencesData,
-  educationsData: mockData.educationsData,
-  certificatesData: mockData.certificatesData,
-  socialLinksData: mockData.socialLinksData,
-});
-
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
