@@ -27,10 +27,8 @@ class PortfolioResponse(BaseModel):
 
     achievements: list[AchievementResponse]
 
-    experiences: list[ExperienceResponse] = Field(default_factory=list)
+    experiences: list[ExperienceResponse]
 
-    educations: list[EducationResponse] = Field(default_factory=list)
+    educations: list[EducationResponse]
 
-    certificates: list[CertificateResponse] = Field(default_factory=list)
-
-    social_links: list[SocialLinkResponse] = Field(default_factory=list)
+    certificates: list[CertificateResponse]
