@@ -54,7 +54,7 @@ class SocialLinkResponse(BaseModel):
 
     id: int
     platform: str
-    url: HttpUrl
+    url: str
     icon: str | None
     username: str | None
     featured: bool
