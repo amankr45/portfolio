@@ -28,10 +28,8 @@ def seed_skill_categories(db: Session) -> None:
 
     if repository.count() > 0:
         log_skip("Skill categories")
-        
-        return
 
-        
+        return
 
     categories = [
         SkillCategory(

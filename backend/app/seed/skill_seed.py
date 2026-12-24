@@ -33,8 +33,7 @@ def seed_skills(db: Session) -> None:
         return
 
     categories = {
-        category.name: category
-        for category in category_repository.find_all()
+        category.name: category for category in category_repository.find_all()
     }
 
     skills = []

@@ -90,10 +90,7 @@ class TestGetSocialLinks:
 
         assert response.status_code == 200
 
-        assert (
-            response.json()["id"]
-            == social_link_id
-        )
+        assert response.json()["id"] == social_link_id
 
     def test_get_featured_social_links(
         self,

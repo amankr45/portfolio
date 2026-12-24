@@ -13,9 +13,7 @@ from sqlalchemy.orm import (
 from app.models.skill_category import SkillCategory
 from app.repositories.base_repository import BaseRepository
 
-SKILL_CATEGORY_LOAD_OPTIONS = (
-    selectinload(SkillCategory.skills),
-)
+SKILL_CATEGORY_LOAD_OPTIONS = (selectinload(SkillCategory.skills),)
 
 
 class SkillCategoryRepository(
@@ -53,11 +51,8 @@ class SkillCategoryRepository(
         Find category by name.
         """
 
-        stmt = (
-            select(SkillCategory)
-            .where(
-                SkillCategory.name == name,
-            )
+        stmt = select(SkillCategory).where(
+            SkillCategory.name == name,
         )
 
         return self.db.execute(
@@ -84,7 +79,9 @@ class SkillCategoryRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     def find_by_id(

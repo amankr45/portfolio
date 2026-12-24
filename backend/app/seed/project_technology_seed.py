@@ -36,8 +36,7 @@ def seed_project_technologies(
         return
 
     projects = {
-        project.code_name: project
-        for project in project_repository.find_all_ordered()
+        project.code_name: project for project in project_repository.find_all_ordered()
     }
 
     technologies = []

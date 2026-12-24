@@ -35,11 +35,8 @@ class ExperienceRepository(
         Find experience by company name.
         """
 
-        stmt = (
-            select(Experience)
-            .where(
-                Experience.company_name == company_name,
-            )
+        stmt = select(Experience).where(
+            Experience.company_name == company_name,
         )
 
         return self.db.execute(
@@ -54,11 +51,8 @@ class ExperienceRepository(
         Find experience by id.
         """
 
-        stmt = (
-            select(Experience)
-            .where(
-                Experience.id == experience_id,
-            )
+        stmt = select(Experience).where(
+            Experience.id == experience_id,
         )
 
         return self.db.execute(
@@ -72,15 +66,14 @@ class ExperienceRepository(
         Return all experiences ordered by display order.
         """
 
-        stmt = (
-            select(Experience)
-            .order_by(
-                Experience.display_order,
-            )
+        stmt = select(Experience).order_by(
+            Experience.display_order,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

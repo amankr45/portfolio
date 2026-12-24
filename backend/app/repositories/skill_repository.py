@@ -46,11 +46,8 @@ class SkillRepository(
         Find skill by name.
         """
 
-        stmt = (
-            select(Skill)
-            .where(
-                Skill.name == name,
-            )
+        stmt = select(Skill).where(
+            Skill.name == name,
         )
 
         return self.db.execute(
@@ -78,5 +75,7 @@ class SkillRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

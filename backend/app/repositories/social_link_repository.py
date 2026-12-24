@@ -35,11 +35,8 @@ class SocialLinkRepository(
         Find social link by platform.
         """
 
-        stmt = (
-            select(SocialLink)
-            .where(
-                SocialLink.platform == platform,
-            )
+        stmt = select(SocialLink).where(
+            SocialLink.platform == platform,
         )
 
         return self.db.execute(
@@ -54,11 +51,8 @@ class SocialLinkRepository(
         Find social link by id.
         """
 
-        stmt = (
-            select(SocialLink)
-            .where(
-                SocialLink.id == social_link_id,
-            )
+        stmt = select(SocialLink).where(
+            SocialLink.id == social_link_id,
         )
 
         return self.db.execute(
@@ -72,17 +66,16 @@ class SocialLinkRepository(
         Return all social links ordered by display order.
         """
 
-        stmt = (
-            select(SocialLink)
-            .order_by(
-                SocialLink.display_order,
-            )
+        stmt = select(SocialLink).order_by(
+            SocialLink.display_order,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     def find_featured(
@@ -105,5 +98,7 @@ class SocialLinkRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

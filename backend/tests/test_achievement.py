@@ -28,10 +28,7 @@ class TestCreateAchievement:
         data = response.json()
 
         assert data["title"] == payload["title"]
-        assert (
-            data["description"]
-            == payload["description"]
-        )
+        assert data["description"] == payload["description"]
 
     def test_duplicate_achievement(
         self,
@@ -93,10 +90,7 @@ class TestGetAchievement:
 
         assert response.status_code == 200
 
-        assert (
-            response.json()["id"]
-            == achievement_id
-        )
+        assert response.json()["id"] == achievement_id
 
     def test_get_featured_achievements(
         self,

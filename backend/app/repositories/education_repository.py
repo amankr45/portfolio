@@ -35,12 +35,8 @@ class EducationRepository(
         Find education by institution name.
         """
 
-        stmt = (
-            select(Education)
-            .where(
-                Education.institution_name
-                == institution_name,
-            )
+        stmt = select(Education).where(
+            Education.institution_name == institution_name,
         )
 
         return self.db.execute(
@@ -55,11 +51,8 @@ class EducationRepository(
         Find education by id.
         """
 
-        stmt = (
-            select(Education)
-            .where(
-                Education.id == education_id,
-            )
+        stmt = select(Education).where(
+            Education.id == education_id,
         )
 
         return self.db.execute(
@@ -73,15 +66,14 @@ class EducationRepository(
         Return all education records ordered by display order.
         """
 
-        stmt = (
-            select(Education)
-            .order_by(
-                Education.display_order,
-            )
+        stmt = select(Education).order_by(
+            Education.display_order,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

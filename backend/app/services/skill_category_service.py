@@ -34,14 +34,10 @@ class SkillCategoryService:
         Save a new skill category.
         """
 
-        existing = self.repository.find_by_name(
-            data.name
-        )
+        existing = self.repository.find_by_name(data.name)
 
         if existing:
-            raise DuplicateResourceException(
-                "Skill category already exists."
-            )
+            raise DuplicateResourceException("Skill category already exists.")
 
         category = SkillCategory(
             name=data.name,
@@ -65,14 +61,10 @@ class SkillCategoryService:
         Find skill category by id.
         """
 
-        category = self.repository.find_by_id(
-            category_id
-        )
+        category = self.repository.find_by_id(category_id)
 
         if category is None:
-            raise ResourceNotFoundException(
-                "Skill category not found."
-            )
+            raise ResourceNotFoundException("Skill category not found.")
 
         return category
 
@@ -85,7 +77,6 @@ class SkillCategoryService:
         """
 
         self.repository.delete(category)
-
 
     def get_skill_categories(self):
         """

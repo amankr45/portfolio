@@ -39,16 +39,14 @@ class ProjectTechnologyRepository(
         Return technologies of a project.
         """
 
-        stmt = (
-            select(ProjectTechnology)
-            .where(
-                ProjectTechnology.project_id
-                == project_id,
-            )
+        stmt = select(ProjectTechnology).where(
+            ProjectTechnology.project_id == project_id,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

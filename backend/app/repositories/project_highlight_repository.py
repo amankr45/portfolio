@@ -39,16 +39,14 @@ class ProjectHighlightRepository(
         Return highlights of a project.
         """
 
-        stmt = (
-            select(ProjectHighlight)
-            .where(
-                ProjectHighlight.project_id
-                == project_id,
-            )
+        stmt = select(ProjectHighlight).where(
+            ProjectHighlight.project_id == project_id,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

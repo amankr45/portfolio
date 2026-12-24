@@ -39,11 +39,8 @@ class ContactRepository(
         Find contact by email.
         """
 
-        stmt = (
-            select(Contact)
-            .where(
-                Contact.email == email,
-            )
+        stmt = select(Contact).where(
+            Contact.email == email,
         )
 
         return self.db.execute(

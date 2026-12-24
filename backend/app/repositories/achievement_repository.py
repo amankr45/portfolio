@@ -35,11 +35,8 @@ class AchievementRepository(
         Find achievement by title.
         """
 
-        stmt = (
-            select(Achievement)
-            .where(
-                Achievement.title == title,
-            )
+        stmt = select(Achievement).where(
+            Achievement.title == title,
         )
 
         return self.db.execute(
@@ -54,11 +51,8 @@ class AchievementRepository(
         Find achievement by id.
         """
 
-        stmt = (
-            select(Achievement)
-            .where(
-                Achievement.id == achievement_id,
-            )
+        stmt = select(Achievement).where(
+            Achievement.id == achievement_id,
         )
 
         return self.db.execute(
@@ -72,17 +66,16 @@ class AchievementRepository(
         Return all achievements ordered by display order.
         """
 
-        stmt = (
-            select(Achievement)
-            .order_by(
-                Achievement.display_order,
-            )
+        stmt = select(Achievement).order_by(
+            Achievement.display_order,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     def find_featured(
@@ -105,5 +98,7 @@ class AchievementRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

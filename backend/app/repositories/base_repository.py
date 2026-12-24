@@ -46,11 +46,8 @@ class BaseRepository[T: Base]:
         Find entity by primary key.
         """
 
-        stmt = (
-            select(self.model)
-            .where(
-                self.model.id == entity_id,
-            )
+        stmt = select(self.model).where(
+            self.model.id == entity_id,
         )
 
         return self.db.execute(
@@ -71,7 +68,9 @@ class BaseRepository[T: Base]:
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     def count(self) -> int:

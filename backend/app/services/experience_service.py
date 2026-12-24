@@ -43,9 +43,7 @@ class ExperienceService:
         )
 
         if existing:
-            raise DuplicateResourceException(
-                "Experience already exists."
-            )
+            raise DuplicateResourceException("Experience already exists.")
 
         experience = Experience(
             company_name=data.company_name,
@@ -56,11 +54,7 @@ class ExperienceService:
             end_date=data.end_date,
             currently_working=data.currently_working,
             description=data.description,
-            company_logo=(
-                str(data.company_logo)
-                if data.company_logo
-                else None
-            ),
+            company_logo=(str(data.company_logo) if data.company_logo else None),
             display_order=data.display_order,
         )
 
@@ -90,9 +84,7 @@ class ExperienceService:
         )
 
         if experience is None:
-            raise ResourceNotFoundException(
-                "Experience not found."
-            )
+            raise ResourceNotFoundException("Experience not found.")
 
         return experience
 

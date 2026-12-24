@@ -34,14 +34,10 @@ class ContactService:
         Save a new contact.
         """
 
-        existing_contact = self.repository.find_by_email(
-            contact.email
-        )
+        existing_contact = self.repository.find_by_email(contact.email)
 
         if existing_contact:
-            raise DuplicateResourceException(
-                "Contact with this email already exists."
-            )
+            raise DuplicateResourceException("Contact with this email already exists.")
 
         db_contact = Contact(
             name=contact.name,
@@ -52,7 +48,6 @@ class ContactService:
 
         return self.repository.save(db_contact)
 
-
     def get_contact(
         self,
     ) -> Contact | None:
@@ -61,7 +56,6 @@ class ContactService:
         """
 
         return self.repository.get_contact()
-
 
     def find_by_id(
         self,
@@ -74,12 +68,9 @@ class ContactService:
         contact = self.repository.find_by_id(contact_id)
 
         if contact is None:
-            raise ResourceNotFoundException(
-                "Contact not found."
-            )
+            raise ResourceNotFoundException("Contact not found.")
 
-        return contact  
-        
+        return contact
 
     def find_all(
         self,

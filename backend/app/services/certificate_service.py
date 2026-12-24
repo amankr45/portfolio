@@ -43,9 +43,7 @@ class CertificateService:
         )
 
         if existing:
-            raise DuplicateResourceException(
-                "Certificate already exists."
-            )
+            raise DuplicateResourceException("Certificate already exists.")
 
         certificate = Certificate(
             title=data.title,
@@ -53,16 +51,8 @@ class CertificateService:
             issue_date=data.issue_date,
             expiry_date=data.expiry_date,
             credential_id=data.credential_id,
-            credential_url=(
-                str(data.credential_url)
-                if data.credential_url
-                else None
-            ),
-            image_url=(
-                str(data.image_url)
-                if data.image_url
-                else None
-            ),
+            credential_url=(str(data.credential_url) if data.credential_url else None),
+            image_url=(str(data.image_url) if data.image_url else None),
             featured=data.featured,
             display_order=data.display_order,
         )
@@ -102,9 +92,7 @@ class CertificateService:
         )
 
         if certificate is None:
-            raise ResourceNotFoundException(
-                "Certificate not found."
-            )
+            raise ResourceNotFoundException("Certificate not found.")
 
         return certificate
 

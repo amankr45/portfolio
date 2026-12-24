@@ -113,7 +113,6 @@ class TestValidation:
 
         assert response.status_code == 422
 
-
     def test_invalid_linkedin_url(
         self,
         client,
@@ -128,7 +127,6 @@ class TestValidation:
         )
 
         assert response.status_code == 422
-
 
     def test_invalid_resume_url(
         self,

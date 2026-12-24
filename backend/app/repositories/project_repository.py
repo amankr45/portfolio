@@ -43,11 +43,8 @@ class ProjectRepository(
         Find project by code name.
         """
 
-        stmt = (
-            select(Project)
-            .where(
-                Project.code_name == code_name,
-            )
+        stmt = select(Project).where(
+            Project.code_name == code_name,
         )
 
         return self.db.execute(
@@ -99,7 +96,9 @@ class ProjectRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     def find_all_ordered(
@@ -122,5 +121,7 @@ class ProjectRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

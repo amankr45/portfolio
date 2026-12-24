@@ -14,7 +14,6 @@ SKILLS = [
         "icon": None,
         "category": "Programming Languages",
     },
-
     # Frameworks
     {
         "name": "FastAPI",
@@ -37,7 +36,6 @@ SKILLS = [
         "icon": None,
         "category": "Frameworks",
     },
-
     # Databases
     {
         "name": "PostgreSQL",
@@ -46,7 +44,6 @@ SKILLS = [
         "icon": None,
         "category": "Databases",
     },
-
     # DevOps
     {
         "name": "Docker",
@@ -55,7 +52,6 @@ SKILLS = [
         "icon": None,
         "category": "DevOps",
     },
-
     # Cloud
     {
         "name": "AWS",
@@ -64,7 +60,6 @@ SKILLS = [
         "icon": None,
         "category": "Cloud",
     },
-
     # Tools
     {
         "name": "Git",

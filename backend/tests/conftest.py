@@ -83,6 +83,7 @@ def db_session() -> Session:
 
         connection.close()
 
+
 @pytest.fixture()
 def client(
     db_session: Session,

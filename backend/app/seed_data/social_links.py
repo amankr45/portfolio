@@ -30,5 +30,5 @@ SOCIAL_LINKS = [
         "username": "amankrpes@gmail.com",
         "featured": True,
         "display_order": 4,
-    }
+    },
 ]

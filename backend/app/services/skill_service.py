@@ -47,18 +47,14 @@ class SkillService:
         )
 
         if category is None:
-            raise ResourceNotFoundException(
-                "Skill category not found."
-            )
+            raise ResourceNotFoundException("Skill category not found.")
 
         existing = self.skill_repository.find_by_name(
             data.name,
         )
 
         if existing:
-            raise DuplicateResourceException(
-                "Skill already exists."
-            )
+            raise DuplicateResourceException("Skill already exists.")
 
         skill = Skill(
             name=data.name,
@@ -85,9 +81,7 @@ class SkillService:
         )
 
         if category is None:
-            raise ResourceNotFoundException(
-                "Skill category not found."
-            )
+            raise ResourceNotFoundException("Skill category not found.")
 
         return self.skill_repository.find_by_category(
             category_id,

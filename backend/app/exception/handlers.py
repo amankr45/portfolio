@@ -25,7 +25,7 @@ def register_exception_handlers(
 ) -> None:
     """
     Register global exception handlers.
-    
+
     All error responses follow the format:
     {
         "error": "Human-readable error message",

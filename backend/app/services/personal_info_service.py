@@ -39,9 +39,7 @@ class PersonalInfoService:
         existing = self.repository.get_profile()
 
         if existing:
-            raise DuplicateResourceException(
-                "Profile already exists."
-            )
+            raise DuplicateResourceException("Profile already exists.")
 
         profile = PersonalInfo(
             name=data.name,
@@ -70,8 +68,6 @@ class PersonalInfoService:
         profile = self.repository.get_profile()
 
         if profile is None:
-            raise ResourceNotFoundException(
-                "Profile not found."
-            )
+            raise ResourceNotFoundException("Profile not found.")
 
         return profile

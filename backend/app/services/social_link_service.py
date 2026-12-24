@@ -43,9 +43,7 @@ class SocialLinkService:
         )
 
         if existing:
-            raise DuplicateResourceException(
-                "Social link already exists."
-            )
+            raise DuplicateResourceException("Social link already exists.")
 
         social_link = SocialLink(
             platform=data.platform,
@@ -91,9 +89,7 @@ class SocialLinkService:
         )
 
         if social_link is None:
-            raise ResourceNotFoundException(
-                "Social link not found."
-            )
+            raise ResourceNotFoundException("Social link not found.")
 
         return social_link
 

@@ -39,9 +39,7 @@ class UploadService:
         Upload a file.
         """
 
-        extension = Path(
-            file.filename
-        ).suffix.lower()
+        extension = Path(file.filename).suffix.lower()
 
         if extension not in ALLOWED_EXTENSIONS:
             raise HTTPException(
@@ -79,7 +77,6 @@ class UploadService:
             content_type=file.content_type,
             file_size=len(contents),
         )
-
 
     def delete(
         self,

@@ -35,11 +35,8 @@ class CertificateRepository(
         Find certificate by title.
         """
 
-        stmt = (
-            select(Certificate)
-            .where(
-                Certificate.title == title,
-            )
+        stmt = select(Certificate).where(
+            Certificate.title == title,
         )
 
         return self.db.execute(
@@ -54,11 +51,8 @@ class CertificateRepository(
         Find certificate by id.
         """
 
-        stmt = (
-            select(Certificate)
-            .where(
-                Certificate.id == certificate_id,
-            )
+        stmt = select(Certificate).where(
+            Certificate.id == certificate_id,
         )
 
         return self.db.execute(
@@ -72,17 +66,16 @@ class CertificateRepository(
         Return all certificates ordered by display order.
         """
 
-        stmt = (
-            select(Certificate)
-            .order_by(
-                Certificate.display_order,
-            )
+        stmt = select(Certificate).order_by(
+            Certificate.display_order,
         )
 
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     def find_featured(
@@ -105,5 +98,7 @@ class CertificateRepository(
         return list(
             self.db.execute(
                 stmt,
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )

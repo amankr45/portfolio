@@ -56,16 +56,8 @@ class ProjectService:
             code_name=data.code_name,
             description=data.description,
             github_url=str(data.github_url),
-            live_url=(
-                str(data.live_url)
-                if data.live_url
-                else None
-            ),
-            image_url=(
-                str(data.image_url)
-                if data.image_url
-                else None
-            ),
+            live_url=(str(data.live_url) if data.live_url else None),
+            image_url=(str(data.image_url) if data.image_url else None),
             status=data.status,
             featured=data.featured,
             display_order=data.display_order,
@@ -120,9 +112,7 @@ class ProjectService:
         )
 
         if project is None:
-            raise ResourceNotFoundException(
-                "Project not found."
-            )
+            raise ResourceNotFoundException("Project not found.")
 
         return project
 

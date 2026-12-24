@@ -43,9 +43,7 @@ class EducationService:
         )
 
         if existing:
-            raise DuplicateResourceException(
-                "Education record already exists."
-            )
+            raise DuplicateResourceException("Education record already exists.")
 
         education = Education(
             institution_name=data.institution_name,
@@ -58,9 +56,7 @@ class EducationService:
             grade=data.grade,
             description=data.description,
             institution_logo=(
-                str(data.institution_logo)
-                if data.institution_logo
-                else None
+                str(data.institution_logo) if data.institution_logo else None
             ),
             display_order=data.display_order,
         )
@@ -91,9 +87,7 @@ class EducationService:
         )
 
         if education is None:
-            raise ResourceNotFoundException(
-                "Education not found."
-            )
+            raise ResourceNotFoundException("Education not found.")
 
         return education
 

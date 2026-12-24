@@ -43,20 +43,14 @@ class AchievementService:
         )
 
         if existing:
-            raise DuplicateResourceException(
-                "Achievement already exists."
-            )
+            raise DuplicateResourceException("Achievement already exists.")
 
         achievement = Achievement(
             title=data.title,
             description=data.description,
             issuer=data.issuer,
             achievement_date=data.achievement_date,
-            image_url=(
-                str(data.image_url)
-                if data.image_url
-                else None
-            ),
+            image_url=(str(data.image_url) if data.image_url else None),
             featured=data.featured,
             display_order=data.display_order,
         )
@@ -96,9 +90,7 @@ class AchievementService:
         )
 
         if achievement is None:
-            raise ResourceNotFoundException(
-                "Achievement not found."
-            )
+            raise ResourceNotFoundException("Achievement not found.")
 
         return achievement
 

@@ -52,21 +52,13 @@ def save_file(
     """
 
     if folder not in DIRECTORIES:
-        raise ValueError(
-            f"Invalid upload folder: {folder}"
-        )
+        raise ValueError(f"Invalid upload folder: {folder}")
 
-    extension = Path(
-        file.filename
-    ).suffix.lower()
+    extension = Path(file.filename).suffix.lower()
 
-    filename = (
-        f"{uuid4().hex}{extension}"
-    )
+    filename = f"{uuid4().hex}{extension}"
 
-    destination = (
-        DIRECTORIES[folder] / filename
-    )
+    destination = DIRECTORIES[folder] / filename
 
     with destination.open("wb") as buffer:
         shutil.copyfileobj(
