@@ -15,6 +15,7 @@ from app.repositories.education_repository import (
 from app.seed.utils import (
     log_skip,
     log_success,
+    parse_seed_date,
 )
 from app.seed_data.education import EDUCATIONS
 
@@ -40,8 +41,8 @@ def seed_education(
             degree=item["degree"],
             field_of_study=item["field_of_study"],
             location=item["location"],
-            start_date=item["start_date"],
-            end_date=item["end_date"],
+            start_date=parse_seed_date(item["start_date"]),
+            end_date=parse_seed_date(item["end_date"]),
             currently_studying=item["currently_studying"],
             grade=item["grade"],
             description=item["description"],

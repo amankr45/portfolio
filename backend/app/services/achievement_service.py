@@ -16,6 +16,7 @@ from app.repositories.achievement_repository import (
 )
 from app.schemas.achievement import (
     AchievementCreate,
+    AchievementUpdate,
 )
 
 
@@ -101,6 +102,37 @@ class AchievementService:
             )
 
         return achievement
+
+    def update(
+        self,
+        achievement_id: int,
+        data: AchievementUpdate,
+    ) -> Achievement:
+        """
+        Update achievement in place.
+        """
+
+        achievement = self.find_by_id(achievement_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if "title" in updates and updates["title"] != achievement.title:
+            existing = self.repository.find_by_title(updates["title"])
+            if existing and existing.id != achievement.id:
+                raise DuplicateResourceException(
+                    "Achievement already exists."
+                )
+
+        for field, value in updates.items():
+            if field == "image_url":
+                setattr(
+                    achievement,
+                    field,
+                    str(value) if value is not None else None,
+                )
+            else:
+                setattr(achievement, field, value)
+
+        return self.repository.update(achievement)
 
     def delete(
         self,
