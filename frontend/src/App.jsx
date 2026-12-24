@@ -2,13 +2,15 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
+import { About, Achievements, Background, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LoginPage from "./components/admin/LoginPage";
 import AdminDashboard from "./components/admin/AdminDashboard";
+import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
+import { scrollToSection } from "./utils/scrollToSection";
 
 const PortfolioContext = createContext(null);
 
@@ -43,6 +45,10 @@ const PortfolioProvider = ({ children }) => {
           projectsData: mockData.projectsData,
           skillsData: mockData.skillsData,
           achievementsData: mockData.achievementsData,
+          experiencesData: mockData.experiencesData,
+          educationsData: mockData.educationsData,
+          certificatesData: mockData.certificatesData,
+          socialLinksData: mockData.socialLinksData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -90,10 +96,25 @@ const Portfolio = () => {
 
   return (
     <div className="portfolio-app">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToSection("#main-content");
+        }}
+      >
+        Skip to main content
+      </a>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />
+        <Background
+          experiencesData={data.experiencesData}
+          educationsData={data.educationsData}
+          certificatesData={data.certificatesData}
+        />
         <Projects projectsData={data.projectsData} />
         <Skills skillsData={data.skillsData} />
         <Achievements achievementsData={data.achievementsData} />
@@ -130,13 +151,14 @@ function App() {
             }
           />
           <Route
-            path="*"
+            path="/"
             element={
               <PortfolioProvider>
                 <Portfolio />
               </PortfolioProvider>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
     </ErrorBoundary>

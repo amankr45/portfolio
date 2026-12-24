@@ -36,7 +36,6 @@ engine = create_engine(
 
 TestingSessionLocal = sessionmaker(
     bind=engine,
-    autocommit=False,
     autoflush=False,
 )
 
