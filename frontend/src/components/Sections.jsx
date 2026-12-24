@@ -1,16 +1,17 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
+  ChevronRight, Braces, Server, Wrench, Database, Container, Cloud, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
 import {
   getErrorMessage,
-  getStatusClassName,
   isValidExternalUrl,
+  normalizeCategoryKey,
+  normalizeStatusKey,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
@@ -23,9 +24,29 @@ const iconMap = {
 };
 
 const categoryIconMap = {
-  LANGUAGES: Braces,
-  FRAMEWORKS: Server,
-  TOOLS: Wrench,
+  languages: Braces,
+  "programming languages": Braces,
+  frameworks: Server,
+  databases: Database,
+  devops: Container,
+  cloud: Cloud,
+  tools: Wrench,
+};
+
+const formatAchievementDate = (dateValue) => {
+  if (!dateValue) return null;
+  const raw = String(dateValue).trim();
+  if (!raw) return null;
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const date = isoDateMatch
+    ? new Date(Date.UTC(Number(isoDateMatch[1]), Number(isoDateMatch[2]) - 1, Number(isoDateMatch[3])))
+    : new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 };
 
 const SectionHeader = ({ title, subtitle }) => {
@@ -381,7 +402,6 @@ const Projects = ({ projectsData }) => {
   return (
     <section id="projects" tabIndex={-1} ref={ref} className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
-
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
           <span className="filter-label">Tech Stack</span>
@@ -468,91 +488,92 @@ const Projects = ({ projectsData }) => {
         </div>
       ) : (
         <div className="projects-grid">
-          {filteredProjects.map((project, i) => (
-            <article
-              key={project.id}
-              className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
-              style={{
-                "--reveal-y": "24px",
-                "--reveal-duration": "0.45s",
-                "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
-              }}
-            >
-              <Link
-                to={`/projects/${project.id}`}
-                className="project-cover-link"
-                aria-label={`View ${project.title} details`}
+          {filteredProjects.map((project, i) => {
+            const statusKey = project.statusKey || normalizeStatusKey(project.status);
+            return (
+              <motion.article
+                key={project.id}
+                className="project-card"
+                initial={{ opacity: 0, y: 24 }}
+                animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
               >
-                <ProjectCover
-                  image={project.image}
-                  title={project.title}
-                  codeName={project.codeName}
-                  variant="card"
-                />
-              </Link>
+                <Link
+                  to={`/projects/${project.id}`}
+                  className="project-cover-link"
+                  aria-label={`View ${project.title} details`}
+                >
+                  <ProjectCover
+                    image={project.image}
+                    title={project.title}
+                    codeName={project.codeName}
+                    variant="card"
+                  />
+                </Link>
 
-              <div className="project-card-body">
-                <div className="project-card-header">
-                  <span className="project-codename">{project.codeName}</span>
-                  <div className="project-badges">
-                    {project.featured && (
-                      <span className="project-featured-badge">Featured</span>
+                <div className="project-card-body">
+                  <div className="project-card-header">
+                    <span className="project-codename">{project.codeName}</span>
+                    <div className="project-badges">
+                      {project.featured && (
+                        <span className="project-featured-badge">FEATURED</span>
+                      )}
+                      <span className={`project-status status-${statusKey}`}>
+                        <span className="status-indicator" />
+                        {project.status}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 className="project-title">
+                    <Link to={`/projects/${project.id}`} className="project-title-link">
+                      {project.title}
+                    </Link>
+                  </h3>
+                  <p className="project-desc">{project.description}</p>
+                  <ul className="project-highlights">
+                    {(project.highlights || []).map((h, j) => (
+                      <li key={j}>
+                        <ChevronRight size={12} className="hl-arrow" />
+                        {h}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="project-tech">
+                    {(project.techStack || []).map((t, j) => (
+                      <span key={j} className="tech-badge">{t}</span>
+                    ))}
+                  </div>
+                  <div className="project-links">
+                    <Link to={`/projects/${project.id}`} className="project-link details">
+                      VIEW DETAILS <ArrowRight size={14} />
+                    </Link>
+                    {isValidExternalUrl(project.github) && (
+                      <AccessibleLink
+                        href={project.github}
+                        external
+                        icon={<Github size={15} />}
+                        srSuffix={project.title ? `for ${project.title}` : undefined}
+                        className="project-link"
+                      >
+                        SOURCE
+                      </AccessibleLink>
                     )}
-                    <span className={`project-status status-${getStatusSlug(project.status)}`}>
-                      <span className="status-indicator" />
-                      {formatProjectStatus(project.status)}
-                    </span>
+                    {isValidExternalUrl(project.live) && (
+                      <AccessibleLink
+                        href={project.live}
+                        external
+                        icon={<ExternalLink size={15} />}
+                        srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                        className="project-link live"
+                      >
+                        LIVE
+                      </AccessibleLink>
+                    )}
                   </div>
                 </div>
-                <h3 className="project-title">
-                  <Link to={`/projects/${project.id}`} className="project-title-link">
-                    {project.title}
-                  </Link>
-                </h3>
-                <p className="project-desc">{project.description}</p>
-                <ul className="project-highlights">
-                  {(project.highlights || []).map((h, j) => (
-                    <li key={j}>
-                      <ChevronRight size={12} className="hl-arrow" />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-                <div className="project-tech">
-                  {(project.techStack || []).map((t, j) => (
-                    <span key={j} className="tech-badge">{t}</span>
-                  ))}
-                </div>
-                <div className="project-links">
-                  <Link to={`/projects/${project.id}`} className="project-link details">
-                    View Details <ArrowRight size={14} />
-                  </Link>
-                  {isValidExternalUrl(project.github) && (
-                    <AccessibleLink
-                      href={project.github}
-                      external
-                      icon={<Github size={15} />}
-                      srSuffix={project.title ? `for ${project.title}` : undefined}
-                      className="project-link"
-                    >
-                      SOURCE
-                    </AccessibleLink>
-                  )}
-                  {isValidExternalUrl(project.live) && (
-                    <AccessibleLink
-                      href={project.live}
-                      external
-                      icon={<ExternalLink size={15} />}
-                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                      className="project-link live"
-                    >
-                      LIVE
-                    </AccessibleLink>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+              </motion.article>
+            );
+          })}
         </div>
       )}
     </section>
@@ -567,7 +588,8 @@ const Skills = ({ skillsData }) => {
       <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
-          const CatIcon = categoryIconMap[cat.name] || Code2;
+          const categoryKey = cat.categoryKey || normalizeCategoryKey(cat.name);
+          const CatIcon = categoryIconMap[categoryKey] || Code2;
           return (
             <div
               key={cat.name}
@@ -617,6 +639,10 @@ const Achievements = ({ achievementsData }) => {
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
+          const hasMetric = Boolean(a.metric || a.metricLabel);
+          const formattedDate = formatAchievementDate(a.achievementDate);
+          const issuer = a.issuer ? String(a.issuer).trim() : "";
+          const hasMeta = Boolean(formattedDate || issuer);
           return (
             <div
               key={a.id}
@@ -629,11 +655,19 @@ const Achievements = ({ achievementsData }) => {
               <div className="ach-icon-wrap">
                 <Icon size={22} />
               </div>
-              <div className="ach-metric">
-                <span className="ach-number">{a.metric}</span>
-                <span className="ach-label">{a.metricLabel}</span>
-              </div>
-              <h3 className="ach-title">{a.title}</h3>
+              {hasMetric && (
+                <div className="ach-metric">
+                  {a.metric && <span className="ach-number">{a.metric}</span>}
+                  {a.metricLabel && <span className="ach-label">{a.metricLabel}</span>}
+                </div>
+              )}
+              {hasMeta && (
+                <div className="ach-meta">
+                  {formattedDate && <span className="ach-date">{formattedDate}</span>}
+                  {issuer && <span className="ach-issuer">{issuer}</span>}
+                </div>
+              )}
+              <h4 className="ach-title">{a.title}</h4>
               <p className="ach-desc">{a.description}</p>
             </div>
           );

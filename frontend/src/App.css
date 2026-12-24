@@ -1632,13 +1632,15 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.06em;
   padding: 3px 10px;
   border-radius: 20px;
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
   text-transform: uppercase;
 }
 
@@ -1646,7 +1648,7 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--text-secondary);
 }
 
 .status-deployed,
@@ -1964,6 +1966,28 @@ body {
   font-size: 0.68rem;
   color: var(--text-muted);
   letter-spacing: 0.1em;
+}
+
+.ach-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.ach-date {
+  color: var(--accent);
+}
+
+.ach-issuer {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
 }
 
 .ach-title {

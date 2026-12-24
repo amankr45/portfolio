@@ -14,6 +14,44 @@ const MONTH_NAMES = [
 ];
 
 /**
+ * Normalize a project status string into a safe lowercase hyphenated CSS token.
+ * Replaces all spaces and underscores with hyphens and strips unsafe characters.
+ */
+export const normalizeStatusKey = (status) => {
+  if (!status || typeof status !== 'string') return 'default';
+  const normalized = status
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return normalized || 'default';
+};
+
+/**
+ * Normalize a skill category name for case-insensitive icon lookup.
+ */
+export const normalizeCategoryKey = (name) => {
+  if (!name || typeof name !== 'string') return '';
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+};
+
+const normalizeMockProjects = (projects) =>
+  projects.map((project) => ({
+    ...project,
+    statusKey: project.statusKey || normalizeStatusKey(project.status),
+  }));
+
+const normalizeMockSkills = (skills) => ({
+  ...skills,
+  categories: (skills?.categories || []).map((category) => ({
+    ...category,
+    categoryKey: category.categoryKey || normalizeCategoryKey(category.name),
+  })),
+});
+
+/**
  * Format an ISO date string (YYYY-MM-DD) as "Mon YYYY" without timezone drift.
  */
 export const formatMonthYear = (dateStr) => {
@@ -108,8 +146,7 @@ export const isValidResumeUrl = (url) => {
 };
 
 /**
- * Check whether an external URL is valid and non-placeholder
- * Filters out null, undefined, empty strings, '#' dead anchors, and non-HTTP schemes.
+ * Validate external HTTP/HTTPS URLs (rejects '#', empty strings, and non-HTTP schemes)
  */
 export const isValidExternalUrl = (url) => {
   if (typeof url !== 'string') return false;
@@ -134,72 +171,34 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
-export const sanitizeExternalUrl = (url) => {
-  if (!isValidExternalUrl(url)) return null;
-  return url.trim();
-};
-
-export const isValidSocialUrl = (url) => {
-  if (!isValidExternalUrl(url)) return false;
-  const trimmed = url.trim();
-  if (trimmed.toLowerCase().startsWith('mailto:')) {
-    return trimmed.length > 'mailto:'.length;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-};
-
-/**
- * Return trimmed valid external URL or null
- */
-export const sanitizeExternalUrl = (url) =>
-  isValidExternalUrl(url) ? url.trim() : null;
-
-/**
- * Validate social link URLs (supports http://, https://, and mailto:)
- */
-export const isValidSocialUrl = (url) => {
-  if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return false;
-  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
-};
-
 /**
  * Normalize a project status string into a CSS modifier class name
  */
-export const getStatusClassName = (status) => {
-  const normalized = (status || 'ACTIVE')
-    .toLowerCase()
-    .trim()
-    .replace(/[\s_]+/g, '-');
-  return `status-${normalized}`;
-};
+export const getStatusClassName = (status) =>
+  `status-${normalizeStatusKey(status || 'ACTIVE')}`;
 
 /**
  * Adapt a single backend ProjectResponse to frontend format
  */
 export const adaptProject = (project) => {
   if (!project) return null;
+  const status = project.status || 'ACTIVE';
   return {
     id: project.id,
     title: project.title,
     codeName: project.code_name || project.codeName || `PROJECT_${project.id}`,
     description: project.description || '',
     techStack: Array.isArray(project.technologies)
-      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.name))
+      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.technology || t.name))
       : project.techStack || [],
     highlights: Array.isArray(project.highlights)
-      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.text))
+      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.highlight || h.text))
       : [],
-    github: project.github_url ?? project.github ?? null,
-    live: project.live_url ?? project.live ?? null,
-    image: project.image_url ?? project.image ?? null,
-    status: project.status || 'ACTIVE',
+    github: sanitizeExternalUrl(project.github_url ?? project.github),
+    live: sanitizeExternalUrl(project.live_url ?? project.live),
+    image: sanitizeExternalUrl(project.image_url ?? project.image),
+    status,
+    statusKey: normalizeStatusKey(status),
     featured: Boolean(project.featured),
   };
 };
@@ -223,8 +222,8 @@ export const adaptPortfolioResponse = (backendData) => {
   if (!backendData) {
     return {
       personalInfo: mockData.personalInfo,
-      projectsData: mockData.projectsData,
-      skillsData: mockData.skillsData,
+      projectsData: normalizeMockProjects(mockData.projectsData),
+      skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
       experiencesData: mockData.experiencesData,
       educationsData: mockData.educationsData,
@@ -253,26 +252,31 @@ export const adaptPortfolioResponse = (backendData) => {
 
   // Transform projects data
   const projectsData = Array.isArray(backendData?.projects)
-    ? backendData.projects.map((project) => ({
-        id: project.id,
-        title: project.title,
-        codeName: project.code_name,
-        description: project.description,
-        techStack: (project.technologies || []).map((t) => t.technology || t.name),
-        highlights: (project.highlights || []).map((h) => h.highlight || h.text),
-        github: sanitizeExternalUrl(project.github_url),
-        live: sanitizeExternalUrl(project.live_url),
-        image: sanitizeExternalUrl(project.image_url),
-        status: project.status || 'ACTIVE',
-        featured: project.featured || false,
-      }))
-    : mockData.projectsData;
+    ? backendData.projects.map((project) => {
+        const status = project.status || 'ACTIVE';
+        return {
+          id: project.id,
+          title: project.title,
+          codeName: project.code_name,
+          description: project.description,
+          techStack: (project.technologies || []).map((t) => t.technology || t.name),
+          highlights: (project.highlights || []).map((h) => h.highlight || h.text),
+          github: sanitizeExternalUrl(project.github_url),
+          live: sanitizeExternalUrl(project.live_url),
+          image: sanitizeExternalUrl(project.image_url),
+          status,
+          statusKey: normalizeStatusKey(status),
+          featured: project.featured || false,
+        };
+      })
+    : normalizeMockProjects(mockData.projectsData);
 
   // Transform skills data - group by category
   const skillsData = Array.isArray(backendData?.skills)
     ? {
         categories: backendData.skills.map((category) => ({
           name: category.name,
+          categoryKey: normalizeCategoryKey(category.name),
           skills: (category.skills || []).map((skill) => ({
             name: skill.name,
             level: skill.proficiency,
@@ -280,7 +284,7 @@ export const adaptPortfolioResponse = (backendData) => {
           })),
         })),
       }
-    : mockData.skillsData;
+    : normalizeMockSkills(mockData.skillsData);
 
   // Transform achievements data
   const achievementsData = Array.isArray(backendData?.achievements)
