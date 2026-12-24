@@ -1,11 +1,11 @@
 import React, { useState, useRef } from "react";
-import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
   ChevronRight, Braces, Server, Wrench
 } from "lucide-react";
 import { createContact } from "../api";
+import useInView from "../hooks/useInView";
 import { getErrorMessage } from "../utils/portfolioAdapter";
 
 const iconMap = {
@@ -23,73 +23,71 @@ const categoryIconMap = {
 
 const SectionHeader = ({ title, subtitle }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
-    <motion.div
+    <div
       ref={ref}
-      className="section-header"
-      initial={{ opacity: 0, y: 30 }}
-      animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6 }}
+      className={`section-header reveal-up ${isInView ? "is-visible" : ""}`}
     >
       <div className="section-tag">
         <ChevronRight size={14} />
         <span>{title}</span>
       </div>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
-    </motion.div>
+    </div>
   );
 };
 
 const About = ({ aboutData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="about" className="about-section">
       <SectionHeader title="ABOUT_ME" />
-      <motion.div
+      <div
         ref={ref}
-        className="about-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        className={`about-content reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-duration": "0.6s", "--reveal-delay": "0.2s" }}
       >
         <div className="about-text">
           <p>{aboutData.description}</p>
         </div>
         <div className="about-highlights">
           {aboutData.highlights.map((h, i) => (
-            <motion.div
+            <div
               key={i}
-              className="highlight-card"
-              initial={{ opacity: 0, y: 20 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
+              className={`highlight-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-y": "20px",
+                "--reveal-duration": "0.4s",
+                "--reveal-delay": `${0.3 + i * 0.1}s`,
+              }}
             >
               <span className="highlight-label">{h.label}</span>
               <span className="highlight-value">{h.value}</span>
-            </motion.div>
+            </div>
           ))}
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 };
 
 const Projects = ({ projectsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="projects" className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
       <div ref={ref} className="projects-grid">
         {projectsData.map((project, i) => (
-          <motion.div
+          <div
             key={project.id}
-            className="project-card"
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: 0.15 * i }}
+            className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+            style={{
+              "--reveal-duration": "0.5s",
+              "--reveal-delay": `${0.15 * i}s`,
+            }}
           >
             <div className="project-card-header">
               <span className="project-codename">{project.codeName}</span>
@@ -123,7 +121,7 @@ const Projects = ({ projectsData }) => {
                 </a>
               )}
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </section>
@@ -132,7 +130,7 @@ const Projects = ({ projectsData }) => {
 
 const Skills = ({ skillsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="skills" className="skills-section">
       <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
@@ -140,12 +138,13 @@ const Skills = ({ skillsData }) => {
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
           return (
-            <motion.div
+            <div
               key={cat.name}
-              className="skill-category"
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.15 * ci }}
+              className={`skill-category reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-duration": "0.5s",
+                "--reveal-delay": `${0.15 * ci}s`,
+              }}
             >
               <div className="skill-cat-header">
                 <CatIcon size={18} className="cat-icon" />
@@ -159,17 +158,18 @@ const Skills = ({ skillsData }) => {
                       <span className="skill-pct">{skill.level}%</span>
                     </div>
                     <div className="skill-bar">
-                      <motion.div
-                        className="skill-bar-fill"
-                        initial={{ width: 0 }}
-                        animate={isInView ? { width: `${skill.level}%` } : {}}
-                        transition={{ duration: 1, delay: 0.5 + si * 0.1 }}
+                      <div
+                        className={`skill-bar-fill ${isInView ? "is-visible" : ""}`}
+                        style={{
+                          "--skill-level": `${skill.level}%`,
+                          "--skill-delay": `${0.5 + si * 0.1}s`,
+                        }}
                       />
                     </div>
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -179,7 +179,7 @@ const Skills = ({ skillsData }) => {
 
 const Achievements = ({ achievementsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="achievements" className="achievements-section">
       <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
@@ -187,12 +187,13 @@ const Achievements = ({ achievementsData }) => {
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
           return (
-            <motion.div
+            <div
               key={a.id}
-              className="achievement-card"
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.12 * i }}
+              className={`achievement-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-duration": "0.5s",
+                "--reveal-delay": `${0.12 * i}s`,
+              }}
             >
               <div className="ach-icon-wrap">
                 <Icon size={22} />
@@ -203,7 +204,7 @@ const Achievements = ({ achievementsData }) => {
               </div>
               <h4 className="ach-title">{a.title}</h4>
               <p className="ach-desc">{a.description}</p>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -213,7 +214,7 @@ const Achievements = ({ achievementsData }) => {
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -241,12 +242,10 @@ const Contact = ({ personalInfo }) => {
   return (
     <section id="contact" className="contact-section">
       <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
-      <motion.div
+      <div
         ref={ref}
-        className="contact-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        className={`contact-content reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-duration": "0.6s", "--reveal-delay": "0.2s" }}
       >
         <div className="contact-info">
           <p className="contact-desc">
@@ -331,7 +330,7 @@ const Contact = ({ personalInfo }) => {
             <ArrowRight size={14} />
           </button>
         </form>
-      </motion.div>
+      </div>
     </section>
   );
 };

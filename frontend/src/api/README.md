@@ -162,7 +162,7 @@ All API errors are normalized to:
   status: 400,  // HTTP status code
   message: "Validation failed",  // Error message
   details: {...},  // Optional detailed error info
-  originalError: Error  // Original axios error
+  originalError: Error  // Original fetch/response error
 }
 ```
 

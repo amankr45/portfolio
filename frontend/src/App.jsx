@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -105,14 +104,9 @@ const Portfolio = () => {
 function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <PortfolioProvider>
-          <Routes>
-            <Route path="/" element={<Portfolio />} />
-            <Route path="*" element={<Portfolio />} />
-          </Routes>
-        </PortfolioProvider>
-      </BrowserRouter>
+      <PortfolioProvider>
+        <Portfolio />
+      </PortfolioProvider>
     </ErrorBoundary>
   );
 }

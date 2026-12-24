@@ -129,7 +129,7 @@ export const getErrorMessage = (error) => {
   // Handle standardized error format from API client
   if (error.message) return error.message;
 
-  // Handle axios error
+  // Handle nested response error payload
   if (error.response?.data?.error) return error.response.data.error;
 
   return 'Failed to load portfolio data. Please try again.';
