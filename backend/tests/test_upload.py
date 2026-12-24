@@ -29,20 +29,53 @@ class _ChunkedZeroStream:
     the full payload in memory.
     """
 
-    def __init__(self, total_bytes: int):
-        self._remaining = total_bytes
+    def __init__(
+        self,
+        total_bytes: int,
+        prefix: bytes = b"",
+        suffix: bytes = b"",
+    ):
+        self._prefix = prefix
+        self._suffix = suffix
+        self._middle_remaining = max(0, total_bytes - len(prefix) - len(suffix))
+        self._prefix_offset = 0
+        self._suffix_offset = 0
 
     def read(self, size: int = -1) -> bytes:
-        if self._remaining <= 0:
+        total_left = (
+            (len(self._prefix) - self._prefix_offset)
+            + self._middle_remaining
+            + (len(self._suffix) - self._suffix_offset)
+        )
+        if total_left <= 0:
             return b""
 
-        if size is None or size < 0 or size > self._remaining:
-            to_read = self._remaining
+        if size is None or size < 0 or size > total_left:
+            to_read = total_left
         else:
             to_read = size
 
-        self._remaining -= to_read
-        return b"\x00" * to_read
+        chunks: list[bytes] = []
+        remaining = to_read
+
+        if remaining > 0 and self._prefix_offset < len(self._prefix):
+            take = min(remaining, len(self._prefix) - self._prefix_offset)
+            chunks.append(self._prefix[self._prefix_offset : self._prefix_offset + take])
+            self._prefix_offset += take
+            remaining -= take
+
+        if remaining > 0 and self._middle_remaining > 0:
+            take = min(remaining, self._middle_remaining)
+            chunks.append(b"\x00" * take)
+            self._middle_remaining -= take
+            remaining -= take
+
+        if remaining > 0 and self._suffix_offset < len(self._suffix):
+            take = min(remaining, len(self._suffix) - self._suffix_offset)
+            chunks.append(self._suffix[self._suffix_offset : self._suffix_offset + take])
+            self._suffix_offset += take
+
+        return b"".join(chunks)
 
 
 class _FailingMidStream:
@@ -98,7 +131,7 @@ def test_upload_valid_file_via_service(
     UploadService.upload should save a valid file and return accurate metadata.
     """
 
-    payload = b"\x89PNG\r\n\x1a\n" + b"a" * 1024
+    payload = _make_valid_png()
     upload_file = _make_upload_file(
         io.BytesIO(payload),
         filename="avatar.png",
@@ -131,7 +164,7 @@ def test_upload_valid_file_via_api(
     POST /upload should return HTTP 201 and persist a valid file.
     """
 
-    payload = b"%PDF-1.4\n" + b"b" * 2048
+    payload = b"%PDF-1.4\n" + b"b" * 2048 + b"\n%%EOF\n"
     response = client.post(
         "/upload",
         params={"folder": UploadFolder.RESUMES.value},
@@ -157,7 +190,11 @@ def test_upload_exact_max_size_boundary(
     """
 
     upload_file = _make_upload_file(
-        _ChunkedZeroStream(MAX_FILE_SIZE),
+        _ChunkedZeroStream(
+            MAX_FILE_SIZE,
+            prefix=b"%PDF-1.4\n",
+            suffix=b"\n%%EOF\n",
+        ),
         filename="boundary.pdf",
         content_type="application/pdf",
     )

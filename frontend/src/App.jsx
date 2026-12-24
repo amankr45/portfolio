@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
@@ -11,6 +11,10 @@ import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
+
+const PortfolioContext = createContext(null);
+
+const usePortfolio = () => useContext(PortfolioContext);
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
