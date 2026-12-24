@@ -11,6 +11,7 @@ import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);

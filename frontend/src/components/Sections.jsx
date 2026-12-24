@@ -1,35 +1,20 @@
-import React, { useState, useEffect, useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X
+  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X, RotateCcw
 } from "lucide-react";
 import { createContact, getContactConstraints } from "../api";
-import { getErrorMessage, getFieldErrors, isValidExternalUrl } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  getFieldErrors,
+  getStatusClassName,
+  isValidExternalUrl,
+} from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const formatDateLabel = (dateStr) => {
-  if (!dateStr || typeof dateStr !== "string") return "";
-  const parts = dateStr.split("-");
-  if (parts.length >= 2) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
-      return `${MONTHS[monthIndex]} ${year}`;
-    }
-  }
-  return dateStr;
-};
-
-const formatDateRange = (startDate, endDate, isCurrent) => {
-  const start = formatDateLabel(startDate);
-  const end = isCurrent ? "Present" : formatDateLabel(endDate);
-  if (start && end) return `${start} — ${end}`;
-  return start || end || "";
-};
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,
@@ -339,7 +324,9 @@ const CareerTimeline = ({
           >
             {certificatesData.length > 0 ? (
               <div className="certificates-grid">
-                {certificatesData.map((cert, index) => (
+                {certificatesData.map((cert, index) => {
+                  const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
+                  return (
                   <article key={cert.id} className="certificate-card">
                     <div className="certificate-card-top">
                       <span className="certificate-tag">
@@ -367,7 +354,8 @@ const CareerTimeline = ({
                       </AccessibleLink>
                     )}
                   </article>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="career-empty">NO_CERTIFICATES_FOUND</div>
@@ -415,9 +403,6 @@ const Projects = ({ projectsData }) => {
       return matchesTech && matchesStatus && matchesFeatured;
     });
   }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
-
-  const hasActiveFilters =
-    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
 
   const resetFilters = () => {
     setSelectedTech("ALL");
@@ -483,32 +468,6 @@ const Projects = ({ projectsData }) => {
                 </button>
               ))}
             </div>
-            {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
-              <div className="project-links">
-                {isValidExternalUrl(project.github) && (
-                  <AccessibleLink
-                    href={project.github}
-                    external
-                    icon={<Github size={15} />}
-                    srSuffix={project.title ? `for ${project.title}` : undefined}
-                    className="project-link"
-                  >
-                    SOURCE
-                  </AccessibleLink>
-                )}
-                {isValidExternalUrl(project.live) && (
-                  <AccessibleLink
-                    href={project.live}
-                    external
-                    icon={<ExternalLink size={15} />}
-                    srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                    className="project-link live"
-                  >
-                    LIVE
-                  </AccessibleLink>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </div>

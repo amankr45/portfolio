@@ -117,6 +117,18 @@ export const isValidExternalUrl = (url) => {
   return trimmed.length > 0 && trimmed !== '#';
 };
 
+const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
+
+/**
+ * Check whether a social link URL is a valid http(s) or mailto URL
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
 /**
  * Normalize a project status string into a CSS modifier class name
  */
