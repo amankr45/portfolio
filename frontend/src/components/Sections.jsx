@@ -1,12 +1,12 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench
+  ChevronRight, Braces, Server, Wrench, Copy, Check, X, AlertCircle, CheckCircle2
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage } from "../utils/portfolioAdapter";
+import { getErrorMessage, getFieldErrors } from "../utils/portfolioAdapter";
 
 const iconMap = {
   code: Code2,
@@ -211,28 +211,128 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
+const CONTACT_FIELDS = ["name", "email", "subject", "message"];
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateContactForm = (values) => {
+  const errors = {};
+  const name = values.name.trim();
+  const email = values.email.trim();
+  const subject = values.subject.trim();
+  const message = values.message.trim();
+
+  if (name.length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  } else if (name.length > 100) {
+    errors.name = "Name must be at most 100 characters.";
+  }
+
+  if (!email || !EMAIL_REGEX.test(email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (subject.length < 5) {
+    errors.subject = "Subject must be at least 5 characters.";
+  } else if (subject.length > 255) {
+    errors.subject = "Subject must be at most 255 characters.";
+  }
+
+  if (message.length < 10) {
+    errors.message = "Message must be at least 10 characters.";
+  } else if (message.length > 2000) {
+    errors.message = "Message must be at most 2000 characters.";
+  }
+
+  return errors;
+};
+
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
+  const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [copyStatus, setCopyStatus] = useState({ card: "idle", banner: "idle" });
+
+  useEffect(() => {
+    const timers = copyTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
+    };
+  }, []);
+
+  const setTransientCopyStatus = (source, status, durationMs) => {
+    if (copyTimersRef.current[source]) {
+      clearTimeout(copyTimersRef.current[source]);
+    }
+    setCopyStatus((prev) => ({ ...prev, [source]: status }));
+    copyTimersRef.current[source] = setTimeout(() => {
+      setCopyStatus((prev) => ({ ...prev, [source]: "idle" }));
+    }, durationMs);
+  };
+
+  const handleCopyEmail = async (source) => {
+    const email = personalInfo?.email;
+    if (!email || !navigator?.clipboard?.writeText) {
+      setTransientCopyStatus(source, "unavailable", 4000);
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(email);
+      setTransientCopyStatus(source, "copied", 2000);
+    } catch {
+      setTransientCopyStatus(source, "unavailable", 4000);
+    }
+  };
+
+  const handleFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitted(false);
+
+    const validationErrors = validateContactForm(form);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setError("Please fix the highlighted fields below.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
+    setFieldErrors({});
+
     try {
-      await createContact(form);
+      await createContact({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      });
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSubmitted(false), 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
-      const errorMessage = getErrorMessage(err);
-      setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
+      const serverFieldErrors = getFieldErrors(err, CONTACT_FIELDS);
+      if (Object.keys(serverFieldErrors).length > 0) {
+        setFieldErrors(serverFieldErrors);
+        setError("Please fix the highlighted fields below.");
+      } else {
+        const errorMessage = getErrorMessage(err);
+        setError(errorMessage || "Failed to send. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -253,10 +353,28 @@ const Contact = ({ personalInfo }) => {
             Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
-            <a href={`mailto:${personalInfo.email}`} className="contact-link-item">
-              <Mail size={18} />
-              <span>{personalInfo.email}</span>
-            </a>
+            <div className="contact-email-card-wrap">
+              <div className="contact-link-item contact-email-card">
+                <a href={`mailto:${personalInfo.email}`} className="contact-email-link">
+                  <Mail size={18} />
+                  <span>{personalInfo.email}</span>
+                </a>
+                <button
+                  type="button"
+                  className="copy-email-btn"
+                  onClick={() => handleCopyEmail("card")}
+                  aria-label="Copy email address"
+                >
+                  {copyStatus.card === "copied" ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copyStatus.card === "copied" ? "COPIED" : "COPY_EMAIL"}</span>
+                </button>
+              </div>
+              {copyStatus.card === "unavailable" && (
+                <p className="copy-fallback-hint" role="status">
+                  Clipboard unavailable — click the email link or copy {personalInfo.email} manually.
+                </p>
+              )}
+            </div>
             <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
               <Linkedin size={18} />
               <span>LinkedIn</span>
@@ -272,58 +390,151 @@ const Contact = ({ personalInfo }) => {
           </div>
         </div>
 
-        <form className="contact-form" onSubmit={handleSubmit}>
+        <form className="contact-form" onSubmit={handleSubmit} noValidate>
           {submitted && (
-            <div className="form-success">
-              <span>MESSAGE_SENT_SUCCESSFULLY</span>
+            <div className="form-success" role="status">
+              <div className="form-banner-message">
+                <CheckCircle2 size={16} />
+                <span>MESSAGE_SENT_SUCCESSFULLY</span>
+              </div>
+              <button
+                type="button"
+                className="banner-dismiss-btn"
+                onClick={() => setSubmitted(false)}
+                aria-label="Dismiss success banner"
+              >
+                <X size={16} />
+              </button>
             </div>
           )}
           {error && (
-            <div className="form-error">
-              <span>{error}</span>
+            <div className="form-error" role="alert">
+              <div className="form-error-top">
+                <div className="form-banner-message">
+                  <AlertCircle size={16} />
+                  <span>{error}</span>
+                </div>
+                <div className="form-banner-actions">
+                  <button
+                    type="button"
+                    className="banner-copy-btn"
+                    onClick={() => handleCopyEmail("banner")}
+                  >
+                    {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
+                  </button>
+                  <button
+                    type="button"
+                    className="banner-dismiss-btn"
+                    onClick={() => setError(null)}
+                    aria-label="Dismiss error banner"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+              {copyStatus.banner === "unavailable" && (
+                <p className="copy-fallback-hint">
+                  Clipboard unavailable — email{" "}
+                  <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
+                    {personalInfo.email}
+                  </a>{" "}
+                  directly.
+                </p>
+              )}
             </div>
           )}
           <div className="form-row">
             <div className="form-group">
-              <label>YOUR_NAME</label>
+              <label htmlFor="contact-name">YOUR_NAME</label>
               <input
+                id="contact-name"
+                name="name"
                 type="text"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
+                minLength={2}
+                maxLength={100}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+                className={fieldErrors.name ? "input-error" : undefined}
                 required
               />
+              {fieldErrors.name && (
+                <p id="contact-name-error" className="field-error" role="alert">
+                  {fieldErrors.name}
+                </p>
+              )}
             </div>
             <div className="form-group">
-              <label>YOUR_EMAIL</label>
+              <label htmlFor="contact-email">YOUR_EMAIL</label>
               <input
+                id="contact-email"
+                name="email"
                 type="email"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+                className={fieldErrors.email ? "input-error" : undefined}
                 required
               />
+              {fieldErrors.email && (
+                <p id="contact-email-error" className="field-error" role="alert">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
           </div>
           <div className="form-group">
-            <label>SUBJECT</label>
+            <label htmlFor="contact-subject">SUBJECT</label>
             <input
+              id="contact-subject"
+              name="subject"
               type="text"
               value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              onChange={(e) => handleFieldChange("subject", e.target.value)}
               placeholder="What's this about?"
+              minLength={5}
+              maxLength={255}
+              aria-invalid={Boolean(fieldErrors.subject)}
+              aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
+              className={fieldErrors.subject ? "input-error" : undefined}
               required
             />
+            {fieldErrors.subject && (
+              <p id="contact-subject-error" className="field-error" role="alert">
+                {fieldErrors.subject}
+              </p>
+            )}
           </div>
           <div className="form-group">
-            <label>MESSAGE</label>
+            <label htmlFor="contact-message">MESSAGE</label>
             <textarea
+              id="contact-message"
+              name="message"
               value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              onChange={(e) => handleFieldChange("message", e.target.value)}
               placeholder="Tell me about your project..."
               rows={5}
+              minLength={10}
+              maxLength={2000}
+              aria-invalid={Boolean(fieldErrors.message)}
+              aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+              className={fieldErrors.message ? "input-error" : undefined}
               required
             />
+            <div className="field-footer">
+              {fieldErrors.message ? (
+                <p id="contact-message-error" className="field-error" role="alert">
+                  {fieldErrors.message}
+                </p>
+              ) : (
+                <span />
+              )}
+              <span className="char-counter">{form.message.length} / 2000</span>
+            </div>
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />

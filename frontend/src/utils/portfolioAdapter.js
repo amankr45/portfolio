@@ -118,6 +118,48 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
+const formatValidationDetailMessage = (detail) => {
+  if (!detail) return null;
+  if (typeof detail === 'string') return detail;
+  if (typeof detail.msg === 'string' && detail.msg.trim()) {
+    return detail.msg.replace(/^Value error,\s*/i, '').trim();
+  }
+  return null;
+};
+
+/**
+ * Extract field-level validation errors from HTTP 422 details
+ *
+ * @param {Object} error - Standardized API error or Axios error
+ * @param {string[]|null} [allowedFields] - Optional list of form field names to match
+ * @returns {Object.<string, string>} Map of field name to error message
+ */
+export const getFieldErrors = (error, allowedFields = null) => {
+  const details = error?.details ?? error?.response?.data?.details;
+  if (!Array.isArray(details)) return {};
+
+  const fieldErrors = {};
+
+  for (const item of details) {
+    if (!item || typeof item !== 'object') continue;
+    const loc = Array.isArray(item.loc) ? item.loc : [];
+    const fieldPath = loc.filter(
+      (segment) => segment !== 'body' && segment !== 'query' && segment !== 'path'
+    );
+    const fieldName = fieldPath.length > 0 ? String(fieldPath[fieldPath.length - 1]) : null;
+    if (!fieldName) continue;
+    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
+    if (fieldErrors[fieldName]) continue;
+
+    const message = formatValidationDetailMessage(item);
+    if (message) {
+      fieldErrors[fieldName] = message;
+    }
+  }
+
+  return fieldErrors;
+};
+
 /**
  * Adapt backend errors to user-friendly messages
  */
@@ -125,6 +167,21 @@ export const getErrorMessage = (error) => {
   if (!error) return 'An unknown error occurred';
 
   if (typeof error === 'string') return error;
+
+  const details = error.details ?? error.response?.data?.details;
+  const baseMessage = error.message || error.response?.data?.error;
+
+  if (Array.isArray(details) && details.length > 0) {
+    const detailMessages = details
+      .map(formatValidationDetailMessage)
+      .filter(Boolean);
+    if (
+      detailMessages.length > 0 &&
+      (!baseMessage || baseMessage === 'Request validation failed')
+    ) {
+      return [...new Set(detailMessages)].join('. ');
+    }
+  }
 
   // Handle standardized error format from API client
   if (error.message) return error.message;

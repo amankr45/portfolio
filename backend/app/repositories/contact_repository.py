@@ -31,25 +31,6 @@ class ContactRepository(
             Contact,
         )
 
-    def find_by_email(
-        self,
-        email: str,
-    ) -> Contact | None:
-        """
-        Find contact by email.
-        """
-
-        stmt = (
-            select(Contact)
-            .where(
-                Contact.email == email,
-            )
-        )
-
-        return self.db.execute(
-            stmt,
-        ).scalar_one_or_none()
-
     def get_contact(
         self,
     ) -> Contact | None:
