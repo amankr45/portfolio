@@ -122,15 +122,46 @@ export const adaptPortfolioResponse = (backendData) => {
  * Adapt backend errors to user-friendly messages
  */
 export const getErrorMessage = (error) => {
-  if (!error) return 'An unknown error occurred';
+  if (!error) return 'An unknown error occurred. Please try again.';
 
-  if (typeof error === 'string') return error;
+  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        error.originalError?.message ||
+        '';
 
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
+  const normalizedMessage = String(rawMessage).trim();
 
-  // Handle axios error
-  if (error.response?.data?.error) return error.response.data.error;
+  // Translate Axios timeout failures into plain language
+  if (
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(normalizedMessage)
+  ) {
+    return 'The request timed out while connecting to the server. Please try again.';
+  }
+
+  // Translate Axios / browser network failures into plain language
+  const hasNetworkCode = code === 'ERR_NETWORK';
+  const hasNetworkText =
+    /^network error$/i.test(normalizedMessage) ||
+    /failed to fetch/i.test(normalizedMessage) ||
+    /network request failed/i.test(normalizedMessage);
+  const hasUnansweredRequest =
+    typeof error === 'object' &&
+    !error.status &&
+    !error.response &&
+    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
+
+  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
+    return 'Unable to reach the server right now. Please check your connection and try again.';
+  }
+
+  if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
 };

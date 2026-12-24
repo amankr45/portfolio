@@ -219,8 +219,7 @@ const Contact = ({ personalInfo }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submitContact = async () => {
     setSubmitting(true);
     setError(null);
     try {
@@ -231,12 +230,25 @@ const Contact = ({ personalInfo }) => {
     } catch (err) {
       console.error("Contact submit error:", err);
       const errorMessage = getErrorMessage(err);
-      setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
+      setError(errorMessage || "Unable to send your message right now. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitContact();
+  };
+
+  const handleFieldChange = (field) => (e) => {
+    if (error) setError(null);
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const mailtoHref = `mailto:${personalInfo?.email || ""}?subject=${encodeURIComponent(
+    form.subject || "Portfolio Inquiry"
+  )}&body=${encodeURIComponent(form.message)}`;
 
   return (
     <section id="contact" className="contact-section">
@@ -279,8 +291,28 @@ const Contact = ({ personalInfo }) => {
             </div>
           )}
           {error && (
-            <div className="form-error">
-              <span>{error}</span>
+            <div className="form-error" role="alert">
+              <span className="form-error-message">{error}</span>
+              <div className="form-error-actions">
+                <button
+                  type="button"
+                  className="form-error-btn form-error-retry"
+                  onClick={submitContact}
+                  disabled={submitting}
+                >
+                  {submitting ? "Retrying..." : "Retry"}
+                </button>
+                <a href={mailtoHref} className="form-error-btn form-error-mailto">
+                  Email Directly
+                </a>
+                <button
+                  type="button"
+                  className="form-error-btn form-error-dismiss"
+                  onClick={() => setError(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
           )}
           <div className="form-row">
@@ -289,7 +321,7 @@ const Contact = ({ personalInfo }) => {
               <input
                 type="text"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={handleFieldChange("name")}
                 placeholder="Enter your name..."
                 required
               />
@@ -299,7 +331,7 @@ const Contact = ({ personalInfo }) => {
               <input
                 type="email"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={handleFieldChange("email")}
                 placeholder="Enter your email..."
                 required
               />
@@ -310,7 +342,7 @@ const Contact = ({ personalInfo }) => {
             <input
               type="text"
               value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              onChange={handleFieldChange("subject")}
               placeholder="What's this about?"
               required
             />
@@ -319,7 +351,7 @@ const Contact = ({ personalInfo }) => {
             <label>MESSAGE</label>
             <textarea
               value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              onChange={handleFieldChange("message")}
               placeholder="Tell me about your project..."
               rows={5}
               required

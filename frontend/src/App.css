@@ -1,4 +1,4 @@
-﻿/* ========================================
+/* ========================================
    AMAN KUMAR | Portfolio — Dark Terminal Aesthetic
    ======================================== */
 
@@ -1245,21 +1245,296 @@ a.contact-link-item:hover {
   100% { transform: translateX(350%); }
 }
 
-/* Form Error */
-.form-error {
-  padding: 12px 16px;
-  background: rgba(255, 95, 87, 0.1);
-  border: 1px solid rgba(255, 95, 87, 0.3);
-  border-radius: 8px;
+/* ========================================
+   OFFLINE BANNER
+   ======================================== */
+.offline-banner {
+  position: relative;
+  z-index: 10;
+  margin-top: 72px;
+  padding: 0.75rem 2rem;
+  background: var(--bg-card);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.3);
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 0.82rem;
-  color: #ff5f57;
+}
+
+.offline-banner-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.offline-banner-text {
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.offline-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.offline-banner-retry,
+.offline-banner-dismiss {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.offline-banner-retry {
+  background: var(--accent);
+  color: var(--bg-primary);
+  border: 1px solid var(--accent);
+}
+
+.offline-banner-retry:hover:not(:disabled) {
+  background: #33ecff;
+  border-color: #33ecff;
+}
+
+.offline-banner-retry:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.offline-banner-dismiss {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.offline-banner-dismiss:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.offline-banner + main .hero-section {
+  padding-top: 64px;
+}
+
+@media (max-width: 600px) {
+  .offline-banner {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .offline-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Form Error */
+.form-error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 14px 16px;
+  background: rgba(255, 95, 87, 0.12);
+  border: 1px solid rgba(255, 133, 125, 0.45);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: #ffb4ae;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.form-error-message {
+  color: #ffb4ae;
+}
+
+.form-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.form-error-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
   letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.form-error-retry {
+  background: var(--accent);
+  color: var(--bg-primary);
+  border: 1px solid var(--accent);
+}
+
+.form-error-retry:hover:not(:disabled) {
+  background: #33ecff;
+  border-color: #33ecff;
+}
+
+.form-error-retry:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.form-error-mailto {
+  background: var(--bg-card);
+  color: var(--accent);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+}
+
+.form-error-mailto:hover {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+}
+
+.form-error-dismiss {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.form-error-dismiss:hover {
+  border-color: #ffb4ae;
+  color: #ffb4ae;
 }
 
 .submit-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* ========================================
+   ERROR BOUNDARY & FATAL ERROR SCREEN
+   ======================================== */
+.error-boundary-container,
+.error-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.error-boundary-content,
+.error-container {
+  width: 100%;
+  max-width: 600px;
+  padding: 2.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.error-boundary-content h2,
+.error-container h2 {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.error-container p {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.error-details {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.error-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
+.error-details pre {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-color);
+  color: #ffb4ae;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 240px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.error-boundary-button,
+.error-container button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  background: var(--accent);
+  color: var(--bg-primary);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.error-boundary-button:hover,
+.error-container button:hover {
+  background: #33ecff;
+  border-color: #33ecff;
+}
+
+.error-boundary-button.secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.error-boundary-button.secondary:hover {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* ========================================
