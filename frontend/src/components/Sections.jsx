@@ -1,12 +1,18 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  getStatusClassName,
+  isValidExternalUrl,
+} from "../utils/portfolioAdapter";
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,
@@ -21,16 +27,44 @@ const categoryIconMap = {
   TOOLS: Wrench,
 };
 
+const useIsPrintMedia = () => {
+  const [isPrint, setIsPrint] = useState(() =>
+    typeof window !== "undefined" && Boolean(window.matchMedia?.("print").matches)
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const mediaQuery = window.matchMedia?.("print");
+    const handleMediaChange = (event) => setIsPrint(event.matches);
+    const handleBeforePrint = () => setIsPrint(true);
+    const handleAfterPrint = () => setIsPrint(false);
+
+    mediaQuery?.addEventListener?.("change", handleMediaChange);
+    window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("afterprint", handleAfterPrint);
+
+    return () => {
+      mediaQuery?.removeEventListener?.("change", handleMediaChange);
+      window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, []);
+
+  return isPrint;
+};
+
 const SectionHeader = ({ title, subtitle }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.div
       ref={ref}
       className="section-header"
-      initial={{ opacity: 0, y: 30 }}
-      animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6 }}
+      initial={prefersReducedMotion ? false : { y: 16 }}
+      animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+      transition={{ duration: 0.45 }}
     >
       <div className="section-tag">
         <ChevronRight size={14} />
@@ -44,15 +78,16 @@ const SectionHeader = ({ title, subtitle }) => {
 const About = ({ aboutData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="about" className="about-section">
+    <section id="about" tabIndex={-1} className="about-section">
       <SectionHeader title="ABOUT_ME" />
       <motion.div
         ref={ref}
         className="about-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        initial={prefersReducedMotion ? false : { y: 16 }}
+        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+        transition={{ duration: 0.45, delay: 0.1 }}
       >
         <div className="about-text">
           <p>{aboutData.description}</p>
@@ -62,9 +97,9 @@ const About = ({ aboutData }) => {
             <motion.div
               key={i}
               className="highlight-card"
-              initial={{ opacity: 0, y: 20 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
+              initial={prefersReducedMotion ? false : { y: 12 }}
+              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 12 }}
+              transition={{ duration: 0.35, delay: 0.15 + i * 0.06 }}
             >
               <span className="highlight-label">{h.label}</span>
               <span className="highlight-value">{h.value}</span>
@@ -76,56 +111,241 @@ const About = ({ aboutData }) => {
   );
 };
 
-const Projects = ({ projectsData }) => {
+const Projects = ({ projectsData = [] }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const [selectedTech, setSelectedTech] = useState("ALL");
+  const [selectedStatus, setSelectedStatus] = useState("ALL");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+
+  const technologies = useMemo(() => {
+    const techSet = new Set();
+    projectsData.forEach((project) => {
+      (project.techStack || []).forEach((tech) => {
+        if (tech) techSet.add(tech);
+      });
+    });
+    return Array.from(techSet);
+  }, [projectsData]);
+
+  const statuses = useMemo(() => {
+    const statusSet = new Set();
+    projectsData.forEach((project) => {
+      if (project.status) statusSet.add(project.status);
+    });
+    return Array.from(statusSet);
+  }, [projectsData]);
+
+  const filteredProjects = useMemo(() => {
+    return projectsData.filter((project) => {
+      const matchesTech =
+        selectedTech === "ALL" ||
+        (project.techStack || []).includes(selectedTech);
+      const matchesStatus =
+        selectedStatus === "ALL" || project.status === selectedStatus;
+      const matchesFeatured = !featuredOnly || Boolean(project.featured);
+      return matchesTech && matchesStatus && matchesFeatured;
+    });
+  }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
+
+  const hasActiveFilters =
+    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
+
+  const resetFilters = () => {
+    setSelectedTech("ALL");
+    setSelectedStatus("ALL");
+    setFeaturedOnly(false);
+  };
+
   return (
-    <section id="projects" className="projects-section">
+    <section id="projects" ref={ref} className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
-      <div ref={ref} className="projects-grid">
-        {projectsData.map((project, i) => (
-          <motion.div
-            key={project.id}
-            className="project-card"
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: 0.15 * i }}
-          >
-            <div className="project-card-header">
-              <span className="project-codename">{project.codeName}</span>
-              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
-                <span className="status-indicator" />
-                {project.status}
-              </span>
-            </div>
-            <h3 className="project-title">{project.title}</h3>
-            <p className="project-desc">{project.description}</p>
-            <ul className="project-highlights">
-              {project.highlights.map((h, j) => (
-                <li key={j}>
-                  <ChevronRight size={12} className="hl-arrow" />
-                  {h}
-                </li>
+
+      <div className="projects-filter-toolbar" aria-label="Project filters">
+        <div className="filter-group">
+          <span className="filter-label">TECH_STACK</span>
+          <div className="filter-chips" role="group" aria-label="Filter by technology">
+            <button
+              type="button"
+              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
+              onClick={() => setSelectedTech("ALL")}
+              aria-pressed={selectedTech === "ALL"}
+            >
+              ALL
+            </button>
+            {technologies.map((tech) => (
+              <button
+                key={tech}
+                type="button"
+                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
+                onClick={() =>
+                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
+                }
+                aria-pressed={selectedTech === tech}
+              >
+                {tech}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="filter-controls-row">
+          <div className="filter-group">
+            <span className="filter-label">STATUS</span>
+            <div className="filter-chips" role="group" aria-label="Filter by status">
+              <button
+                type="button"
+                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
+                onClick={() => setSelectedStatus("ALL")}
+                aria-pressed={selectedStatus === "ALL"}
+              >
+                ALL
+              </button>
+              {statuses.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
+                  onClick={() =>
+                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
+                  }
+                  aria-pressed={selectedStatus === status}
+                >
+                  {status}
+                </button>
               ))}
-            </ul>
-            <div className="project-tech">
-              {project.techStack.map((t, j) => (
-                <span key={j} className="tech-badge">{t}</span>
-              ))}
             </div>
-            <div className="project-links">
-              <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
-                <Github size={15} /> SOURCE
-              </a>
-              {project.live && (
-                <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
-                  <ExternalLink size={15} /> LIVE
-                </a>
-              )}
-            </div>
-          </motion.div>
-        ))}
+          </div>
+
+          <div className="filter-meta-actions">
+            <button
+              type="button"
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              <Star size={14} />
+              <span>FEATURED</span>
+            </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              SHOWING {filteredProjects.length} OF {projectsData.length}
+            </span>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="filter-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={13} />
+                <span>RESET</span>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
+
+      {filteredProjects.length === 0 ? (
+        <div className="projects-empty-state">
+          <p className="projects-empty-title">NO_MATCHING_PROJECTS</p>
+          <p className="projects-empty-desc">
+            No projects match the current filter combination. Clear filters to view all projects.
+          </p>
+          <button
+            type="button"
+            className="filter-reset-cta"
+            onClick={resetFilters}
+          >
+            <RotateCcw size={15} />
+            <span>RESET FILTERS</span>
+          </button>
+        </div>
+      ) : (
+        <div className="projects-grid">
+          {filteredProjects.map((project, i) => (
+            <motion.article
+              key={project.id}
+              className="project-card"
+              initial={{ opacity: 0, y: 24 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
+            >
+              <Link
+                to={`/projects/${project.id}`}
+                className="project-cover-link"
+                aria-label={`View ${project.title} details`}
+              >
+                <ProjectCover
+                  image={project.image}
+                  title={project.title}
+                  codeName={project.codeName}
+                  variant="card"
+                />
+              </Link>
+
+              <div className="project-card-body">
+                <div className="project-card-header">
+                  <span className="project-codename">{project.codeName}</span>
+                  <div className="project-badges">
+                    {project.featured && (
+                      <span className="project-featured-badge">FEATURED</span>
+                    )}
+                    <span className={`project-status ${getStatusClassName(project.status)}`}>
+                      <span className="status-indicator" />
+                      {project.status}
+                    </span>
+                  </div>
+                </div>
+                <h3 className="project-title">
+                  <Link to={`/projects/${project.id}`} className="project-title-link">
+                    {project.title}
+                  </Link>
+                </h3>
+                <p className="project-desc">{project.description}</p>
+                <ul className="project-highlights">
+                  {(project.highlights || []).map((h, j) => (
+                    <li key={j}>
+                      <ChevronRight size={12} className="hl-arrow" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <div className="project-tech">
+                  {(project.techStack || []).map((t, j) => (
+                    <span key={j} className="tech-badge">{t}</span>
+                  ))}
+                </div>
+                <div className="project-links">
+                  <Link to={`/projects/${project.id}`} className="project-link details">
+                    VIEW DETAILS <ArrowRight size={14} />
+                  </Link>
+                  {isValidExternalUrl(project.github) && (
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-link"
+                    >
+                      <Github size={15} /> SOURCE
+                    </a>
+                  )}
+                  {isValidExternalUrl(project.live) && (
+                    <a
+                      href={project.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-link live"
+                    >
+                      <ExternalLink size={15} /> LIVE
+                    </a>
+                  )}
+                </div>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      )}
     </section>
   );
 };
@@ -133,8 +353,11 @@ const Projects = ({ projectsData }) => {
 const Skills = ({ skillsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
+  const isPrint = useIsPrintMedia();
+  const showSkillBarsImmediately = prefersReducedMotion || isPrint;
   return (
-    <section id="skills" className="skills-section">
+    <section id="skills" tabIndex={-1} className="skills-section">
       <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
@@ -143,9 +366,9 @@ const Skills = ({ skillsData }) => {
             <motion.div
               key={cat.name}
               className="skill-category"
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.15 * ci }}
+              initial={prefersReducedMotion ? false : { y: 16 }}
+              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+              transition={{ duration: 0.4, delay: 0.1 * ci }}
             >
               <div className="skill-cat-header">
                 <CatIcon size={18} className="cat-icon" />
@@ -161,9 +384,18 @@ const Skills = ({ skillsData }) => {
                     <div className="skill-bar">
                       <motion.div
                         className="skill-bar-fill"
-                        initial={{ width: 0 }}
-                        animate={isInView ? { width: `${skill.level}%` } : {}}
-                        transition={{ duration: 1, delay: 0.5 + si * 0.1 }}
+                        style={{ "--skill-level": `${skill.level}%` }}
+                        initial={showSkillBarsImmediately ? false : { width: 0 }}
+                        animate={
+                          showSkillBarsImmediately || isInView
+                            ? { width: `${skill.level}%` }
+                            : { width: 0 }
+                        }
+                        transition={
+                          showSkillBarsImmediately
+                            ? { duration: 0 }
+                            : { duration: 1, delay: 0.3 + si * 0.08 }
+                        }
                       />
                     </div>
                   </div>
@@ -180,8 +412,9 @@ const Skills = ({ skillsData }) => {
 const Achievements = ({ achievementsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="achievements" className="achievements-section">
+    <section id="achievements" tabIndex={-1} className="achievements-section">
       <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
@@ -190,9 +423,9 @@ const Achievements = ({ achievementsData }) => {
             <motion.div
               key={a.id}
               className="achievement-card"
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.12 * i }}
+              initial={prefersReducedMotion ? false : { y: 16 }}
+              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+              transition={{ duration: 0.4, delay: 0.08 * i }}
             >
               <div className="ach-icon-wrap">
                 <Icon size={22} />
@@ -214,6 +447,7 @@ const Achievements = ({ achievementsData }) => {
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -239,14 +473,14 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" className="contact-section">
+    <section id="contact" tabIndex={-1} className="contact-section">
       <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        initial={prefersReducedMotion ? false : { y: 16 }}
+        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+        transition={{ duration: 0.45, delay: 0.1 }}
       >
         <div className="contact-info">
           <p className="contact-desc">
@@ -257,14 +491,18 @@ const Contact = ({ personalInfo }) => {
               <Mail size={18} />
               <span>{personalInfo.email}</span>
             </a>
-            <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Linkedin size={18} />
-              <span>LinkedIn</span>
-            </a>
-            <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Github size={18} />
-              <span>GitHub</span>
-            </a>
+            {isValidExternalUrl(personalInfo.linkedin) && (
+              <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
+                <Linkedin size={18} />
+                <span>LinkedIn</span>
+              </a>
+            )}
+            {isValidExternalUrl(personalInfo.github) && (
+              <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
+                <Github size={18} />
+                <span>GitHub</span>
+              </a>
+            )}
             <div className="contact-link-item">
               <MapPin size={18} />
               <span>{personalInfo.location}</span>
@@ -344,12 +582,16 @@ const Footer = ({ personalInfo }) => (
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
-          <Github size={18} />
-        </a>
-        <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
-          <Linkedin size={18} />
-        </a>
+        {isValidExternalUrl(personalInfo.github) && (
+          <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
+            <Github size={18} />
+          </a>
+        )}
+        {isValidExternalUrl(personalInfo.linkedin) && (
+          <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
+            <Linkedin size={18} />
+          </a>
+        )}
         <a href={`mailto:${personalInfo.email}`}>
           <Mail size={18} />
         </a>
@@ -361,4 +603,4 @@ const Footer = ({ personalInfo }) => (
   </footer>
 );
 
-export { About, Projects, Skills, Achievements, Contact, Footer };
+export { About, Background, Projects, Skills, Achievements, Contact, Footer };

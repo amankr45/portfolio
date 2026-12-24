@@ -11,6 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from app.api.achievement import (
     router as achievement_router,
 )
+from app.api.auth import (
+    router as auth_router,
+)
 from app.api.certificate import (
     router as certificate_router,
 )
@@ -104,6 +107,7 @@ app.mount(
     name="uploads",
 )
 
+app.include_router(auth_router)
 app.include_router(contact_router)
 app.include_router(personal_info_router)
 app.include_router(project_router)

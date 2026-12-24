@@ -4,7 +4,7 @@ File Storage Utility
 Handles saving uploaded files.
 """
 
-import shutil
+import tempfile
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,11 +18,21 @@ from app.core.upload_config import (
     CERTIFICATE_DIRECTORY,
     COMPANY_DIRECTORY,
     EDUCATION_DIRECTORY,
+    MAX_FILE_SIZE,
     PROFILE_DIRECTORY,
     PROJECT_DIRECTORY,
     RESUME_DIRECTORY,
     TEMP_DIRECTORY,
+    UPLOAD_CHUNK_SIZE,
+    UPLOAD_DIRECTORY,
 )
+
+
+class FileSizeLimitExceededError(Exception):
+    """
+    Raised when an uploaded file exceeds the configured maximum size.
+    """
+
 
 DIRECTORIES = {
     "profile": PROFILE_DIRECTORY,
@@ -46,9 +56,12 @@ for directory in DIRECTORIES.values():
 def save_file(
     file: UploadFile,
     folder: UploadFolder,
-) -> str:
+    max_size: int = MAX_FILE_SIZE,
+    chunk_size: int = UPLOAD_CHUNK_SIZE,
+) -> tuple[str, int]:
     """
-    Save uploaded file into the specified folder.
+    Stream an uploaded file in chunks into the specified folder while
+    enforcing a maximum byte size.
     """
 
     if folder not in DIRECTORIES:
@@ -58,15 +71,49 @@ def save_file(
 
     filename = f"{uuid4().hex}{extension}"
 
-    destination = DIRECTORIES[folder] / filename
+    target_dir = DIRECTORIES[folder]
+    target_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
-    with destination.open("wb") as buffer:
-        shutil.copyfileobj(
-            file.file,
-            buffer,
-        )
+    destination = target_dir / filename
 
-    return str(destination)
+    temp_path: Path | None = None
+    total_bytes = 0
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=target_dir,
+            prefix=f".{filename}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temp_file:
+            temp_path = Path(temp_file.name)
+
+            while True:
+                chunk = file.file.read(chunk_size)
+
+                if not chunk:
+                    break
+
+                total_bytes += len(chunk)
+
+                if total_bytes > max_size:
+                    raise FileSizeLimitExceededError(
+                        f"File size exceeds maximum limit of {max_size} bytes."
+                    )
+
+                temp_file.write(chunk)
+
+        temp_path.replace(destination)
+    except BaseException:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        raise
+
+    return str(destination), total_bytes
 
 
 def delete_file(
@@ -76,11 +123,29 @@ def delete_file(
     Delete a file from storage.
     """
 
-    path = Path(file_path)
+    if not file_path or not file_path.strip() or "\x00" in file_path:
+        raise ValueError("Invalid file path.")
 
-    if not path.exists():
+    raw_path = Path(file_path)
+
+    if raw_path.is_absolute() or ".." in raw_path.parts:
+        raise ValueError("Invalid file path.")
+
+    upload_root = UPLOAD_DIRECTORY.resolve()
+    target = raw_path.resolve()
+
+    if not target.is_relative_to(upload_root) or target == upload_root:
+        raise ValueError("Invalid file path.")
+
+    if raw_path.is_symlink():
+        raise ValueError("Invalid file path.")
+
+    if not target.exists():
         return False
 
-    path.unlink()
+    if not target.is_file():
+        raise ValueError("Invalid file path.")
+
+    target.unlink()
 
     return True

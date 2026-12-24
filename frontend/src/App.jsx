@@ -1,16 +1,15 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
+import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
-
-const PortfolioContext = createContext(null);
-
-const usePortfolio = () => useContext(PortfolioContext);
+import { scrollToSection } from "./utils/scrollToSection";
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -41,6 +40,10 @@ const PortfolioProvider = ({ children }) => {
           projectsData: mockData.projectsData,
           skillsData: mockData.skillsData,
           achievementsData: mockData.achievementsData,
+          experiencesData: mockData.experiencesData,
+          educationsData: mockData.educationsData,
+          certificatesData: mockData.certificatesData,
+          socialLinksData: mockData.socialLinksData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -60,6 +63,24 @@ const PortfolioProvider = ({ children }) => {
 
 const Portfolio = () => {
   const { data, loading, error } = usePortfolio();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (loading || !data) return;
+    const targetId =
+      location.state?.scrollTo ||
+      (location.hash ? location.hash.replace("#", "") : null);
+    if (!targetId) return;
+
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [loading, data, location.hash, location.state]);
 
   if (loading) {
     return (
@@ -88,10 +109,25 @@ const Portfolio = () => {
 
   return (
     <div className="portfolio-app">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToSection("#main-content");
+        }}
+      >
+        Skip to main content
+      </a>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />
+        <Background
+          experiencesData={data.experiencesData}
+          educationsData={data.educationsData}
+          certificatesData={data.certificatesData}
+        />
         <Projects projectsData={data.projectsData} />
         <Skills skillsData={data.skillsData} />
         <Achievements achievementsData={data.achievementsData} />
@@ -109,6 +145,7 @@ function App() {
         <PortfolioProvider>
           <Routes>
             <Route path="/" element={<Portfolio />} />
+            <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="*" element={<Portfolio />} />
           </Routes>
         </PortfolioProvider>

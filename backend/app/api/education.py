@@ -7,6 +7,7 @@ REST API endpoints for Education.
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.db.session import get_db
 from app.repositories.education_repository import (
     EducationRepository,
@@ -41,6 +42,7 @@ def get_service(
     "",
     response_model=EducationResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_education(
     data: EducationCreate,
@@ -87,6 +89,7 @@ def get_education(
 @router.delete(
     "/{education_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_education(
     education_id: int,

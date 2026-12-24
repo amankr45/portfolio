@@ -7,6 +7,7 @@ REST API endpoints for Social Link.
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.db.session import get_db
 from app.repositories.social_link_repository import (
     SocialLinkRepository,
@@ -41,6 +42,7 @@ def get_service(
     "",
     response_model=SocialLinkResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_social_link(
     data: SocialLinkCreate,
@@ -101,6 +103,7 @@ def get_social_link(
 @router.delete(
     "/{social_link_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_social_link(
     social_link_id: int,

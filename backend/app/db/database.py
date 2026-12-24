@@ -16,7 +16,6 @@ from app.core.config import DATABASE_URL, DEBUG
 engine = create_engine(
     DATABASE_URL,
     echo=DEBUG,
-    future=True,
 )
 
 # ==========================================================
@@ -26,5 +25,4 @@ engine = create_engine(
 SessionLocal = sessionmaker(
     bind=engine,
     autoflush=False,
-    autocommit=False,
 )

@@ -6,6 +6,7 @@ REST API endpoints for Project.
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.auth import require_admin
 from app.core.dependencies import get_project_service
 from app.schemas.project import (
     ProjectCreate,
@@ -25,6 +26,7 @@ router = APIRouter(
     "",
     response_model=ProjectResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_project(
     project: ProjectCreate,
@@ -91,6 +93,7 @@ def get_project_by_id(
 @router.delete(
     "/{project_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_project(
     project_id: int,
