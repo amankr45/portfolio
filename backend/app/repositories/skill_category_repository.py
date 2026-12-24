@@ -35,17 +35,6 @@ class SkillCategoryRepository(
             SkillCategory,
         )
 
-    def count(
-        self,
-    ) -> int:
-        """
-        Return total number of skill categories.
-        """
-
-        return self.db.query(
-            SkillCategory,
-        ).count()
-
     def find_by_name(
         self,
         name: str,
