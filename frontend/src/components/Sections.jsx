@@ -1,16 +1,69 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Link } from "../utils/router";
+import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, RotateCcw, X
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  isValidExternalUrl,
+  parseValidationErrors,
+} from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
+
+// Frontend validation limits mirror ContactCreate in backend/app/schemas/contact.py
+const CONTACT_FIELD_LIMITS = {
+  name: { min: 2, max: 100 },
+  subject: { min: 5, max: 255 },
+  message: { min: 10, max: 2000 },
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateContactForm = (values) => {
+  const errors = {};
+  const trimmedName = values.name.trim();
+  const trimmedEmail = values.email.trim();
+  const trimmedSubject = values.subject.trim();
+  const trimmedMessage = values.message.trim();
+
+  if (!trimmedName) {
+    errors.name = `Name is required (at least ${CONTACT_FIELD_LIMITS.name.min} characters).`;
+  } else if (trimmedName.length < CONTACT_FIELD_LIMITS.name.min) {
+    errors.name = `Name must be at least ${CONTACT_FIELD_LIMITS.name.min} characters.`;
+  } else if (values.name.length > CONTACT_FIELD_LIMITS.name.max) {
+    errors.name = `Name must be at most ${CONTACT_FIELD_LIMITS.name.max} characters.`;
+  }
+
+  if (!trimmedEmail) {
+    errors.email = "Email address is required.";
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!trimmedSubject) {
+    errors.subject = `Subject is required (at least ${CONTACT_FIELD_LIMITS.subject.min} characters).`;
+  } else if (trimmedSubject.length < CONTACT_FIELD_LIMITS.subject.min) {
+    errors.subject = `Subject must be at least ${CONTACT_FIELD_LIMITS.subject.min} characters.`;
+  } else if (values.subject.length > CONTACT_FIELD_LIMITS.subject.max) {
+    errors.subject = `Subject must be at most ${CONTACT_FIELD_LIMITS.subject.max} characters.`;
+  }
+
+  if (!trimmedMessage) {
+    errors.message = `Message is required (at least ${CONTACT_FIELD_LIMITS.message.min} characters).`;
+  } else if (trimmedMessage.length < CONTACT_FIELD_LIMITS.message.min) {
+    errors.message = `Message must be at least ${CONTACT_FIELD_LIMITS.message.min} characters.`;
+  } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
+    errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
+  }
+
+  return errors;
+};
 
 const getStatusSlug = (status = "") =>
   status.toLowerCase().trim().replace(/[\s_]+/g, "-");
@@ -38,86 +91,54 @@ const categoryIconMap = {
   TOOLS: Wrench,
 };
 
-const useIsPrintMedia = () => {
-  const [isPrint, setIsPrint] = useState(() =>
-    typeof window !== "undefined" && Boolean(window.matchMedia?.("print").matches)
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    const mediaQuery = window.matchMedia?.("print");
-    const handleMediaChange = (event) => setIsPrint(event.matches);
-    const handleBeforePrint = () => setIsPrint(true);
-    const handleAfterPrint = () => setIsPrint(false);
-
-    mediaQuery?.addEventListener?.("change", handleMediaChange);
-    window.addEventListener("beforeprint", handleBeforePrint);
-    window.addEventListener("afterprint", handleAfterPrint);
-
-    return () => {
-      mediaQuery?.removeEventListener?.("change", handleMediaChange);
-      window.removeEventListener("beforeprint", handleBeforePrint);
-      window.removeEventListener("afterprint", handleAfterPrint);
-    };
-  }, []);
-
-  return isPrint;
-};
-
 const SectionHeader = ({ title, subtitle, headingId }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
-    <motion.div
+    <div
       ref={ref}
-      className="section-header"
-      initial={prefersReducedMotion ? false : { y: 16 }}
-      animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-      transition={{ duration: 0.45 }}
+      className={`section-header reveal-up ${isInView ? "is-visible" : ""}`}
     >
       <h2 id={headingId} className="section-tag">
         <ChevronRight size={14} aria-hidden="true" />
         <span>{title}</span>
       </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
-    </motion.div>
+    </div>
   );
 };
 
 const About = ({ aboutData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="about" tabIndex={-1} className="about-section">
-      <SectionHeader title="About Me" />
-      <motion.div
+      <SectionHeader title="ABOUT_ME" />
+      <div
         ref={ref}
-        className="about-content"
-        initial={prefersReducedMotion ? false : { y: 16 }}
-        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-        transition={{ duration: 0.45, delay: 0.1 }}
+        className={`about-content reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-duration": "0.6s", "--reveal-delay": "0.2s" }}
       >
         <div className="about-text">
           <p>{aboutData.description}</p>
         </div>
         <div className="about-highlights">
           {aboutData.highlights.map((h, i) => (
-            <motion.div
+            <div
               key={i}
-              className="highlight-card"
-              initial={prefersReducedMotion ? false : { y: 12 }}
-              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 12 }}
-              transition={{ duration: 0.35, delay: 0.15 + i * 0.06 }}
+              className={`highlight-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-y": "20px",
+                "--reveal-duration": "0.4s",
+                "--reveal-delay": `${0.3 + i * 0.1}s`,
+              }}
             >
               <span className="highlight-label">{h.label}</span>
               <span className="highlight-value">{h.value}</span>
-            </motion.div>
+            </div>
           ))}
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 };
@@ -136,7 +157,7 @@ const CareerTimeline = ({
   const [activeTab, setActiveTab] = useState("experience");
   const tabRefs = useRef([]);
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
 
   const handleTabKeyDown = (e, index) => {
     let nextIndex = null;
@@ -172,12 +193,10 @@ const CareerTimeline = ({
         title="Background"
         subtitle="Work experience, education history, and credentials"
       />
-
-      <motion.div
+      <div
         ref={ref}
-        initial={{ opacity: 0, y: 24 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.5 }}
+        className={`reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-y": "24px", "--reveal-duration": "0.5s" }}
       >
         <div
           className="career-tabs"
@@ -368,14 +387,14 @@ const CareerTimeline = ({
             )}
           </div>
         )}
-      </motion.div>
+      </div>
     </section>
   );
 };
 
 const Projects = ({ projectsData = [] }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [selectedTech, setSelectedTech] = useState("ALL");
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [featuredOnly, setFeaturedOnly] = useState(false);
@@ -420,8 +439,8 @@ const Projects = ({ projectsData = [] }) => {
   };
 
   return (
-    <section id="projects" ref={ref} tabIndex={-1} className="projects-section">
-      <SectionHeader title="Projects" subtitle="Selected works and side projects" />
+    <section id="projects" tabIndex={-1} ref={ref} className="projects-section">
+      <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
@@ -479,15 +498,21 @@ const Projects = ({ projectsData = [] }) => {
             </div>
           </div>
 
-          <div className="filter-actions">
+          <div className="filter-meta-actions">
             <button
               type="button"
-              className={`filter-chip ${featuredOnly ? "active" : ""}`}
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
               onClick={() => setFeaturedOnly((prev) => !prev)}
               aria-pressed={featuredOnly}
             >
-              Featured
+              <Star size={14} />
+              <span>FEATURED</span>
             </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              SHOWING {filteredProjects.length} OF {projectsData.length}
+            </span>
+
             {hasActiveFilters && (
               <button
                 type="button"
@@ -495,7 +520,7 @@ const Projects = ({ projectsData = [] }) => {
                 onClick={resetFilters}
               >
                 <RotateCcw size={13} />
-                <span>Reset</span>
+                <span>RESET</span>
               </button>
             )}
           </div>
@@ -520,12 +545,14 @@ const Projects = ({ projectsData = [] }) => {
       ) : (
         <div className="projects-grid">
           {filteredProjects.map((project, i) => (
-            <motion.article
+            <article
               key={project.id}
-              className="project-card"
-              initial={{ opacity: 0, y: 24 }}
-              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
+              className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-y": "24px",
+                "--reveal-duration": "0.45s",
+                "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+              }}
             >
               <Link
                 to={`/projects/${project.id}`}
@@ -595,12 +622,12 @@ const Projects = ({ projectsData = [] }) => {
                       srSuffix={project.title ? `demo for ${project.title}` : undefined}
                       className="project-link live"
                     >
-                      Live
+                      LIVE
                     </AccessibleLink>
                   )}
                 </div>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       )}
@@ -610,10 +637,7 @@ const Projects = ({ projectsData = [] }) => {
 
 const Skills = ({ skillsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
-  const isPrint = useIsPrintMedia();
-  const showSkillBarsImmediately = prefersReducedMotion || isPrint;
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="skills" tabIndex={-1} className="skills-section">
       <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
@@ -621,12 +645,13 @@ const Skills = ({ skillsData }) => {
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
           return (
-            <motion.div
+            <div
               key={cat.name}
-              className="skill-category"
-              initial={prefersReducedMotion ? false : { y: 16 }}
-              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-              transition={{ duration: 0.4, delay: 0.1 * ci }}
+              className={`skill-category reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-duration": "0.5s",
+                "--reveal-delay": `${0.15 * ci}s`,
+              }}
             >
               <h3 className="skill-cat-header">
                 <CatIcon size={18} className="cat-icon" aria-hidden="true" />
@@ -640,26 +665,18 @@ const Skills = ({ skillsData }) => {
                       <span className="skill-pct">{skill.level}%</span>
                     </div>
                     <div className="skill-bar">
-                      <motion.div
-                        className="skill-bar-fill"
-                        style={{ "--skill-level": `${skill.level}%` }}
-                        initial={showSkillBarsImmediately ? false : { width: 0 }}
-                        animate={
-                          showSkillBarsImmediately || isInView
-                            ? { width: `${skill.level}%` }
-                            : { width: 0 }
-                        }
-                        transition={
-                          showSkillBarsImmediately
-                            ? { duration: 0 }
-                            : { duration: 1, delay: 0.3 + si * 0.08 }
-                        }
+                      <div
+                        className={`skill-bar-fill ${isInView ? "is-visible" : ""}`}
+                        style={{
+                          "--skill-level": `${skill.level}%`,
+                          "--skill-delay": `${0.5 + si * 0.1}s`,
+                        }}
                       />
                     </div>
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -669,8 +686,7 @@ const Skills = ({ skillsData }) => {
 
 const Achievements = ({ achievementsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="achievements" tabIndex={-1} className="achievements-section">
       <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
@@ -678,12 +694,13 @@ const Achievements = ({ achievementsData }) => {
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
           return (
-            <motion.div
+            <div
               key={a.id}
-              className="achievement-card"
-              initial={prefersReducedMotion ? false : { y: 16 }}
-              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-              transition={{ duration: 0.4, delay: 0.08 * i }}
+              className={`achievement-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-duration": "0.5s",
+                "--reveal-delay": `${0.12 * i}s`,
+              }}
             >
               <div className="ach-icon-wrap">
                 <Icon size={22} />
@@ -694,7 +711,7 @@ const Achievements = ({ achievementsData }) => {
               </div>
               <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -704,9 +721,9 @@ const Achievements = ({ achievementsData }) => {
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -720,15 +737,16 @@ const Contact = ({ personalInfo }) => {
     };
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submitContact = async () => {
     if (successTimeoutRef.current) {
       clearTimeout(successTimeoutRef.current);
       successTimeoutRef.current = null;
     }
+
     setSubmitting(true);
     setSubmitted(false);
     setError(null);
+    setFieldErrors({});
     try {
       await createContact(form);
       setSubmitted(true);
@@ -739,22 +757,60 @@ const Contact = ({ personalInfo }) => {
       }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
+      const parsedFieldErrors = parseValidationErrors(err);
+      if (Object.keys(parsedFieldErrors).length > 0) {
+        setFieldErrors(parsedFieldErrors);
+      }
       const errorMessage = getErrorMessage(err);
-      setError(errorMessage || "Failed to send. Please try again.");
+      setError(errorMessage || "Unable to send your message right now. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitted(false);
+
+    const validationErrors = validateContactForm(form);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setError("Please fix the highlighted fields before sending.");
+      return;
+    }
+
+    await submitContact();
+  };
+
+  const handleFieldChange = (field) => (e) => {
+    if (error) setError(null);
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const getDescribedBy = (field, hasHint = false) => {
+    const ids = [];
+    if (hasHint) ids.push(`contact-${field}-hint`);
+    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
+    return ids.length > 0 ? ids.join(" ") : undefined;
+  };
+
+  const mailtoHref = `mailto:${personalInfo?.email || ""}?subject=${encodeURIComponent(
+    form.subject || "Portfolio Inquiry"
+  )}&body=${encodeURIComponent(form.message)}`;
+
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
-      <SectionHeader title="Get in Touch" subtitle="Let's build something together" />
-      <motion.div
+      <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
+      <div
         ref={ref}
-        className="contact-content"
-        initial={prefersReducedMotion ? false : { y: 16 }}
-        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-        transition={{ duration: 0.45, delay: 0.1 }}
+        className={`contact-content reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-duration": "0.6s", "--reveal-delay": "0.2s" }}
       >
         <div className="contact-info">
           <p className="contact-desc">
@@ -795,7 +851,7 @@ const Contact = ({ personalInfo }) => {
           </div>
         </div>
 
-        <form className="contact-form" onSubmit={handleSubmit}>
+        <form className="contact-form" onSubmit={handleSubmit} noValidate>
           <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
             <div role="status" aria-live="polite" aria-atomic="true">
               {submitted && (
@@ -807,15 +863,28 @@ const Contact = ({ personalInfo }) => {
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
                 <div className="form-error">
-                  <span>{error}</span>
-                  <button
-                    type="button"
-                    className="form-error-dismiss"
-                    onClick={() => setError(null)}
-                    aria-label="Dismiss error message"
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </button>
+                  <span className="form-error-message">{error}</span>
+                  <div className="form-error-actions">
+                    <button
+                      type="button"
+                      className="form-error-btn form-error-retry"
+                      onClick={submitContact}
+                      disabled={submitting}
+                    >
+                      {submitting ? "Retrying..." : "Retry"}
+                    </button>
+                    <a href={mailtoHref} className="form-error-btn form-error-mailto">
+                      Email Directly
+                    </a>
+                    <button
+                      type="button"
+                      className="form-error-btn form-error-dismiss"
+                      onClick={() => setError(null)}
+                      aria-label="Dismiss error message"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -828,10 +897,25 @@ const Contact = ({ personalInfo }) => {
                 type="text"
                 autoComplete="name"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={handleFieldChange("name")}
                 placeholder="Enter your name..."
+                minLength={CONTACT_FIELD_LIMITS.name.min}
+                maxLength={CONTACT_FIELD_LIMITS.name.max}
+                className={fieldErrors.name ? "input-invalid" : undefined}
+                aria-invalid={fieldErrors.name ? "true" : undefined}
+                aria-describedby={getDescribedBy("name", true)}
                 required
               />
+              <span id="contact-name-hint" className="form-field-hint">
+                <span>
+                  {CONTACT_FIELD_LIMITS.name.min}–{CONTACT_FIELD_LIMITS.name.max} characters
+                </span>
+              </span>
+              {fieldErrors.name && (
+                <span id="contact-name-error" className="form-field-error" role="alert">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
             <div className="form-group">
               <label htmlFor="contact-email">Your Email</label>
@@ -840,10 +924,18 @@ const Contact = ({ personalInfo }) => {
                 type="email"
                 autoComplete="email"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={handleFieldChange("email")}
                 placeholder="Enter your email..."
+                className={fieldErrors.email ? "input-invalid" : undefined}
+                aria-invalid={fieldErrors.email ? "true" : undefined}
+                aria-describedby={getDescribedBy("email")}
                 required
               />
+              {fieldErrors.email && (
+                <span id="contact-email-error" className="form-field-error" role="alert">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
           </div>
           <div className="form-group">
@@ -852,21 +944,57 @@ const Contact = ({ personalInfo }) => {
               id="contact-subject"
               type="text"
               value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              onChange={handleFieldChange("subject")}
               placeholder="What's this about?"
+              minLength={CONTACT_FIELD_LIMITS.subject.min}
+              maxLength={CONTACT_FIELD_LIMITS.subject.max}
+              className={fieldErrors.subject ? "input-invalid" : undefined}
+              aria-invalid={fieldErrors.subject ? "true" : undefined}
+              aria-describedby={getDescribedBy("subject", true)}
               required
             />
+            <span id="contact-subject-hint" className="form-field-hint">
+              <span>
+                {CONTACT_FIELD_LIMITS.subject.min}–{CONTACT_FIELD_LIMITS.subject.max} characters
+              </span>
+              <span>
+                {form.subject.length} / {CONTACT_FIELD_LIMITS.subject.max}
+              </span>
+            </span>
+            {fieldErrors.subject && (
+              <span id="contact-subject-error" className="form-field-error" role="alert">
+                {fieldErrors.subject}
+              </span>
+            )}
           </div>
           <div className="form-group">
             <label htmlFor="contact-message">Message</label>
             <textarea
               id="contact-message"
               value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              onChange={handleFieldChange("message")}
               placeholder="Tell me about your project..."
               rows={5}
+              minLength={CONTACT_FIELD_LIMITS.message.min}
+              maxLength={CONTACT_FIELD_LIMITS.message.max}
+              className={fieldErrors.message ? "input-invalid" : undefined}
+              aria-invalid={fieldErrors.message ? "true" : undefined}
+              aria-describedby={getDescribedBy("message", true)}
               required
             />
+            <span id="contact-message-hint" className="form-field-hint">
+              <span>
+                {CONTACT_FIELD_LIMITS.message.min}–{CONTACT_FIELD_LIMITS.message.max} characters
+              </span>
+              <span>
+                {form.message.length} / {CONTACT_FIELD_LIMITS.message.max}
+              </span>
+            </span>
+            {fieldErrors.message && (
+              <span id="contact-message-error" className="form-field-error" role="alert">
+                {fieldErrors.message}
+              </span>
+            )}
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />
@@ -874,7 +1002,7 @@ const Contact = ({ personalInfo }) => {
             <ArrowRight size={14} />
           </button>
         </form>
-      </motion.div>
+      </div>
     </section>
   );
 };

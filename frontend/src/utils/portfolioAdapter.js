@@ -345,18 +345,111 @@ export const adaptPortfolioResponse = (backendData) => {
 };
 
 /**
+ * Format a single Pydantic/FastAPI validation error item into plain user text
+ */
+const formatValidationDetailMessage = (field, item) => {
+  const type = item?.type || '';
+  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
+  const ctx = item?.ctx || {};
+
+  if (type === 'string_too_short' && ctx.min_length != null) {
+    return `Must be at least ${ctx.min_length} characters.`;
+  }
+
+  if (type === 'string_too_long' && ctx.max_length != null) {
+    return `Must be at most ${ctx.max_length} characters.`;
+  }
+
+  if (type === 'missing') {
+    return 'This field is required.';
+  }
+
+  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (msg) {
+    return msg.replace(/^Value error,\s*/i, '');
+  }
+
+  return 'Invalid value.';
+};
+
+/**
+ * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ *
+ * Maps each item in error.details using the last entry in `loc`
+ * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
+ *
+ * @param {Object} error - Standardized API client error or Axios error
+ * @returns {Object<string, string>} Map of field names to readable error messages
+ */
+export const parseValidationErrors = (error) => {
+  const details = error?.details || error?.response?.data?.details;
+  if (!Array.isArray(details) || details.length === 0) {
+    return {};
+  }
+
+  return details.reduce((acc, item) => {
+    const loc = item?.loc;
+    if (!Array.isArray(loc) || loc.length === 0) {
+      return acc;
+    }
+
+    const field = String(loc[loc.length - 1]);
+    if (!field || field === 'body' || acc[field]) {
+      return acc;
+    }
+
+    acc[field] = formatValidationDetailMessage(field, item);
+    return acc;
+  }, {});
+};
+
+/**
  * Adapt backend errors to user-friendly messages
  */
 export const getErrorMessage = (error) => {
-  if (!error) return 'An unknown error occurred';
+  if (!error) return 'An unknown error occurred. Please try again.';
 
-  if (typeof error === 'string') return error;
+  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        error.originalError?.message ||
+        '';
 
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
+  const normalizedMessage = String(rawMessage).trim();
 
-  // Handle axios error
-  if (error.response?.data?.error) return error.response.data.error;
+  // Translate Axios timeout failures into plain language
+  if (
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(normalizedMessage)
+  ) {
+    return 'The request timed out while connecting to the server. Please try again.';
+  }
+
+  // Translate Axios / browser network failures into plain language
+  const hasNetworkCode = code === 'ERR_NETWORK';
+  const hasNetworkText =
+    /^network error$/i.test(normalizedMessage) ||
+    /failed to fetch/i.test(normalizedMessage) ||
+    /network request failed/i.test(normalizedMessage);
+  const hasUnansweredRequest =
+    typeof error === 'object' &&
+    !error.status &&
+    !error.response &&
+    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
+
+  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
+    return 'Unable to reach the server right now. Please check your connection and try again.';
+  }
+
+  if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
 };
