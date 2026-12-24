@@ -7,9 +7,6 @@ Business logic for Contact.
 from app.models.contact import Contact
 from app.repositories.contact_repository import ContactRepository
 from app.schemas.contact import ContactCreate
-from app.exception.duplicate_resource_exception import (
-    DuplicateResourceException,
-)
 
 from app.exception.resource_not_found_exception import (
     ResourceNotFoundException,
@@ -33,15 +30,6 @@ class ContactService:
         """
         Save a new contact.
         """
-
-        existing_contact = self.repository.find_by_email(
-            contact.email
-        )
-
-        if existing_contact:
-            raise DuplicateResourceException(
-                "Contact with this email already exists."
-            )
 
         db_contact = Contact(
             name=contact.name,

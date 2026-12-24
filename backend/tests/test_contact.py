@@ -47,12 +47,57 @@ class TestCreateContact:
 
         assert first.status_code == 201
 
+        second_payload = contact_factory(
+            email="duplicate@example.com",
+            subject="Follow-up message",
+            message="Sending a second inquiry from the same email.",
+        )
+
         second = client.post(
+            "/contacts",
+            json=second_payload,
+        )
+
+        assert second.status_code == 201
+
+        first_data = first.json()
+        second_data = second.json()
+
+        assert first_data["id"] != second_data["id"]
+        assert first_data["email"] == second_data["email"] == "duplicate@example.com"
+        assert second_data["subject"] == second_payload["subject"]
+
+    def test_create_contact_validation_errors(
+        self,
+        client,
+    ):
+        payload = {
+            "name": "A",
+            "email": "not-an-email",
+            "subject": "Hi",
+            "message": "Hi Aman",
+        }
+
+        response = client.post(
             "/contacts",
             json=payload,
         )
 
-        assert second.status_code == 409
+        assert response.status_code == 422
+
+        data = response.json()
+        assert data["error"] == "Request validation failed"
+        assert isinstance(data["details"], list)
+        assert len(data["details"]) >= 4
+
+        invalid_fields = {
+            detail["loc"][-1]
+            for detail in data["details"]
+            if detail.get("loc")
+        }
+        assert {"name", "email", "subject", "message"}.issubset(
+            invalid_fields
+        )
 
 
 class TestGetContact:

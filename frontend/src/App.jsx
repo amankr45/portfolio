@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
@@ -13,6 +13,10 @@ import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
+
+const PortfolioContext = createContext(null);
+
+const usePortfolio = () => useContext(PortfolioContext);
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);

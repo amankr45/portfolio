@@ -23,10 +23,15 @@ const Header = () => {
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
+  const location = useLocation();
+  const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
@@ -167,6 +172,11 @@ const Header = () => {
       observedElements.forEach((el) => observer.observe(el));
     }
 
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      setActiveLink(resolveSectionHash(window.location.hash));
+    };
+
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
       if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) return;
@@ -204,7 +214,7 @@ const Header = () => {
     setActiveLink(targetHash);
     suppressSpyUntilRef.current = Date.now() + 600;
     if (location.pathname !== "/") {
-      navigate(`/${targetHash}`, { state: { scrollTo: targetHash.replace("#", "") } });
+      navigate(`/${targetHash}`, { state: { scrollTo: targetHash.slice(1) } });
       return;
     }
     scrollToSection(targetHash);
@@ -247,9 +257,7 @@ const Header = () => {
           label="Visit GitHub profile"
           icon={<GitHubIcon size={16} />}
           className="header-github-btn"
-        >
-          <Github size={16} aria-hidden="true" />
-        </a>
+        />
 
         <button
           ref={mobileMenuBtnRef}

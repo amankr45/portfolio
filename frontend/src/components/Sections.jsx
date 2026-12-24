@@ -1,18 +1,14 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X, RotateCcw
+  ChevronRight, Braces, Server, Wrench, FileText, Star, RotateCcw,
+  Copy, Check, X, AlertCircle, CheckCircle2
 } from "lucide-react";
-import { createContact, getContactConstraints } from "../api";
-import {
-  getErrorMessage,
-  getFieldErrors,
-  getStatusClassName,
-  isValidExternalUrl,
-} from "../utils/portfolioAdapter";
+import { createContact } from "../api";
+import { getErrorMessage, getFieldErrors, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
 
@@ -327,7 +323,7 @@ const CareerTimeline = ({
                     {cert.credentialId && (
                       <p className="cert-id">ID: {cert.credentialId}</p>
                     )}
-                    {hasCredentialUrl && (
+                    {isValidExternalUrl(cert.credentialUrl) && (
                       <AccessibleLink
                         href={cert.credentialUrl}
                         external
@@ -397,31 +393,48 @@ const Projects = ({ projectsData }) => {
   };
 
   return (
-    <section id="projects" tabIndex={-1} ref={ref} className="projects-section">
-      <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
+    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
+      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
+
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
-          <span className="filter-label">Tech Stack</span>
+          <span className="filter-label">TECH_STACK</span>
           <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
-              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
-              onClick={() => setFeaturedOnly((prev) => !prev)}
-              aria-pressed={featuredOnly}
+              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
+              onClick={() => setSelectedTech("ALL")}
+              aria-pressed={selectedTech === "ALL"}
             >
-              All
+              ALL
             </button>
+            {technologies.map((tech) => (
+              <button
+                key={tech}
+                type="button"
+                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
+                onClick={() =>
+                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
+                }
+                aria-pressed={selectedTech === tech}
+              >
+                {tech}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="filter-controls-row">
           <div className="filter-group">
-            <span className="filter-label">Status</span>
+            <span className="filter-label">STATUS</span>
             <div className="filter-chips" role="group" aria-label="Filter by status">
               <button
                 type="button"
-                className="filter-reset-btn"
-                onClick={resetFilters}
+                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
+                onClick={() => setSelectedStatus("ALL")}
+                aria-pressed={selectedStatus === "ALL"}
               >
-                All
+                ALL
               </button>
               {statuses.map((status) => (
                 <button
@@ -433,10 +446,37 @@ const Projects = ({ projectsData }) => {
                   }
                   aria-pressed={selectedStatus === status}
                 >
-                  {formatProjectStatus(status)}
+                  {status}
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="filter-meta-actions">
+            <button
+              type="button"
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              <Star size={14} />
+              <span>FEATURED</span>
+            </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              SHOWING {filteredProjects.length} OF {projectsData.length}
+            </span>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="filter-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={13} />
+                <span>RESET</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -647,127 +687,87 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
-const DEFAULT_CONTACT_CONSTRAINTS = {
-  name: { min_length: 2, max_length: 100 },
-  email: { min_length: null, max_length: null },
-  subject: { min_length: 5, max_length: 255 },
-  message: { min_length: 10, max_length: 2000 },
-};
+const CONTACT_FIELDS = ["name", "email", "subject", "message"];
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const mergeContactConstraints = (remote) => {
-  if (!remote || typeof remote !== "object") {
-    return DEFAULT_CONTACT_CONSTRAINTS;
-  }
-
-  const merged = {};
-  for (const field of Object.keys(DEFAULT_CONTACT_CONSTRAINTS)) {
-    const fallback = DEFAULT_CONTACT_CONSTRAINTS[field];
-    const incoming = remote[field];
-    merged[field] = {
-      min_length:
-        incoming && (typeof incoming.min_length === "number" || incoming.min_length === null)
-          ? incoming.min_length
-          : fallback.min_length,
-      max_length:
-        incoming && (typeof incoming.max_length === "number" || incoming.max_length === null)
-          ? incoming.max_length
-          : fallback.max_length,
-    };
-  }
-  return merged;
-};
-
-const validateContactForm = (form, constraints) => {
+const validateContactForm = (values) => {
   const errors = {};
+  const name = values.name.trim();
+  const email = values.email.trim();
+  const subject = values.subject.trim();
+  const message = values.message.trim();
 
-  for (const field of ["name", "email", "subject", "message"]) {
-    const value = form[field] ?? "";
-    const trimmed = value.trim();
-    const rules = constraints[field] || {};
+  if (name.length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  } else if (name.length > 100) {
+    errors.name = "Name must be at most 100 characters.";
+  }
 
-    if (!trimmed) {
-      errors[field] = "This field is required.";
-      continue;
-    }
+  if (!email || !EMAIL_REGEX.test(email)) {
+    errors.email = "Please enter a valid email address.";
+  }
 
-    if (field === "email" && !EMAIL_PATTERN.test(trimmed)) {
-      errors.email = "Please enter a valid email address.";
-      continue;
-    }
+  if (subject.length < 5) {
+    errors.subject = "Subject must be at least 5 characters.";
+  } else if (subject.length > 255) {
+    errors.subject = "Subject must be at most 255 characters.";
+  }
 
-    if (typeof rules.min_length === "number" && value.length < rules.min_length) {
-      const unit = rules.min_length === 1 ? "character" : "characters";
-      errors[field] = `Must be at least ${rules.min_length} ${unit}.`;
-      continue;
-    }
-
-    if (typeof rules.max_length === "number" && value.length > rules.max_length) {
-      const unit = rules.max_length === 1 ? "character" : "characters";
-      errors[field] = `Must be at most ${rules.max_length} ${unit}.`;
-    }
+  if (message.length < 10) {
+    errors.message = "Message must be at least 10 characters.";
+  } else if (message.length > 2000) {
+    errors.message = "Message must be at most 2000 characters.";
   }
 
   return errors;
 };
 
-const formatConstraintHint = (value, rules) => {
-  const length = (value ?? "").length;
-  const parts = [];
-  if (typeof rules?.min_length === "number") {
-    parts.push(`min ${rules.min_length}`);
-  }
-  if (typeof rules?.max_length === "number") {
-    parts.push(`${length}/${rules.max_length}`);
-  } else if (parts.length > 0) {
-    parts.push(`${length} chars`);
-  }
-  return parts.join(" · ");
-};
-
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
+  const copyTimersRef = useRef({});
+  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
-  const [constraints, setConstraints] = useState(DEFAULT_CONTACT_CONSTRAINTS);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const successTimeoutRef = useRef(null);
+  const [copyStatus, setCopyStatus] = useState({ card: "idle", banner: "idle" });
 
   useEffect(() => {
+    const timers = copyTimersRef.current;
     return () => {
-      if (successTimeoutRef.current) {
-        clearTimeout(successTimeoutRef.current);
-      }
+      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
     };
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
-    const loadConstraints = async () => {
-      try {
-        const response = await getContactConstraints();
-        if (isMounted && response?.data) {
-          setConstraints(mergeContactConstraints(response.data));
-        }
-      } catch (err) {
-        console.warn("Contact constraints unavailable, using fallback defaults:", getErrorMessage(err));
-      }
-    };
+  const setTransientCopyStatus = (source, status, durationMs) => {
+    if (copyTimersRef.current[source]) {
+      clearTimeout(copyTimersRef.current[source]);
+    }
+    setCopyStatus((prev) => ({ ...prev, [source]: status }));
+    copyTimersRef.current[source] = setTimeout(() => {
+      setCopyStatus((prev) => ({ ...prev, [source]: "idle" }));
+    }, durationMs);
+  };
 
-    loadConstraints();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const handleCopyEmail = async (source) => {
+    const email = personalInfo?.email;
+    if (!email || !navigator?.clipboard?.writeText) {
+      setTransientCopyStatus(source, "unavailable", 4000);
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(email);
+      setTransientCopyStatus(source, "copied", 2000);
+    } catch {
+      setTransientCopyStatus(source, "unavailable", 4000);
+    }
+  };
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    setSubmitted(false);
-    setError(null);
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const next = { ...prev };
@@ -778,39 +778,36 @@ const Contact = ({ personalInfo }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (successTimeoutRef.current) {
-      clearTimeout(successTimeoutRef.current);
-      successTimeoutRef.current = null;
-    }
-    setError(null);
     setSubmitted(false);
 
-    const validationErrors = validateContactForm(form, constraints);
+    const validationErrors = validateContactForm(form);
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
-      setError("Please fix the highlighted fields and try again.");
+      setError("Please fix the highlighted fields below.");
       return;
     }
-
+    setError(null);
     setFieldErrors({});
-    setSubmitting(true);
+
     try {
-      await createContact(form);
+      await createContact({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      });
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      setFieldErrors({});
-      successTimeoutRef.current = setTimeout(() => {
-        setSubmitted(false);
-        successTimeoutRef.current = null;
-      }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
-      const serverFieldErrors = getFieldErrors(err);
+      const serverFieldErrors = getFieldErrors(err, CONTACT_FIELDS);
       if (Object.keys(serverFieldErrors).length > 0) {
         setFieldErrors(serverFieldErrors);
+        setError("Please fix the highlighted fields below.");
+      } else {
+        const errorMessage = getErrorMessage(err);
+        setError(errorMessage || "Failed to send. Please try again.");
       }
-      const errorMessage = getErrorMessage(err);
-      setError(errorMessage || "Unable to send your message right now. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -840,13 +837,31 @@ const Contact = ({ personalInfo }) => {
             Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
-            <AccessibleLink
-              href={`mailto:${personalInfo.email}`}
-              icon={<Mail size={18} />}
-              className="contact-link-item"
-            >
-              <span>{personalInfo.email}</span>
-            </AccessibleLink>
+            <div className="contact-email-card-wrap">
+              <div className="contact-link-item contact-email-card">
+                <AccessibleLink
+                  href={`mailto:${personalInfo.email}`}
+                  icon={<Mail size={18} />}
+                  className="contact-email-link"
+                >
+                  <span>{personalInfo.email}</span>
+                </AccessibleLink>
+                <button
+                  type="button"
+                  className="copy-email-btn"
+                  onClick={() => handleCopyEmail("card")}
+                  aria-label="Copy email address"
+                >
+                  {copyStatus.card === "copied" ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copyStatus.card === "copied" ? "COPIED" : "COPY_EMAIL"}</span>
+                </button>
+              </div>
+              {copyStatus.card === "unavailable" && (
+                <p className="copy-fallback-hint" role="status">
+                  Clipboard unavailable — click the email link or copy {personalInfo.email} manually.
+                </p>
+              )}
+            </div>
             {isValidExternalUrl(personalInfo.linkedin) && (
               <AccessibleLink
                 href={personalInfo.linkedin}
@@ -879,35 +894,56 @@ const Contact = ({ personalInfo }) => {
             <div role="status" aria-live="polite" aria-atomic="true">
               {submitted && (
                 <div className="form-success">
-                  <span>MESSAGE_SENT_SUCCESSFULLY</span>
+                  <div className="form-banner-message">
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    <span>MESSAGE_SENT_SUCCESSFULLY</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="banner-dismiss-btn"
+                    onClick={() => setSubmitted(false)}
+                    aria-label="Dismiss success banner"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
                 </div>
               )}
             </div>
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
                 <div className="form-error">
-                  <span className="form-error-message">{error}</span>
-                  <div className="form-error-actions">
-                    <button
-                      type="button"
-                      className="form-error-btn form-error-retry"
-                      onClick={submitContact}
-                      disabled={submitting}
-                    >
-                      {submitting ? "Retrying..." : "Retry"}
-                    </button>
-                    <a href={mailtoHref} className="form-error-btn form-error-mailto">
-                      Email Directly
-                    </a>
-                    <button
-                      type="button"
-                      className="form-error-btn form-error-dismiss"
-                      onClick={() => setError(null)}
-                      aria-label="Dismiss error message"
-                    >
-                      Dismiss
-                    </button>
+                  <div className="form-error-top">
+                    <div className="form-banner-message">
+                      <AlertCircle size={16} aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                    <div className="form-banner-actions">
+                      <button
+                        type="button"
+                        className="banner-copy-btn"
+                        onClick={() => handleCopyEmail("banner")}
+                      >
+                        {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
+                      </button>
+                      <button
+                        type="button"
+                        className="banner-dismiss-btn"
+                        onClick={() => setError(null)}
+                        aria-label="Dismiss error banner"
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
+                  {copyStatus.banner === "unavailable" && (
+                    <p className="copy-fallback-hint">
+                      Clipboard unavailable — email{" "}
+                      <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
+                        {personalInfo.email}
+                      </a>{" "}
+                      directly.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -930,17 +966,17 @@ const Contact = ({ personalInfo }) => {
                 value={form.name}
                 onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
-                minLength={constraints.name.min_length ?? undefined}
-                maxLength={constraints.name.max_length ?? undefined}
-                className={fieldErrors.name ? "input-invalid" : undefined}
+                minLength={2}
+                maxLength={100}
                 aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={getDescribedBy("name", Boolean(nameHint))}
+                aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+                className={fieldErrors.name ? "input-error" : undefined}
                 required
               />
               {fieldErrors.name && (
-                <span id="contact-name-error" className="form-field-error">
+                <p id="contact-name-error" className="field-error" role="alert">
                   {fieldErrors.name}
-                </span>
+                </p>
               )}
             </div>
             <div className="form-group">
@@ -955,17 +991,15 @@ const Contact = ({ personalInfo }) => {
                 value={form.email}
                 onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
-                minLength={constraints.email.min_length ?? undefined}
-                maxLength={constraints.email.max_length ?? undefined}
-                className={fieldErrors.email ? "input-invalid" : undefined}
                 aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={getDescribedBy("email", false)}
+                aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+                className={fieldErrors.email ? "input-error" : undefined}
                 required
               />
               {fieldErrors.email && (
-                <span id="contact-email-error" className="form-field-error">
+                <p id="contact-email-error" className="field-error" role="alert">
                   {fieldErrors.email}
-                </span>
+                </p>
               )}
             </div>
           </div>
@@ -985,17 +1019,17 @@ const Contact = ({ personalInfo }) => {
               value={form.subject}
               onChange={(e) => handleFieldChange("subject", e.target.value)}
               placeholder="What's this about?"
-              minLength={constraints.subject.min_length ?? undefined}
-              maxLength={constraints.subject.max_length ?? undefined}
-              className={fieldErrors.subject ? "input-invalid" : undefined}
+              minLength={5}
+              maxLength={255}
               aria-invalid={Boolean(fieldErrors.subject)}
-              aria-describedby={getDescribedBy("subject", Boolean(subjectHint))}
+              aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
+              className={fieldErrors.subject ? "input-error" : undefined}
               required
             />
             {fieldErrors.subject && (
-              <span id="contact-subject-error" className="form-field-error">
+              <p id="contact-subject-error" className="field-error" role="alert">
                 {fieldErrors.subject}
-              </span>
+              </p>
             )}
           </div>
           <div className="form-group">
@@ -1014,18 +1048,23 @@ const Contact = ({ personalInfo }) => {
               onChange={(e) => handleFieldChange("message", e.target.value)}
               placeholder="Tell me about your project..."
               rows={5}
-              minLength={constraints.message.min_length ?? undefined}
-              maxLength={constraints.message.max_length ?? undefined}
-              className={fieldErrors.message ? "input-invalid" : undefined}
+              minLength={10}
+              maxLength={2000}
               aria-invalid={Boolean(fieldErrors.message)}
-              aria-describedby={getDescribedBy("message", Boolean(messageHint))}
+              aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+              className={fieldErrors.message ? "input-error" : undefined}
               required
             />
-            {fieldErrors.message && (
-              <span id="contact-message-error" className="form-field-error">
-                {fieldErrors.message}
-              </span>
-            )}
+            <div className="field-footer">
+              {fieldErrors.message ? (
+                <p id="contact-message-error" className="field-error" role="alert">
+                  {fieldErrors.message}
+                </p>
+              ) : (
+                <span />
+              )}
+              <span className="char-counter">{form.message.length} / 2000</span>
+            </div>
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />
