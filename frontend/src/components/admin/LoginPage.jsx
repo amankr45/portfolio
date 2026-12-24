@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from '../../utils/router';
 import { AlertCircle, ArrowLeft, Lock, Terminal } from 'lucide-react';
 import { loginAdmin } from '../../api';
 import '../../styles/Admin.css';

@@ -16,6 +16,10 @@ from app.core.config import (
 )
 from app.core.upload_config import (
     ALLOWED_IMAGE_EXTENSIONS,
+    MAX_UPLOAD_REQUEST_BODY_SIZE,
+)
+from app.middleware.upload_size_limit import (
+    UploadSizeLimitMiddleware,
 )
 from app.api.achievement import (
     router as achievement_router,
@@ -93,6 +97,11 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+
+app.add_middleware(
+    UploadSizeLimitMiddleware,
+    max_body_size=MAX_UPLOAD_REQUEST_BODY_SIZE,
+)
 
 app.add_middleware(
     CORSMiddleware,
