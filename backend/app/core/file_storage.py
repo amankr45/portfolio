@@ -5,6 +5,7 @@ Handles saving uploaded files.
 """
 
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
@@ -58,6 +59,7 @@ def save_file(
     folder: UploadFolder,
     max_size: int = MAX_FILE_SIZE,
     chunk_size: int = UPLOAD_CHUNK_SIZE,
+    validator: Callable[[Path, int], None] | None = None,
 ) -> tuple[str, int]:
     """
     Stream an uploaded file in chunks into the specified folder while
@@ -114,6 +116,9 @@ def save_file(
                     )
 
                 temp_file.write(chunk)
+
+        if validator is not None:
+            validator(temp_path, total_bytes)
 
         temp_path.replace(destination)
     except BaseException:

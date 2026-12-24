@@ -9,6 +9,7 @@ import AdminDashboard from "./components/admin/AdminDashboard";
 import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 

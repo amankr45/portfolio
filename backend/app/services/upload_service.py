@@ -21,6 +21,7 @@ from app.core.file_storage import (
     save_file,
 )
 from app.core.upload_config import (
+    ALLOWED_CONTENT_TYPES,
     EXTENSION_CONTENT_TYPES,
     MAX_FILE_SIZE,
 )
@@ -175,39 +176,48 @@ class UploadService:
             .strip()
             .lower()
         )
+        if content_type not in ALLOWED_CONTENT_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Unsupported file type.",
+            )
+
         if content_type != expected_content_type:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Unsupported or mismatched file type.",
             )
 
-        contents = file.file.read(MAX_FILE_SIZE + 1)
+        validator = CONTENT_VALIDATORS[expected_content_type]
 
-        if not contents:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Uploaded file is empty.",
+        def _validate_temp_file(
+            temp_path: Path,
+            total_bytes: int,
+        ) -> None:
+            if total_bytes == 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Uploaded file is empty.",
+                )
+
+            if not validator(temp_path.read_bytes()):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="File content does not match the declared file type.",
+                )
+
+        try:
+            file_path, file_size = save_file(
+                file=file,
+                folder=folder,
+                max_size=MAX_FILE_SIZE,
+                validator=_validate_temp_file,
             )
-
-        if len(contents) > MAX_FILE_SIZE:
+        except FileSizeLimitExceededError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Maximum file size is 10 MB.",
-            )
-
-        validator = CONTENT_VALIDATORS[expected_content_type]
-        if not validator(contents):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="File content does not match the declared file type.",
-            )
-
-        file.file.seek(0)
-
-        file_path = save_file(
-            file=file,
-            folder=folder,
-        )
+            ) from exc
 
         filename = Path(file_path).name
 
@@ -216,7 +226,7 @@ class UploadService:
             file_path=file_path,
             file_url=f"/{file_path}",
             content_type=expected_content_type,
-            file_size=len(contents),
+            file_size=file_size,
         )
 
 

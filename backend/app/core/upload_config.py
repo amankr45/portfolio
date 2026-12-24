@@ -40,6 +40,8 @@ TEMP_DIRECTORY = (
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
+UPLOAD_CHUNK_SIZE = 64 * 1024
+
 EXTENSION_CONTENT_TYPES = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",

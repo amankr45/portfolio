@@ -45,6 +45,45 @@ class _ChunkedZeroStream:
         return b"\x00" * to_read
 
 
+class _ChunkedValidPdfStream:
+    """
+    File-like stream that emits a structurally valid PDF of exact size
+    without buffering the entire payload in memory.
+    """
+
+    _HEADER = b"%PDF-1.4\n"
+    _FOOTER = b"\n%%EOF\n"
+
+    def __init__(self, total_bytes: int):
+        self._total = total_bytes
+        self._pos = 0
+
+    def read(self, size: int = -1) -> bytes:
+        if self._pos >= self._total:
+            return b""
+
+        remaining = self._total - self._pos
+        to_read = remaining if size is None or size < 0 else min(size, remaining)
+        start = self._pos
+        end = start + to_read
+        self._pos = end
+
+        header_len = len(self._HEADER)
+        footer_start = self._total - len(self._FOOTER)
+
+        parts: list[bytes] = []
+        if start < header_len:
+            parts.append(self._HEADER[start : min(end, header_len)])
+        mid_start = max(start, header_len)
+        mid_end = min(end, footer_start)
+        if mid_end > mid_start:
+            parts.append(b"0" * (mid_end - mid_start))
+        if end > footer_start:
+            parts.append(self._FOOTER[max(0, start - footer_start) : end - footer_start])
+
+        return b"".join(parts)
+
+
 class _FailingMidStream:
     """
     File-like stream that returns one chunk and then raises an OSError.
@@ -98,7 +137,7 @@ def test_upload_valid_file_via_service(
     UploadService.upload should save a valid file and return accurate metadata.
     """
 
-    payload = b"\x89PNG\r\n\x1a\n" + b"a" * 1024
+    payload = _make_valid_png()
     upload_file = _make_upload_file(
         io.BytesIO(payload),
         filename="avatar.png",
@@ -131,7 +170,7 @@ def test_upload_valid_file_via_api(
     POST /upload should return HTTP 201 and persist a valid file.
     """
 
-    payload = b"%PDF-1.4\n" + b"b" * 2048
+    payload = b"%PDF-1.4\n" + b"b" * 2048 + b"\n%%EOF\n"
     response = client.post(
         "/upload",
         params={"folder": UploadFolder.RESUMES.value},
@@ -157,7 +196,7 @@ def test_upload_exact_max_size_boundary(
     """
 
     upload_file = _make_upload_file(
-        _ChunkedZeroStream(MAX_FILE_SIZE),
+        _ChunkedValidPdfStream(MAX_FILE_SIZE),
         filename="boundary.pdf",
         content_type="application/pdf",
     )
