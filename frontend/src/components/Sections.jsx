@@ -4,15 +4,10 @@ import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
+  ChevronRight, Braces, Server, Wrench, FileText
 } from "lucide-react";
 import { createContact } from "../api";
-import {
-  getErrorMessage,
-  getStatusClassName,
-  isValidExternalUrl,
-} from "../utils/portfolioAdapter";
-import ProjectCover from "./ProjectCover";
+import { getErrorMessage, isValidResumeUrl } from "../utils/portfolioAdapter";
 
 const iconMap = {
   code: Code2,
@@ -111,7 +106,256 @@ const About = ({ aboutData }) => {
   );
 };
 
-const Projects = ({ projectsData = [] }) => {
+const CAREER_TABS = [
+  { id: "experience", label: "EXPERIENCE" },
+  { id: "education", label: "EDUCATION" },
+  { id: "certificates", label: "CERTIFICATES" },
+];
+
+const CareerTimeline = ({
+  experiencesData = [],
+  educationsData = [],
+  certificatesData = [],
+}) => {
+  const [activeTab, setActiveTab] = useState("experience");
+  const tabRefs = useRef([]);
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, margin: "-80px" });
+
+  const handleTabKeyDown = (e, index) => {
+    let nextIndex = null;
+    if (e.key === "ArrowRight") {
+      nextIndex = (index + 1) % CAREER_TABS.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIndex = (index - 1 + CAREER_TABS.length) % CAREER_TABS.length;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = CAREER_TABS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setActiveTab(CAREER_TABS[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const primaryEducation = educationsData[0];
+  const primaryEducationSummary = primaryEducation
+    ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(", ")
+    : "View Academic Background";
+  const certificateCountLabel =
+    certificatesData.length === 1
+      ? "1 Verified Credential"
+      : `${certificatesData.length} Verified Credentials`;
+
+  return (
+    <section id="career" className="career-section">
+      <SectionHeader
+        title="CAREER_TIMELINE"
+        subtitle="Work history, academic background, and verified certifications"
+      />
+
+      <motion.div
+        ref={ref}
+        initial={{ opacity: 0, y: 24 }}
+        animate={isInView ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.5 }}
+      >
+        <div
+          className="career-tabs"
+          role="tablist"
+          aria-label="Career sections"
+        >
+          {CAREER_TABS.map((tab, index) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                id={`tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`panel-${tab.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                className={`career-tab ${isSelected ? "career-tab-active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === "experience" && (
+          <div
+            id="panel-experience"
+            role="tabpanel"
+            aria-labelledby="tab-experience"
+            className="career-panel"
+          >
+            {experiencesData.length > 0 ? (
+              <div className="timeline-rail">
+                {experiencesData.map((exp) => {
+                  const meta = [exp.companyName, exp.employmentType, exp.location]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div key={exp.id} className="timeline-item">
+                      <span className="timeline-dot" aria-hidden="true" />
+                      <article className="timeline-card">
+                        <div className="timeline-card-header">
+                          <div>
+                            <h3 className="timeline-title">{exp.position}</h3>
+                            {meta && <p className="timeline-meta">{meta}</p>}
+                          </div>
+                          {exp.dateRange && (
+                            <span className="timeline-date">{exp.dateRange}</span>
+                          )}
+                        </div>
+                        {exp.description && (
+                          <p className="timeline-desc">{exp.description}</p>
+                        )}
+                      </article>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="career-empty">NO_EXPERIENCE_RECORDS_FOUND</div>
+            )}
+
+            <div className="career-preview-strip">
+              <button
+                type="button"
+                className="career-preview-card"
+                onClick={() => setActiveTab("education")}
+              >
+                <div>
+                  <span className="career-preview-label">EDUCATION</span>
+                  <span className="career-preview-value">
+                    {primaryEducationSummary}
+                  </span>
+                </div>
+                <ArrowRight size={18} className="career-preview-arrow" />
+              </button>
+              <button
+                type="button"
+                className="career-preview-card"
+                onClick={() => setActiveTab("certificates")}
+              >
+                <div>
+                  <span className="career-preview-label">CERTIFICATES</span>
+                  <span className="career-preview-value">
+                    {certificateCountLabel}
+                  </span>
+                </div>
+                <ArrowRight size={18} className="career-preview-arrow" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "education" && (
+          <div
+            id="panel-education"
+            role="tabpanel"
+            aria-labelledby="tab-education"
+            className="career-panel"
+          >
+            {educationsData.length > 0 ? (
+              <div className="timeline-rail">
+                {educationsData.map((edu) => {
+                  const heading = [edu.degree, edu.fieldOfStudy]
+                    .filter(Boolean)
+                    .join(", ");
+                  const meta = [
+                    edu.institutionName,
+                    edu.location,
+                    edu.grade ? `Grade: ${edu.grade}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div key={edu.id} className="timeline-item">
+                      <span className="timeline-dot" aria-hidden="true" />
+                      <article className="timeline-card">
+                        <div className="timeline-card-header">
+                          <div>
+                            <h3 className="timeline-title">{heading}</h3>
+                            {meta && <p className="timeline-meta">{meta}</p>}
+                          </div>
+                          {edu.dateRange && (
+                            <span className="timeline-date">{edu.dateRange}</span>
+                          )}
+                        </div>
+                        {edu.description && (
+                          <p className="timeline-desc">{edu.description}</p>
+                        )}
+                      </article>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="career-empty">NO_EDUCATION_RECORDS_FOUND</div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "certificates" && (
+          <div
+            id="panel-certificates"
+            role="tabpanel"
+            aria-labelledby="tab-certificates"
+            className="career-panel"
+          >
+            {certificatesData.length > 0 ? (
+              <div className="certificates-grid">
+                {certificatesData.map((cert, index) => (
+                  <article key={cert.id} className="certificate-card">
+                    <div className="certificate-card-top">
+                      <span className="certificate-tag">
+                        VERIFIED_CREDENTIAL // {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {cert.dateRange && (
+                        <span className="certificate-date">{cert.dateRange}</span>
+                      )}
+                    </div>
+                    <h3 className="certificate-title">{cert.title}</h3>
+                    <p className="certificate-issuer">
+                      {cert.issuer}
+                      {cert.credentialId ? ` · ID: ${cert.credentialId}` : ""}
+                    </p>
+                    {cert.credentialUrl && (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="certificate-link"
+                      >
+                        VERIFY_CREDENTIAL <ExternalLink size={13} />
+                      </a>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="career-empty">NO_CERTIFICATES_FOUND</div>
+            )}
+          </div>
+        )}
+      </motion.div>
+    </section>
+  );
+};
+
+const Projects = ({ projectsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const [selectedTech, setSelectedTech] = useState("ALL");
@@ -582,17 +826,24 @@ const Footer = ({ personalInfo }) => (
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        {isValidExternalUrl(personalInfo.github) && (
-          <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
-            <Github size={18} />
+        {isValidResumeUrl(personalInfo.resumeUrl) && (
+          <a
+            href={personalInfo.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View Resume"
+            title="View Resume"
+          >
+            <FileText size={18} />
           </a>
         )}
-        {isValidExternalUrl(personalInfo.linkedin) && (
-          <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
-            <Linkedin size={18} />
-          </a>
-        )}
-        <a href={`mailto:${personalInfo.email}`}>
+        <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <Github size={18} />
+        </a>
+        <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+          <Linkedin size={18} />
+        </a>
+        <a href={`mailto:${personalInfo.email}`} aria-label="Email">
           <Mail size={18} />
         </a>
       </div>
@@ -603,4 +854,4 @@ const Footer = ({ personalInfo }) => (
   </footer>
 );
 
-export { About, Background, Projects, Skills, Achievements, Contact, Footer };
+export { About, CareerTimeline, Projects, Skills, Achievements, Contact, Footer };

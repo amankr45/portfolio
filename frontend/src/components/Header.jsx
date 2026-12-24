@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
-import { scrollToSection } from "../utils/scrollToSection";
+import { isValidResumeUrl } from "../utils/portfolioAdapter";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -265,26 +265,24 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
-            {hasValidResume && (
+            {isValidResumeUrl(personalInfo.resumeUrl) && (
               <a
                 href={personalInfo.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="cta-resume"
               >
-                <FileText size={15} /> VIEW_RESUME <ExternalLink size={14} />
+                <FileText size={15} /> VIEW_RESUME
               </a>
             )}
-            {hasValidGithub && (
-              <a
-                href={personalInfo.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cta-secondary"
-              >
-                VIEW_SOURCE <ExternalLink size={14} />
-              </a>
-            )}
+            <a
+              href={personalInfo.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta-secondary"
+            >
+              VIEW_SOURCE <ExternalLink size={14} />
+            </a>
           </motion.div>
         </div>
 

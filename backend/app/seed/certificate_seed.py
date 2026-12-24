@@ -15,6 +15,7 @@ from app.repositories.certificate_repository import (
 from app.seed.utils import (
     log_skip,
     log_success,
+    parse_seed_date,
 )
 from app.seed_data.certificates import (
     CERTIFICATES,
@@ -40,8 +41,8 @@ def seed_certificates(
         Certificate(
             title=item["title"],
             issuer=item["issuer"],
-            issue_date=item["issue_date"],
-            expiry_date=item["expiry_date"],
+            issue_date=parse_seed_date(item["issue_date"]),
+            expiry_date=parse_seed_date(item["expiry_date"]),
             credential_id=item["credential_id"],
             credential_url=item["credential_url"],
             image_url=item["image_url"],

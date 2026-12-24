@@ -5,7 +5,107 @@
  * Handles snake_case to camelCase conversion and data restructuring
  */
 
+import { API_BASE_URL } from '../api/client';
 import * as mockData from '../data/mock';
+
+const MONTH_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/**
+ * Format an ISO date string (YYYY-MM-DD) as "Mon YYYY" without timezone drift.
+ */
+export const formatMonthYear = (dateStr) => {
+  if (!dateStr) return '';
+  if (typeof dateStr === 'string') {
+    const match = dateStr.match(/^(\d{4})-(\d{2})(?:-\d{2})?/);
+    if (match) {
+      const year = match[1];
+      const monthIdx = parseInt(match[2], 10) - 1;
+      if (monthIdx >= 0 && monthIdx < 12) {
+        return `${MONTH_NAMES[monthIdx]} ${year}`;
+      }
+      return year;
+    }
+  }
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  return `${MONTH_NAMES[parsed.getUTCMonth()]} ${parsed.getUTCFullYear()}`;
+};
+
+/**
+ * Format a start/end date pair into a readable range like "Jan 2025 - Present".
+ */
+export const formatDateRange = (startDate, endDate, isCurrent = false) => {
+  const start = formatMonthYear(startDate);
+  if (!start) return '';
+  if (isCurrent || !endDate) {
+    return `${start} - Present`;
+  }
+  const end = formatMonthYear(endDate);
+  return end ? `${start} - ${end}` : start;
+};
+
+/**
+ * Resolve backend-relative upload paths (e.g. /uploads/resumes/...) against API_BASE_URL.
+ */
+export const resolveAssetUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_BASE_URL.replace(/\/$/, '')}${trimmed}`;
+  }
+  return trimmed;
+};
+
+/**
+ * Validate that a resume URL points to a real document rather than an empty value,
+ * "#" placeholder, or non-document profile link.
+ */
+export const isValidResumeUrl = (url) => {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#' || trimmed.startsWith('#')) return false;
+
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('javascript:') || lower.startsWith('data:')) return false;
+
+  if (trimmed.startsWith('/uploads/resumes/')) {
+    return lower.endsWith('.pdf');
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    const pathname = parsed.pathname.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase();
+
+    if (
+      pathname.endsWith('.pdf') ||
+      pathname.endsWith('.doc') ||
+      pathname.endsWith('.docx') ||
+      pathname.includes('/uploads/resumes/') ||
+      pathname.includes('/resume') ||
+      pathname.includes('/cv')
+    ) {
+      return true;
+    }
+
+    if (
+      hostname === 'drive.google.com' ||
+      hostname === 'docs.google.com'
+    ) {
+      return true;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Check whether an external URL is valid and non-placeholder
@@ -56,10 +156,13 @@ export const adaptProject = (project) => {
  * Adapt backend PortfolioResponse to frontend expected format
  *
  * Backend structure:
- *   { personal_info, projects, skills, achievements, experiences, educations, certificates, social_links }
+ *   { personal_info, projects, skills, achievements, experiences, educations, certificates }
  *
  * Frontend structure:
- *   { personalInfo, projectsData, skillsData, achievementsData, experiencesData, educationsData, certificatesData, socialLinksData, metrics, aboutData }
+ *   {
+ *     personalInfo, projectsData, skillsData, achievementsData,
+ *     experiencesData, educationsData, certificatesData, metrics, aboutData
+ *   }
  *
  * @param {Object} backendData - Raw response from /portfolio
  * @returns {Object} Adapted data ready for frontend components
@@ -74,7 +177,6 @@ export const adaptPortfolioResponse = (backendData) => {
       experiencesData: mockData.experiencesData,
       educationsData: mockData.educationsData,
       certificatesData: mockData.certificatesData,
-      socialLinksData: mockData.socialLinksData,
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
     };
@@ -92,7 +194,7 @@ export const adaptPortfolioResponse = (backendData) => {
         github: sanitizeExternalUrl(backendData.personal_info.github),
         linkedin: sanitizeExternalUrl(backendData.personal_info.linkedin),
         location: backendData.personal_info.location,
-        resumeUrl: sanitizeExternalUrl(backendData.personal_info.resume_url),
+        resumeUrl: resolveAssetUrl(backendData.personal_info.resume_url),
         status: backendData.personal_info.status,
       }
     : mockData.personalInfo;
@@ -131,77 +233,59 @@ export const adaptPortfolioResponse = (backendData) => {
 
   // Transform experiences data
   const experiencesData = Array.isArray(backendData?.experiences)
-    ? sortByDisplayOrder(
-        backendData.experiences.map((exp) => ({
-          id: exp.id,
-          companyName: exp.company_name,
-          position: exp.position,
-          employmentType: exp.employment_type,
-          location: exp.location,
-          startDate: exp.start_date,
-          endDate: exp.end_date,
-          currentlyWorking: Boolean(exp.currently_working),
-          description: exp.description,
-          companyLogo: sanitizeExternalUrl(exp.company_logo),
-          displayOrder: exp.display_order ?? 0,
-        }))
-      )
+    ? backendData.experiences.map((exp) => ({
+        id: exp.id,
+        companyName: exp.company_name,
+        position: exp.position,
+        employmentType: exp.employment_type,
+        location: exp.location,
+        startDate: exp.start_date,
+        endDate: exp.end_date,
+        currentlyWorking: Boolean(exp.currently_working),
+        dateRange: formatDateRange(exp.start_date, exp.end_date, exp.currently_working),
+        description: exp.description,
+        companyLogo: exp.company_logo,
+        displayOrder: exp.display_order ?? 0,
+      }))
     : mockData.experiencesData;
 
   // Transform educations data
   const educationsData = Array.isArray(backendData?.educations)
-    ? sortByDisplayOrder(
-        backendData.educations.map((edu) => ({
-          id: edu.id,
-          institutionName: edu.institution_name,
-          degree: edu.degree,
-          fieldOfStudy: edu.field_of_study,
-          location: edu.location,
-          startDate: edu.start_date,
-          endDate: edu.end_date,
-          currentlyStudying: Boolean(edu.currently_studying),
-          grade: edu.grade,
-          description: edu.description,
-          institutionLogo: sanitizeExternalUrl(edu.institution_logo),
-          displayOrder: edu.display_order ?? 0,
-        }))
-      )
+    ? backendData.educations.map((edu) => ({
+        id: edu.id,
+        institutionName: edu.institution_name,
+        degree: edu.degree,
+        fieldOfStudy: edu.field_of_study,
+        location: edu.location,
+        startDate: edu.start_date,
+        endDate: edu.end_date,
+        currentlyStudying: Boolean(edu.currently_studying),
+        dateRange: formatDateRange(edu.start_date, edu.end_date, edu.currently_studying),
+        grade: edu.grade,
+        description: edu.description,
+        institutionLogo: edu.institution_logo,
+        displayOrder: edu.display_order ?? 0,
+      }))
     : mockData.educationsData;
 
   // Transform certificates data
   const certificatesData = Array.isArray(backendData?.certificates)
-    ? sortByDisplayOrder(
-        backendData.certificates.map((cert) => ({
-          id: cert.id,
-          title: cert.title,
-          issuer: cert.issuer,
-          issueDate: cert.issue_date,
-          expiryDate: cert.expiry_date,
-          credentialId: cert.credential_id,
-          credentialUrl: sanitizeExternalUrl(cert.credential_url),
-          imageUrl: sanitizeExternalUrl(cert.image_url),
-          featured: Boolean(cert.featured),
-          displayOrder: cert.display_order ?? 0,
-        }))
-      )
+    ? backendData.certificates.map((cert) => ({
+        id: cert.id,
+        title: cert.title,
+        issuer: cert.issuer,
+        issueDate: cert.issue_date,
+        expiryDate: cert.expiry_date,
+        dateRange: cert.expiry_date
+          ? formatDateRange(cert.issue_date, cert.expiry_date, false)
+          : formatMonthYear(cert.issue_date),
+        credentialId: cert.credential_id,
+        credentialUrl: cert.credential_url,
+        imageUrl: cert.image_url,
+        featured: Boolean(cert.featured),
+        displayOrder: cert.display_order ?? 0,
+      }))
     : mockData.certificatesData;
-
-  // Transform social links data and filter out invalid URLs
-  const socialLinksData = Array.isArray(backendData?.social_links)
-    ? sortByDisplayOrder(
-        backendData.social_links
-          .map((link) => ({
-            id: link.id,
-            platform: link.platform,
-            url: sanitizeSocialUrl(link.url),
-            icon: link.icon,
-            username: link.username,
-            featured: Boolean(link.featured),
-            displayOrder: link.display_order ?? 0,
-          }))
-          .filter((link) => Boolean(link.url))
-      )
-    : mockData.socialLinksData;
 
   // Compute metrics from data
   const metrics = [
@@ -227,7 +311,6 @@ export const adaptPortfolioResponse = (backendData) => {
     experiencesData,
     educationsData,
     certificatesData,
-    socialLinksData,
     metrics,
     aboutData: mockData.aboutData, // Static for now
   };
@@ -248,4 +331,22 @@ export const getErrorMessage = (error) => {
   if (error.response?.data?.error) return error.response.data.error;
 
   return 'Failed to load portfolio data. Please try again.';
+};
+
+/**
+ * Merge partial data with existing data
+ * Useful for incremental updates
+ */
+export const mergePortfolioData = (existing, partial) => {
+  return {
+    personalInfo: { ...existing.personalInfo, ...partial.personalInfo },
+    projectsData: partial.projectsData || existing.projectsData,
+    skillsData: partial.skillsData || existing.skillsData,
+    achievementsData: partial.achievementsData || existing.achievementsData,
+    experiencesData: partial.experiencesData || existing.experiencesData,
+    educationsData: partial.educationsData || existing.educationsData,
+    certificatesData: partial.certificatesData || existing.certificatesData,
+    metrics: partial.metrics || existing.metrics,
+    aboutData: partial.aboutData || existing.aboutData,
+  };
 };
