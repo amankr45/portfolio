@@ -219,9 +219,6 @@ def get_portfolio_service(
     certificate_service: CertificateService = Depends(
         get_certificate_service,
     ),
-    social_link_service: SocialLinkService = Depends(
-        get_social_link_service,
-    ),
 ) -> PortfolioService:
     """
     Dependency for PortfolioService.
@@ -235,5 +232,4 @@ def get_portfolio_service(
         experience_service,
         education_service,
         certificate_service,
-        social_link_service,
     )

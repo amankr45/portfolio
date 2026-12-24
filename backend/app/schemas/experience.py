@@ -67,6 +67,55 @@ class ExperienceCreate(BaseModel):
     )
 
 
+class ExperienceUpdate(BaseModel):
+    """
+    Partial update schema for Experience.
+    """
+
+    company_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    position: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    employment_type: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+    )
+
+    location: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    start_date: date | None = None
+
+    end_date: date | None = None
+
+    currently_working: bool | None = None
+
+    description: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=3000,
+    )
+
+    company_logo: HttpUrl | None = None
+
+    display_order: int | None = Field(
+        default=None,
+        ge=0,
+    )
+
+
 class ExperienceResponse(BaseModel):
     """
     Experience response schema.

@@ -6,12 +6,12 @@ services:
     restart: unless-stopped
 
     environment:
-      POSTGRES_DB: portfolio_db
-      POSTGRES_USER: portfoliodb
-      POSTGRES_PASSWORD: portfoliodb123
+      POSTGRES_DB: ${POSTGRES_DB:-portfolio_db}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
 
     ports:
-      - "5436:5432"
+      - "${POSTGRES_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5436}:5432"
 
     volumes:
       - portfolio_postgres_data:/var/lib/postgresql/data
