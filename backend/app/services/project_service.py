@@ -20,7 +20,7 @@ from app.models.project_technology import (
 from app.repositories.project_repository import (
     ProjectRepository,
 )
-from app.schemas.project import ProjectCreate
+from app.schemas.project import ProjectCreate, ProjectUpdate
 
 
 class ProjectService:
@@ -125,6 +125,54 @@ class ProjectService:
             )
 
         return project
+
+    def update(
+        self,
+        project_id: int,
+        data: ProjectUpdate,
+    ) -> Project:
+        """
+        Update project in place.
+        """
+
+        project = self.find_by_id(project_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if "code_name" in updates and updates["code_name"] != project.code_name:
+            existing = self.repository.find_by_code_name(updates["code_name"])
+            if existing and existing.id != project.id:
+                raise DuplicateResourceException(
+                    "Project with this code name already exists."
+                )
+
+        url_fields = {"github_url", "live_url", "image_url"}
+        for field, value in updates.items():
+            if field in {"technologies", "highlights"}:
+                continue
+            if field in url_fields:
+                setattr(project, field, str(value) if value is not None else None)
+            else:
+                setattr(project, field, value)
+
+        if "technologies" in updates and data.technologies is not None:
+            project.technologies.clear()
+            for technology in data.technologies:
+                project.technologies.append(
+                    ProjectTechnology(
+                        technology=technology.technology,
+                    )
+                )
+
+        if "highlights" in updates and data.highlights is not None:
+            project.highlights.clear()
+            for highlight in data.highlights:
+                project.highlights.append(
+                    ProjectHighlight(
+                        highlight=highlight.highlight,
+                    )
+                )
+
+        return self.repository.update(project)
 
     def delete(
         self,

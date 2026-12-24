@@ -16,6 +16,7 @@ from app.repositories.education_repository import (
 )
 from app.schemas.education import (
     EducationCreate,
+    EducationUpdate,
 )
 
 
@@ -96,6 +97,42 @@ class EducationService:
             )
 
         return education
+
+    def update(
+        self,
+        education_id: int,
+        data: EducationUpdate,
+    ) -> Education:
+        """
+        Update education record in place.
+        """
+
+        education = self.find_by_id(education_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if (
+            "institution_name" in updates
+            and updates["institution_name"] != education.institution_name
+        ):
+            existing = self.repository.find_by_institution_name(
+                updates["institution_name"]
+            )
+            if existing and existing.id != education.id:
+                raise DuplicateResourceException(
+                    "Education record already exists."
+                )
+
+        for field, value in updates.items():
+            if field == "institution_logo":
+                setattr(
+                    education,
+                    field,
+                    str(value) if value is not None else None,
+                )
+            else:
+                setattr(education, field, value)
+
+        return self.repository.update(education)
 
     def delete(
         self,

@@ -6,7 +6,10 @@ Business logic for Skill Category.
 
 from app.models.skill_category import SkillCategory
 from app.repositories.skill_category_repository import SkillCategoryRepository
-from app.schemas.skill_category import SkillCategoryCreate
+from app.schemas.skill_category import (
+    SkillCategoryCreate,
+    SkillCategoryUpdate,
+)
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -75,6 +78,31 @@ class SkillCategoryService:
             )
 
         return category
+
+    def update(
+        self,
+        category_id: int,
+        data: SkillCategoryUpdate,
+    ) -> SkillCategory:
+        """
+        Update a skill category in place.
+        """
+
+        category = self.find_by_id(category_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if "name" in updates and updates["name"] != category.name:
+            existing = self.repository.find_by_name(updates["name"])
+            if existing and existing.id != category.id:
+                raise DuplicateResourceException(
+                    "Skill category already exists."
+                )
+
+        for field, value in updates.items():
+            if value is not None:
+                setattr(category, field, value)
+
+        return self.repository.update(category)
 
     def delete(
         self,
