@@ -2,14 +2,82 @@ import React, { useState, useRef, useMemo } from "react";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, RotateCcw, Star
+  ChevronRight, Braces, Server, Wrench, FileText, X
 } from "lucide-react";
 import { createContact } from "../api";
-import useInView from "../hooks/useInView";
-import { getErrorMessage, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
-import { Link } from "../utils/router";
+import { getErrorMessage, isValidExternalUrl, parseValidationErrors } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
-import ProjectCover from "./ProjectCover";
+
+// Frontend validation limits mirror ContactCreate in backend/app/schemas/contact.py
+const CONTACT_FIELD_LIMITS = {
+  name: { min: 2, max: 100 },
+  subject: { min: 5, max: 255 },
+  message: { min: 10, max: 2000 },
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateContactForm = (values) => {
+  const errors = {};
+  const trimmedName = values.name.trim();
+  const trimmedEmail = values.email.trim();
+  const trimmedSubject = values.subject.trim();
+  const trimmedMessage = values.message.trim();
+
+  if (!trimmedName) {
+    errors.name = `Name is required (at least ${CONTACT_FIELD_LIMITS.name.min} characters).`;
+  } else if (trimmedName.length < CONTACT_FIELD_LIMITS.name.min) {
+    errors.name = `Name must be at least ${CONTACT_FIELD_LIMITS.name.min} characters.`;
+  } else if (values.name.length > CONTACT_FIELD_LIMITS.name.max) {
+    errors.name = `Name must be at most ${CONTACT_FIELD_LIMITS.name.max} characters.`;
+  }
+
+  if (!trimmedEmail) {
+    errors.email = "Email address is required.";
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!trimmedSubject) {
+    errors.subject = `Subject is required (at least ${CONTACT_FIELD_LIMITS.subject.min} characters).`;
+  } else if (trimmedSubject.length < CONTACT_FIELD_LIMITS.subject.min) {
+    errors.subject = `Subject must be at least ${CONTACT_FIELD_LIMITS.subject.min} characters.`;
+  } else if (values.subject.length > CONTACT_FIELD_LIMITS.subject.max) {
+    errors.subject = `Subject must be at most ${CONTACT_FIELD_LIMITS.subject.max} characters.`;
+  }
+
+  if (!trimmedMessage) {
+    errors.message = `Message is required (at least ${CONTACT_FIELD_LIMITS.message.min} characters).`;
+  } else if (trimmedMessage.length < CONTACT_FIELD_LIMITS.message.min) {
+    errors.message = `Message must be at least ${CONTACT_FIELD_LIMITS.message.min} characters.`;
+  } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
+    errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
+  }
+
+  return errors;
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr || typeof dateStr !== "string") return "";
+  const parts = dateStr.split("-");
+  if (parts.length >= 2) {
+    const year = parts[0];
+    const monthIndex = parseInt(parts[1], 10) - 1;
+    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
+      return `${MONTHS[monthIndex]} ${year}`;
+    }
+  }
+  return dateStr;
+};
+
+const formatDateRange = (startDate, endDate, isCurrent) => {
+  const start = formatDateLabel(startDate);
+  const end = isCurrent ? "Present" : formatDateLabel(endDate);
+  if (start && end) return `${start} — ${end}`;
+  return start || end || "";
+};
 
 const iconMap = {
   code: Code2,
@@ -643,6 +711,7 @@ const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -656,15 +725,34 @@ const Contact = ({ personalInfo }) => {
     };
   }, []);
 
+  const handleFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (error) {
+      setError(null);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (successTimeoutRef.current) {
-      clearTimeout(successTimeoutRef.current);
-      successTimeoutRef.current = null;
+    setSubmitted(false);
+
+    const validationErrors = validateContactForm(form);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setError("Please fix the highlighted fields before sending.");
+      return;
     }
+
     setSubmitting(true);
     setSubmitted(false);
     setError(null);
+    setFieldErrors({});
     try {
       await createContact(form);
       setSubmitted(true);
@@ -675,11 +763,22 @@ const Contact = ({ personalInfo }) => {
       }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
+      const parsedFieldErrors = parseValidationErrors(err);
+      if (Object.keys(parsedFieldErrors).length > 0) {
+        setFieldErrors(parsedFieldErrors);
+      }
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Failed to send. Please try again.");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const getDescribedBy = (field, hasHint = false) => {
+    const ids = [];
+    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
+    if (hasHint) ids.push(`contact-${field}-hint`);
+    return ids.length > 0 ? ids.join(" ") : undefined;
   };
 
   return (
@@ -729,74 +828,131 @@ const Contact = ({ personalInfo }) => {
           </div>
         </div>
 
-        <form className="contact-form" onSubmit={handleSubmit}>
+        <form className="contact-form" onSubmit={handleSubmit} noValidate>
           {submitted && (
-            <div className="form-success">
-              <span>Message sent successfully</span>
+            <div className="form-success" role="status">
+              <span>MESSAGE_SENT_SUCCESSFULLY</span>
             </div>
-            <div role="alert" aria-live="assertive" aria-atomic="true">
-              {error && (
-                <div className="form-error">
-                  <span>{error}</span>
-                  <button
-                    type="button"
-                    className="form-error-dismiss"
-                    onClick={() => setError(null)}
-                    aria-label="Dismiss error message"
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+          )}
+          {error && (
+            <div className="form-error" role="alert">
+              <span>{error}</span>
+              <button
+                type="button"
+                className="form-error-dismiss"
+                onClick={() => setError(null)}
+                aria-label="Dismiss error"
+              >
+                <X size={14} />
+              </button>
             </div>
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label>Your Name</label>
+              <label htmlFor="contact-name">YOUR_NAME</label>
               <input
                 id="contact-name"
                 type="text"
                 autoComplete="name"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
+                minLength={CONTACT_FIELD_LIMITS.name.min}
+                maxLength={CONTACT_FIELD_LIMITS.name.max}
+                className={fieldErrors.name ? "input-invalid" : undefined}
+                aria-invalid={fieldErrors.name ? "true" : undefined}
+                aria-describedby={getDescribedBy("name", true)}
                 required
               />
+              <span id="contact-name-hint" className="form-field-hint">
+                <span>
+                  {CONTACT_FIELD_LIMITS.name.min}–{CONTACT_FIELD_LIMITS.name.max} characters
+                </span>
+              </span>
+              {fieldErrors.name && (
+                <span id="contact-name-error" className="form-field-error" role="alert">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
             <div className="form-group">
-              <label>Your Email</label>
+              <label htmlFor="contact-email">YOUR_EMAIL</label>
               <input
                 id="contact-email"
                 type="email"
                 autoComplete="email"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
+                className={fieldErrors.email ? "input-invalid" : undefined}
+                aria-invalid={fieldErrors.email ? "true" : undefined}
+                aria-describedby={getDescribedBy("email")}
                 required
               />
+              {fieldErrors.email && (
+                <span id="contact-email-error" className="form-field-error" role="alert">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
           </div>
           <div className="form-group">
-            <label>Subject</label>
+            <label htmlFor="contact-subject">SUBJECT</label>
             <input
               id="contact-subject"
               type="text"
               value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              onChange={(e) => handleFieldChange("subject", e.target.value)}
               placeholder="What's this about?"
+              minLength={CONTACT_FIELD_LIMITS.subject.min}
+              maxLength={CONTACT_FIELD_LIMITS.subject.max}
+              className={fieldErrors.subject ? "input-invalid" : undefined}
+              aria-invalid={fieldErrors.subject ? "true" : undefined}
+              aria-describedby={getDescribedBy("subject", true)}
               required
             />
+            <span id="contact-subject-hint" className="form-field-hint">
+              <span>
+                {CONTACT_FIELD_LIMITS.subject.min}–{CONTACT_FIELD_LIMITS.subject.max} characters
+              </span>
+              <span>
+                {form.subject.length} / {CONTACT_FIELD_LIMITS.subject.max}
+              </span>
+            </span>
+            {fieldErrors.subject && (
+              <span id="contact-subject-error" className="form-field-error" role="alert">
+                {fieldErrors.subject}
+              </span>
+            )}
           </div>
           <div className="form-group">
-            <label>Message</label>
+            <label htmlFor="contact-message">MESSAGE</label>
             <textarea
               id="contact-message"
               value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              onChange={(e) => handleFieldChange("message", e.target.value)}
               placeholder="Tell me about your project..."
               rows={5}
+              minLength={CONTACT_FIELD_LIMITS.message.min}
+              maxLength={CONTACT_FIELD_LIMITS.message.max}
+              className={fieldErrors.message ? "input-invalid" : undefined}
+              aria-invalid={fieldErrors.message ? "true" : undefined}
+              aria-describedby={getDescribedBy("message", true)}
               required
             />
+            <span id="contact-message-hint" className="form-field-hint">
+              <span>
+                {CONTACT_FIELD_LIMITS.message.min}–{CONTACT_FIELD_LIMITS.message.max} characters
+              </span>
+              <span>
+                {form.message.length} / {CONTACT_FIELD_LIMITS.message.max}
+              </span>
+            </span>
+            {fieldErrors.message && (
+              <span id="contact-message-error" className="form-field-error" role="alert">
+                {fieldErrors.message}
+              </span>
+            )}
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />
