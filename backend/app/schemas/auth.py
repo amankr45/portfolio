@@ -1,7 +1,5 @@
 """
-Pydantic Schemas
-
-Authentication Request & Response Schemas.
+Authentication Schemas
 """
 
 from pydantic import BaseModel, Field
@@ -9,27 +7,26 @@ from pydantic import BaseModel, Field
 
 class LoginRequest(BaseModel):
     """
-    Administrator login request schema.
+    Admin login request payload.
     """
 
-    username: str = Field(
-        min_length=1,
-        max_length=100,
-    )
-
-    password: str = Field(
-        min_length=1,
-        max_length=256,
-    )
+    username: str = Field(..., min_length=1, max_length=100)
+    password: str = Field(..., min_length=1, max_length=200)
 
 
 class TokenResponse(BaseModel):
     """
-    JWT Bearer token response schema.
+    JWT token response payload.
     """
 
     access_token: str
-
     token_type: str = "bearer"
+    username: str
 
-    expires_in: int
+
+class AdminUserResponse(BaseModel):
+    """
+    Authenticated admin identity response.
+    """
+
+    username: str

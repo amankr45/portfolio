@@ -7,7 +7,7 @@ REST API endpoints for Achievement.
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import require_admin
+from app.core.security import require_admin
 from app.db.session import get_db
 from app.repositories.achievement_repository import (
     AchievementRepository,
@@ -15,6 +15,7 @@ from app.repositories.achievement_repository import (
 from app.schemas.achievement import (
     AchievementCreate,
     AchievementResponse,
+    AchievementUpdate,
 )
 from app.services.achievement_service import (
     AchievementService,
@@ -97,6 +98,26 @@ def get_achievement(
 
     return service.find_by_id(
         achievement_id,
+    )
+
+
+@router.patch(
+    "/{achievement_id}",
+    response_model=AchievementResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_achievement(
+    achievement_id: int,
+    data: AchievementUpdate,
+    service: AchievementService = Depends(get_service),
+):
+    """
+    Update achievement.
+    """
+
+    return service.update(
+        achievement_id,
+        data,
     )
 
 

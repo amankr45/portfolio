@@ -4,6 +4,7 @@ File Storage Utility
 Handles saving uploaded files.
 """
 
+from collections.abc import Callable
 import tempfile
 from pathlib import Path
 from uuid import uuid4
@@ -56,12 +57,15 @@ for directory in DIRECTORIES.values():
 def save_file(
     file: UploadFile,
     folder: UploadFolder,
-    max_size: int = MAX_FILE_SIZE,
+    max_size: int | None = MAX_FILE_SIZE,
     chunk_size: int = UPLOAD_CHUNK_SIZE,
+    validator: Callable[[Path, int], None] | None = None,
 ) -> tuple[str, int]:
     """
-    Stream an uploaded file in chunks into the specified folder while
-    enforcing a maximum byte size.
+    Stream-save an uploaded file in chunks into the specified folder while
+    enforcing an optional maximum byte limit and optional pre-commit validator.
+
+    Returns a tuple of (saved_file_path, total_bytes_written).
     """
 
     if folder not in DIRECTORIES:
@@ -70,7 +74,7 @@ def save_file(
         )
 
     extension = Path(
-        file.filename
+        file.filename or ""
     ).suffix.lower()
 
     filename = (
@@ -86,6 +90,9 @@ def save_file(
     destination = (
         target_dir / filename
     )
+
+    if hasattr(file.file, "seekable") and file.file.seekable():
+        file.file.seek(0)
 
     temp_path: Path | None = None
     total_bytes = 0
@@ -108,12 +115,15 @@ def save_file(
 
                 total_bytes += len(chunk)
 
-                if total_bytes > max_size:
+                if max_size is not None and total_bytes > max_size:
                     raise FileSizeLimitExceededError(
-                        f"File size exceeds maximum limit of {max_size} bytes."
+                        f"File exceeds maximum allowed size of {max_size} bytes."
                     )
 
                 temp_file.write(chunk)
+
+        if validator is not None:
+            validator(temp_path, total_bytes)
 
         temp_path.replace(destination)
     except BaseException:
@@ -157,3 +167,41 @@ def delete_file(
     target.unlink()
 
     return True
+
+
+def list_files(
+    folder: UploadFolder | None = None,
+) -> list[dict]:
+    """
+    List uploaded files, optionally filtered by folder.
+    """
+
+    import mimetypes
+
+    folders = (
+        {folder.value: DIRECTORIES[folder.value]}
+        if folder is not None
+        else DIRECTORIES
+    )
+
+    items: list[dict] = []
+    for folder_name, directory in folders.items():
+        if not directory.exists():
+            continue
+        for entry in sorted(directory.iterdir()):
+            if not entry.is_file():
+                continue
+            file_path = str(entry)
+            content_type, _ = mimetypes.guess_type(entry.name)
+            items.append(
+                {
+                    "filename": entry.name,
+                    "file_path": file_path,
+                    "file_url": f"/{file_path}",
+                    "content_type": content_type or "application/octet-stream",
+                    "file_size": entry.stat().st_size,
+                    "folder": folder_name,
+                }
+            )
+
+    return items

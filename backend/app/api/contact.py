@@ -8,10 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.auth import require_admin
 from app.core.dependencies import get_contact_service
+from app.core.security import require_admin
 
 from app.schemas.contact import (
     ContactCreate,
     ContactResponse,
+    ContactUpdate,
 )
 
 from app.services.contact_service import ContactService
@@ -67,6 +69,33 @@ def get_contact_by_id(
     """
 
     return service.find_by_id(contact_id)
+
+
+@router.patch(
+    "/{contact_id}",
+    response_model=ContactResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_contact(
+    contact_id: int,
+    data: ContactUpdate,
+    service: ContactService = Depends(get_contact_service),
+):
+    """
+    Update contact status or details.
+    """
+
+    contact = service.find_by_id(contact_id)
+    updates = data.model_dump(exclude_unset=True)
+
+    for field, value in updates.items():
+        if value is not None:
+            if field == "status":
+                setattr(contact, field, value.value if hasattr(value, "value") else str(value))
+            else:
+                setattr(contact, field, value)
+
+    return service.update(contact)
 
 
 @router.delete(

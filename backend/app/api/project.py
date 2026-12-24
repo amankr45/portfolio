@@ -8,9 +8,11 @@ from fastapi import APIRouter, Depends, status
 
 from app.core.auth import require_admin
 from app.core.dependencies import get_project_service
+from app.core.security import require_admin
 from app.schemas.project import (
     ProjectCreate,
     ProjectResponse,
+    ProjectUpdate,
 )
 from app.services.project_service import (
     ProjectService,
@@ -88,6 +90,25 @@ def get_project_by_id(
     """
 
     return service.find_by_id(project_id)
+
+
+@router.patch(
+    "/{project_id}",
+    response_model=ProjectResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_project(
+    project_id: int,
+    project: ProjectUpdate,
+    service: ProjectService = Depends(
+        get_project_service,
+    ),
+):
+    """
+    Update project.
+    """
+
+    return service.update(project_id, project)
 
 
 @router.delete(

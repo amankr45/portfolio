@@ -8,11 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.education import Education
-from app.repositories.base_repository import BaseRepository
+from app.repositories.base_repository import OrderedRepository
 
 
 class EducationRepository(
-    BaseRepository[Education],
+    OrderedRepository[Education],
 ):
     """
     Repository for Education.
@@ -46,42 +46,3 @@ class EducationRepository(
         return self.db.execute(
             stmt,
         ).scalar_one_or_none()
-
-    def find_by_id(
-        self,
-        education_id: int,
-    ) -> Education | None:
-        """
-        Find education by id.
-        """
-
-        stmt = (
-            select(Education)
-            .where(
-                Education.id == education_id,
-            )
-        )
-
-        return self.db.execute(
-            stmt,
-        ).scalar_one_or_none()
-
-    def find_all_ordered(
-        self,
-    ) -> list[Education]:
-        """
-        Return all education records ordered by display order.
-        """
-
-        stmt = (
-            select(Education)
-            .order_by(
-                Education.display_order,
-            )
-        )
-
-        return list(
-            self.db.execute(
-                stmt,
-            ).scalars().all()
-        )

@@ -3,13 +3,23 @@ Portfolio API
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from app.core.config import (
     SEED_DATABASE_ON_STARTUP,
+)
+from app.core.upload_config import (
+    ALLOWED_IMAGE_EXTENSIONS,
+    MAX_UPLOAD_REQUEST_BODY_SIZE,
+)
+from app.middleware.upload_size_limit import (
+    UploadSizeLimitMiddleware,
 )
 from app.api.achievement import (
     router as achievement_router,
@@ -89,6 +99,11 @@ app = FastAPI(
 register_exception_handlers(app)
 
 app.add_middleware(
+    UploadSizeLimitMiddleware,
+    max_body_size=MAX_UPLOAD_REQUEST_BODY_SIZE,
+)
+
+app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
@@ -101,9 +116,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class HardenedStaticFiles(StaticFiles):
+    """
+    StaticFiles mount that attaches defensive headers to uploaded files.
+    """
+
+    async def get_response(
+        self,
+        path: str,
+        scope: Scope,
+    ) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; sandbox"
+        )
+        extension = Path(path).suffix.lower()
+        if extension not in ALLOWED_IMAGE_EXTENSIONS:
+            response.headers["Content-Disposition"] = "attachment"
+        return response
+
+
 app.mount(
     "/uploads",
-    StaticFiles(directory="uploads"),
+    HardenedStaticFiles(directory="uploads"),
     name="uploads",
 )
 
