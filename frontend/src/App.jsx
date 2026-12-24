@@ -10,6 +10,7 @@ import AdminDashboard from "./components/admin/AdminDashboard";
 import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
@@ -92,10 +93,10 @@ const Portfolio = () => {
 
   if (loading) {
     return (
-      <main className="portfolio-app loading-screen">
-        <div className="loader" role="status" aria-live="polite" aria-busy="true">
-          <span className="loader-text">INITIALIZING_SYSTEM</span>
-          <div className="loader-bar" aria-hidden="true">
+      <div className="portfolio-app loading-screen">
+        <div className="loader">
+          <span className="loader-text">Loading portfolio</span>
+          <div className="loader-bar">
             <div className="loader-bar-fill" />
           </div>
         </div>
@@ -127,9 +128,14 @@ const Portfolio = () => {
       >
         Skip to main content
       </a>
-      <Header />
+      <Header personalInfo={data.personalInfo} />
       <main id="main-content" tabIndex={-1}>
-        <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
+        <Hero
+          personalInfo={data.personalInfo}
+          metrics={data.metrics}
+          educationsData={data.educationsData}
+          socialLinksData={data.socialLinksData}
+        />
         <About aboutData={data.aboutData} />
         <CareerTimeline
           experiencesData={data.experiencesData}

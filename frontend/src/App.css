@@ -251,6 +251,12 @@ body {
   outline-offset: -2px;
 }
 
+.mobile-github-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 @media (max-width: 768px) {
   .header-links-desktop,
   .header-github-btn {
@@ -2000,6 +2006,20 @@ a.contact-link-item:hover {
 
 .contact-link-item svg {
   color: var(--accent-dim);
+  flex-shrink: 0;
+}
+
+.contact-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  padding: 6px 14px;
+}
+
+.contact-meta-item svg {
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 

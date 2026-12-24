@@ -1,15 +1,29 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, FileText, Star, RotateCcw
+  ArrowRight, Send, Mail, MapPin,
+  ChevronRight, Braces, Server, Wrench, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
 import { getErrorMessage, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
+import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
+
+const getStatusSlug = (status = "") =>
+  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
+
+const formatProjectStatus = (status = "") => {
+  const normalized = getStatusSlug(status);
+  const labels = {
+    deployed: "Deployed",
+    active: "Active",
+    "in-dev": "In Dev",
+  };
+  return labels[normalized] || status.replace(/_/g, " ");
+};
 
 const iconMap = {
   code: Code2,
@@ -77,8 +91,8 @@ const About = ({ aboutData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="about" aria-labelledby="about-heading" className="about-section">
-      <SectionHeader headingId="about-heading" title="ABOUT_ME" />
+    <section id="about" tabIndex={-1} className="about-section">
+      <SectionHeader title="About Me" />
       <motion.div
         ref={ref}
         className="about-content"
@@ -153,10 +167,9 @@ const CareerTimeline = ({
       : `${certificatesData.length} Verified Credentials`;
 
   return (
-    <section id="background" aria-labelledby="background-heading" className="background-section">
+    <section id="career" tabIndex={-1} className="career-section">
       <SectionHeader
-        headingId="background-heading"
-        title="BACKGROUND"
+        title="Background"
         subtitle="Work experience, education history, and credentials"
       />
 
@@ -320,11 +333,13 @@ const CareerTimeline = ({
           >
             {certificatesData.length > 0 ? (
               <div className="certificates-grid">
-                {certificatesData.map((cert, index) => (
+                {certificatesData.map((cert, index) => {
+                  const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
+                  return (
                   <article key={cert.id} className="certificate-card">
                     <div className="certificate-card-top">
                       <span className="certificate-tag">
-                        VERIFIED_CREDENTIAL // {String(index + 1).padStart(2, "0")}
+                        Verified Credential // {String(index + 1).padStart(2, "0")}
                       </span>
                       {cert.dateRange && (
                         <span className="certificate-date">{cert.dateRange}</span>
@@ -344,11 +359,12 @@ const CareerTimeline = ({
                         srSuffix={cert.title ? `for ${cert.title}` : undefined}
                         className="cert-verify-link"
                       >
-                        VERIFY_CREDENTIAL
+                        Verify Credential
                       </AccessibleLink>
                     )}
                   </article>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="career-empty">NO_CERTIFICATES_FOUND</div>
@@ -407,56 +423,58 @@ const Projects = ({ projectsData }) => {
   };
 
   return (
-    <section id="projects" aria-labelledby="projects-heading" className="projects-section">
-      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
-      <div ref={ref} className="projects-grid">
-        {projectsData.map((project, i) => (
-          <motion.div
-            key={project.id}
-            className="project-card"
-            initial={prefersReducedMotion ? false : { y: 16 }}
-            animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-            transition={{ duration: 0.4, delay: 0.1 * i }}
-          >
-            <div className="project-card-header">
-              <span className="project-codename">{project.codeName}</span>
-              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
-                <span className="status-indicator" />
-                {project.status}
-              </span>
-            </div>
-            <h3 className="project-title">{project.title}</h3>
-            <p className="project-desc">{project.description}</p>
-            <ul className="project-highlights">
-              {project.highlights.map((h, j) => (
-                <li key={j}>
-                  <ChevronRight size={12} className="hl-arrow" />
-                  {h}
-                </li>
-              ))}
-            </ul>
-            <div className="project-tech">
-              {project.techStack.map((t, j) => (
-                <span key={j} className="tech-badge">{t}</span>
-              ))}
-            </div>
-          </div>
+    <section id="projects" ref={ref} tabIndex={-1} className="projects-section">
+      <SectionHeader title="Projects" subtitle="Selected works and side projects" />
 
-          <div className="filter-meta-actions">
+      <div className="projects-filter-toolbar" aria-label="Project filters">
+        <div className="filter-group">
+          <span className="filter-label">Tech Stack</span>
+          <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
               className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
               onClick={() => setFeaturedOnly((prev) => !prev)}
               aria-pressed={featuredOnly}
             >
-              <Star size={14} />
-              <span>FEATURED</span>
+              All
             </button>
 
-            <span className="filter-result-count" aria-live="polite">
-              SHOWING {filteredProjects.length} OF {projectsData.length}
-            </span>
+        <div className="filter-controls-row">
+          <div className="filter-group">
+            <span className="filter-label">Status</span>
+            <div className="filter-chips" role="group" aria-label="Filter by status">
+              <button
+                type="button"
+                className="filter-reset-btn"
+                onClick={resetFilters}
+              >
+                All
+              </button>
+              {statuses.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
+                  onClick={() =>
+                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
+                  }
+                  aria-pressed={selectedStatus === status}
+                >
+                  {formatProjectStatus(status)}
+                </button>
+              ))}
+            </div>
+          </div>
 
+          <div className="filter-actions">
+            <button
+              type="button"
+              className={`filter-chip ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              Featured
+            </button>
             {hasActiveFilters && (
               <button
                 type="button"
@@ -464,7 +482,7 @@ const Projects = ({ projectsData }) => {
                 onClick={resetFilters}
               >
                 <RotateCcw size={13} />
-                <span>RESET</span>
+                <span>Reset</span>
               </button>
             )}
           </div>
@@ -473,7 +491,7 @@ const Projects = ({ projectsData }) => {
 
       {filteredProjects.length === 0 ? (
         <div className="projects-empty-state">
-          <p className="projects-empty-title">NO_MATCHING_PROJECTS</p>
+          <p className="projects-empty-title">No Matching Projects</p>
           <p className="projects-empty-desc">
             No projects match the current filter combination. Clear filters to view all projects.
           </p>
@@ -483,7 +501,7 @@ const Projects = ({ projectsData }) => {
             onClick={resetFilters}
           >
             <RotateCcw size={15} />
-            <span>RESET FILTERS</span>
+            <span>Reset Filters</span>
           </button>
         </div>
       ) : (
@@ -514,11 +532,11 @@ const Projects = ({ projectsData }) => {
                   <span className="project-codename">{project.codeName}</span>
                   <div className="project-badges">
                     {project.featured && (
-                      <span className="project-featured-badge">FEATURED</span>
+                      <span className="project-featured-badge">Featured</span>
                     )}
-                    <span className={`project-status ${getStatusClassName(project.status)}`}>
+                    <span className={`project-status status-${getStatusSlug(project.status)}`}>
                       <span className="status-indicator" />
-                      {project.status}
+                      {formatProjectStatus(project.status)}
                     </span>
                   </div>
                 </div>
@@ -543,27 +561,29 @@ const Projects = ({ projectsData }) => {
                 </div>
                 <div className="project-links">
                   <Link to={`/projects/${project.id}`} className="project-link details">
-                    VIEW DETAILS <ArrowRight size={14} />
+                    View Details <ArrowRight size={14} />
                   </Link>
                   {isValidExternalUrl(project.github) && (
-                    <a
+                    <AccessibleLink
                       href={project.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      external
+                      icon={<GitHubIcon size={15} />}
+                      srSuffix={project.title ? `for ${project.title}` : undefined}
                       className="project-link"
                     >
-                      <Github size={15} /> SOURCE
-                    </a>
+                      Source
+                    </AccessibleLink>
                   )}
                   {isValidExternalUrl(project.live) && (
-                    <a
+                    <AccessibleLink
                       href={project.live}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      external
+                      icon={<ExternalLink size={15} />}
+                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
                       className="project-link live"
                     >
-                      <ExternalLink size={15} /> LIVE
-                    </a>
+                      Live
+                    </AccessibleLink>
                   )}
                 </div>
               </div>
@@ -582,8 +602,8 @@ const Skills = ({ skillsData }) => {
   const isPrint = useIsPrintMedia();
   const showSkillBarsImmediately = prefersReducedMotion || isPrint;
   return (
-    <section id="skills" aria-labelledby="skills-heading" className="skills-section">
-      <SectionHeader headingId="skills-heading" title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
+    <section id="skills" tabIndex={-1} className="skills-section">
+      <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
@@ -639,8 +659,8 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="achievements" aria-labelledby="achievements-heading" className="achievements-section">
-      <SectionHeader headingId="achievements-heading" title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
+    <section id="achievements" tabIndex={-1} className="achievements-section">
+      <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -714,8 +734,8 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="contact-section">
-      <SectionHeader headingId="contact-heading" title="INITIATE_CONTACT" subtitle="Let's build something together" />
+    <section id="contact" tabIndex={-1} className="contact-section">
+      <SectionHeader title="Get in Touch" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"
@@ -739,7 +759,7 @@ const Contact = ({ personalInfo }) => {
               <AccessibleLink
                 href={personalInfo.linkedin}
                 external
-                icon={<Linkedin size={18} />}
+                icon={<LinkedInIcon size={18} />}
                 className="contact-link-item"
               >
                 <span>LinkedIn</span>
@@ -749,27 +769,23 @@ const Contact = ({ personalInfo }) => {
               <AccessibleLink
                 href={personalInfo.github}
                 external
-                icon={<Github size={18} />}
+                icon={<GitHubIcon size={18} />}
                 className="contact-link-item"
               >
                 <span>GitHub</span>
               </AccessibleLink>
             )}
-            <div className="contact-link-item">
-              <MapPin size={18} />
+            <div className="contact-meta-item">
+              <MapPin size={18} aria-hidden="true" />
               <span>{personalInfo.location}</span>
             </div>
           </div>
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit}>
-          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
-            <div role="status" aria-live="polite" aria-atomic="true">
-              {submitted && (
-                <div className="form-success">
-                  <span>MESSAGE_SENT_SUCCESSFULLY</span>
-                </div>
-              )}
+          {submitted && (
+            <div className="form-success">
+              <span>Message sent successfully</span>
             </div>
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
@@ -789,7 +805,7 @@ const Contact = ({ personalInfo }) => {
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="contact-name">YOUR_NAME</label>
+              <label>Your Name</label>
               <input
                 id="contact-name"
                 type="text"
@@ -801,7 +817,7 @@ const Contact = ({ personalInfo }) => {
               />
             </div>
             <div className="form-group">
-              <label htmlFor="contact-email">YOUR_EMAIL</label>
+              <label>Your Email</label>
               <input
                 id="contact-email"
                 type="email"
@@ -814,7 +830,7 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label htmlFor="contact-subject">SUBJECT</label>
+            <label>Subject</label>
             <input
               id="contact-subject"
               type="text"
@@ -825,7 +841,7 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="contact-message">MESSAGE</label>
+            <label>Message</label>
             <textarea
               id="contact-message"
               value={form.message}
@@ -836,9 +852,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} aria-hidden="true" />
-            {submitting ? "SENDING..." : "SEND_MESSAGE"}
-            <ArrowRight size={14} aria-hidden="true" />
+            <Send size={16} />
+            {submitting ? "Sending..." : "Send Message"}
+            <ArrowRight size={14} />
           </button>
         </form>
       </motion.div>
@@ -850,7 +866,7 @@ const Footer = ({ personalInfo }) => (
   <footer className="site-footer">
     <div className="footer-inner">
       <div className="footer-left">
-        <span className="footer-brand">AMAN_KUMAR</span>
+        <span className="footer-brand">Aman Kumar</span>
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
@@ -858,16 +874,16 @@ const Footer = ({ personalInfo }) => (
           <AccessibleLink
             href={personalInfo.github}
             external
-            label="GitHub profile"
-            icon={<Github size={18} />}
+            label="Visit GitHub profile"
+            icon={<GitHubIcon size={18} />}
           />
         )}
         {isValidExternalUrl(personalInfo.linkedin) && (
           <AccessibleLink
             href={personalInfo.linkedin}
             external
-            label="LinkedIn profile"
-            icon={<Linkedin size={18} />}
+            label="Visit LinkedIn profile"
+            icon={<LinkedInIcon size={18} />}
           />
         )}
         <AccessibleLink

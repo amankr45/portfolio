@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { GitHubIcon } from "./BrandIcons";
 import AccessibleLink from "./AccessibleLink";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
@@ -12,10 +12,9 @@ const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
 
 const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
 
-const Header = () => {
-  const [scrolled, setScrolled] = useState(
-    () => typeof window !== "undefined" && window.scrollY > 50
-  );
+const Header = ({ personalInfo }) => {
+  const githubUrl = personalInfo?.github || "https://github.com/amankr45";
+  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
@@ -155,11 +154,12 @@ const Header = () => {
     }
 
     const syncFromLocationHash = () => {
-      if (isProjectDetailRoute) return;
-      const targetHash = resolveSectionHash(window.location.hash);
-      setActiveLink(targetHash);
-      suppressSpyUntilRef.current = Date.now() + 600;
-      scrollToSection(targetHash);
+      setActiveLink(resolveSectionHash(window.location.hash));
+    };
+
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+      updateActiveFromRatios();
     };
 
     handleScroll();
@@ -178,7 +178,7 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, [isProjectDetailRoute]);
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -211,8 +211,8 @@ const Header = () => {
           }}
           className="header-brand"
         >
-          <Terminal size={18} className="brand-icon" aria-hidden="true" />
-          <span>AMAN_KUMAR</span>
+          <Terminal size={18} className="brand-icon" />
+          <span>Aman Kumar</span>
         </a>
 
         <nav className="header-links-desktop" aria-label="Primary">
@@ -224,7 +224,7 @@ const Header = () => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -232,10 +232,10 @@ const Header = () => {
         </nav>
 
         <AccessibleLink
-          href="https://github.com/amankr45"
+          href={githubUrl}
           external
-          label="GitHub profile"
-          icon={<Github size={16} />}
+          label="Visit GitHub profile"
+          icon={<GitHubIcon size={16} />}
           className="header-github-btn"
         >
           <Github size={16} aria-hidden="true" />
@@ -272,12 +272,21 @@ const Header = () => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
             ))}
-          </motion.nav>
+            <AccessibleLink
+              href={githubUrl}
+              external
+              icon={<GitHubIcon size={16} />}
+              onClick={() => setMobileOpen(false)}
+              className="mobile-link mobile-github-link"
+            >
+              <span>GitHub</span>
+            </AccessibleLink>
+          </motion.div>
         )}
       </AnimatePresence>
     </header>
@@ -285,11 +294,8 @@ const Header = () => {
 };
 
 const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
-  const prefersReducedMotion = useReducedMotion();
-  const statusText = "SYSTEM_STATUS: ACTIVE";
-  const [typedIndex, setTypedIndex] = useState(() =>
-    prefersReducedMotion ? statusText.length : 0
-  );
+  const [typedIndex, setTypedIndex] = useState(0);
+  const statusText = "Available for work";
   const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
   const hasValidGithub = isValidExternalUrl(personalInfo?.github);
   const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
@@ -370,7 +376,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 scrollToSection("#contact");
               }}
             >
-              EXECUTE_CONTACT <ArrowRight size={16} />
+              Get in Touch <ArrowRight size={16} />
             </a>
             {hasValidResume && (
               <AccessibleLink
@@ -380,7 +386,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 iconPosition="end"
                 className="cta-resume"
               >
-                <FileText size={15} aria-hidden="true" focusable="false" /> VIEW_RESUME
+                <FileText size={15} aria-hidden="true" focusable="false" /> View Resume
               </AccessibleLink>
             )}
             {hasValidGithub && (
@@ -391,7 +397,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 iconPosition="end"
                 className="cta-secondary"
               >
-                VIEW_SOURCE
+                View Source
               </AccessibleLink>
             )}
           </motion.div>
@@ -406,7 +412,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
           <div className="metrics-card">
             <div className="metrics-header">
               <span className="metrics-dot active" />
-              <span className="metrics-label">CORE_METRICS</span>
+              <span className="metrics-label">Key Metrics</span>
             </div>
             {metrics.map((m, i) => (
               <div key={i} className="metrics-row">

@@ -318,16 +318,16 @@ export const adaptPortfolioResponse = (backendData) => {
   // Compute metrics from data
   const metrics = [
     {
-      label: 'PROBLEMS_SOLVED',
+      label: 'Problems Solved',
       value: '100+', // Static for now, could be computed from API
     },
     {
-      label: 'PROJECTS_BUILT',
+      label: 'Projects Built',
       value: `${projectsData.length}+`,
     },
     {
-      label: 'STACK',
-      value: 'FULL_STACK',
+      label: 'Stack',
+      value: 'Full Stack',
     },
   ];
 
