@@ -224,10 +224,30 @@ body {
 }
 
 .mobile-menu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: grid-template-rows 0.3s ease, opacity 0.25s ease, visibility 0.3s ease;
+}
+
+.mobile-menu.mobile-menu-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.mobile-menu-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-menu-links {
   display: flex;
   flex-direction: column;
   padding: 1rem 0 1.5rem;
-  overflow: hidden;
 }
 
 .mobile-link {
@@ -249,6 +269,12 @@ body {
 
 .mobile-link:focus-visible {
   outline-offset: -2px;
+}
+
+.mobile-github-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 @media (max-width: 768px) {
@@ -310,6 +336,7 @@ body {
   align-items: center;
   gap: 12px;
   margin-bottom: 1.5rem;
+  animation: hero-fade-in-left 0.6s ease-out both;
 }
 
 .status-line {
@@ -328,13 +355,13 @@ body {
 }
 
 .cursor-blink {
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 5 forwards;
   color: var(--accent);
 }
 
 @keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+  0%, 50%, 100% { opacity: 1; }
+  51%, 99% { opacity: 0; }
 }
 
 .hero-title {
@@ -345,6 +372,7 @@ body {
   letter-spacing: -0.02em;
   color: var(--text-primary);
   margin-bottom: 1.5rem;
+  animation: hero-fade-in-up-lg 0.7s ease-out 0.2s both;
 }
 
 .hero-accent {
@@ -358,12 +386,18 @@ body {
   color: var(--text-secondary);
   max-width: 520px;
   margin-bottom: 2.5rem;
+  animation: hero-fade-in-up 0.6s ease-out 0.5s both;
 }
 
 .hero-ctas {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  animation: hero-fade-in-up 0.6s ease-out 0.7s both;
+}
+
+.hero-right {
+  animation: hero-fade-in-right 0.8s ease-out 0.4s both;
 }
 
 .cta-primary {
@@ -465,7 +499,7 @@ body {
 .metrics-dot.active {
   background: var(--accent);
   box-shadow: 0 0 8px var(--accent-glow-strong);
-  animation: pulse-dot 2s ease-in-out infinite;
+  animation: pulse-dot 2s ease-in-out 2 forwards;
 }
 
 @keyframes pulse-dot {
@@ -511,8 +545,10 @@ body {
 
 .metrics-bar-fill {
   height: 100%;
+  width: 0;
   background: linear-gradient(90deg, var(--accent), var(--accent-dim));
   border-radius: 2px;
+  animation: metrics-fill 2s ease-out 1s both;
 }
 
 /* Terminal Card */
@@ -1846,8 +1882,14 @@ body {
 
 .skill-bar-fill {
   height: 100%;
+  width: 0;
   background: linear-gradient(90deg, var(--accent), var(--accent-dim));
   border-radius: 4px;
+  transition: width 1s ease-out var(--skill-delay, 0.5s);
+}
+
+.skill-bar-fill.is-visible {
+  width: var(--skill-level, 0%);
 }
 
 @media (max-width: 900px) {
@@ -2003,10 +2045,38 @@ a.contact-link-item:hover {
   flex-shrink: 0;
 }
 
+.contact-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  padding: 6px 14px;
+}
+
+.contact-meta-item svg {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
 .contact-form {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
+}
+
+.form-live-regions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-live-regions--empty {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 .form-success {
@@ -2203,12 +2273,12 @@ a.contact-link-item:hover {
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  animation: footer-scan 3s ease-in-out infinite;
+  animation: footer-scan 3s ease-in-out 1 forwards;
 }
 
 @keyframes footer-scan {
   0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  100% { transform: translateX(0); }
 }
 
 @media (max-width: 600px) {
@@ -2260,6 +2330,127 @@ a.contact-link-item:hover {
 @keyframes loader-move {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(350%); }
+}
+
+/* ========================================
+   ERROR FALLBACK SCREENS
+   ======================================== */
+.error-screen,
+.error-boundary-container {
+  min-height: 100vh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.error-container,
+.error-boundary-content {
+  width: 100%;
+  max-width: 560px;
+  padding: 2rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.error-container h1,
+.error-boundary-content h1 {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.error-container p {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+.error-details {
+  margin: 1rem 0 1.5rem;
+  text-align: left;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  padding: 0.75rem 1rem;
+}
+
+.error-details summary {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.error-details pre {
+  margin-top: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  max-height: 240px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.error-boundary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.error-container button,
+.error-boundary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: var(--accent);
+  color: var(--bg-primary);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--accent);
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.error-container button:hover,
+.error-boundary-button:hover {
+  background: #33ecff;
+  border-color: #33ecff;
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.3);
+}
+
+.error-boundary-button.secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.error-boundary-button.secondary:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.error-container button:focus-visible,
+.error-boundary-button:focus-visible,
+.error-details summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* Form Error */
@@ -2752,6 +2943,94 @@ a.contact-link-item:hover {
 }
 
 /* ========================================
+   ANIMATIONS & SCROLL REVEAL
+   ======================================== */
+@keyframes hero-fade-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hero-fade-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hero-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-fade-in-up-lg {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes metrics-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.reveal-up {
+  opacity: 0;
+  transform: translateY(var(--reveal-y, 30px));
+  transition:
+    opacity var(--reveal-duration, 0.6s) ease-out var(--reveal-delay, 0s),
+    transform var(--reveal-duration, 0.6s) ease-out var(--reveal-delay, 0s),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.highlight-card.reveal-up.is-visible:hover,
+.timeline-card.reveal-up.is-visible:hover,
+.certificate-card.reveal-up.is-visible:hover {
+  transform: translateY(-2px);
+  transition: border-color 0.3s ease, transform 0.2s ease;
+}
+
+.project-card.reveal-up.is-visible:hover {
+  transform: translateY(-4px);
+  transition: border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.achievement-card.reveal-up.is-visible:hover {
+  transform: translateY(-3px);
+  transition: border-color 0.3s ease, transform 0.2s ease;
+}
+
+/* ========================================
    404 NOT FOUND PAGE
    ======================================== */
 .not-found-page {
@@ -2832,7 +3111,7 @@ a.contact-link-item:hover {
 }
 
 /* ========================================
-   REDUCED MOTION
+   REDUCED MOTION (WCAG 2.2 SC 2.2.2 / 2.3.3)
    ======================================== */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -2845,6 +3124,19 @@ a.contact-link-item:hover {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cursor-blink,
+  .metrics-dot.active,
+  .footer-bar-fill {
+    animation: none !important;
+  }
+
+  .loader-bar-fill {
+    animation: none !important;
+    width: 100%;
+    transform: none;
   }
 
   section,
@@ -2864,8 +3156,36 @@ a.contact-link-item:hover {
     transform: none !important;
   }
 
+  .hero-status,
+  .hero-title,
+  .hero-desc,
+  .hero-ctas,
+  .hero-right,
+  .metrics-bar-fill,
+  .cursor-blink,
+  .metrics-dot.active,
+  .footer-bar-fill,
+  .loader-bar-fill {
+    animation: none !important;
+  }
+
+  .metrics-bar-fill {
+    width: 100%;
+  }
+
+  .reveal-up {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   .skill-bar-fill {
     width: var(--skill-level, 100%) !important;
+    transition: none !important;
+  }
+
+  .mobile-menu {
+    transition: none !important;
   }
 }
 
@@ -2897,7 +3217,8 @@ a.contact-link-item:hover {
   .hero-title,
   .hero-desc,
   .hero-ctas,
-  .hero-right {
+  .hero-right,
+  .reveal-up {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -2922,6 +3243,4 @@ a.contact-link-item:hover {
     -webkit-print-color-adjust: exact;
   }
 }
-
-
 

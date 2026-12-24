@@ -11,7 +11,7 @@ from sqlalchemy.orm import (
 )
 
 from app.models.skill_category import SkillCategory
-from app.repositories.base_repository import BaseRepository
+from app.repositories.base_repository import OrderedRepository
 
 
 SKILL_CATEGORY_LOAD_OPTIONS = (
@@ -20,7 +20,7 @@ SKILL_CATEGORY_LOAD_OPTIONS = (
 
 
 class SkillCategoryRepository(
-    BaseRepository[SkillCategory],
+    OrderedRepository[SkillCategory],
 ):
     """
     Repository for Skill Category.
@@ -33,6 +33,7 @@ class SkillCategoryRepository(
         super().__init__(
             db,
             SkillCategory,
+            load_options=SKILL_CATEGORY_LOAD_OPTIONS,
         )
 
     def find_by_name(
@@ -54,47 +55,24 @@ class SkillCategoryRepository(
             stmt,
         ).scalar_one_or_none()
 
-    def find_all_ordered(
-        self,
-    ) -> list[SkillCategory]:
-        """
-        Return all categories ordered by display order.
-        """
-
-        stmt = (
-            select(SkillCategory)
-            .options(
-                *SKILL_CATEGORY_LOAD_OPTIONS,
-            )
-            .order_by(
-                SkillCategory.display_order,
-            )
-        )
-
-        return list(
-            self.db.execute(
-                stmt,
-            ).scalars().all()
-        )
-
-    def find_by_id(
+    def exists_by_id(
         self,
         category_id: int,
-    ) -> SkillCategory | None:
+    ) -> bool:
         """
-        Find category by id.
+        Return whether a category with the given id exists.
         """
 
         stmt = (
-            select(SkillCategory)
-            .options(
-                *SKILL_CATEGORY_LOAD_OPTIONS,
-            )
+            select(SkillCategory.id)
             .where(
                 SkillCategory.id == category_id,
             )
         )
 
-        return self.db.execute(
-            stmt,
-        ).scalar_one_or_none()
+        return (
+            self.db.execute(
+                stmt,
+            ).scalar_one_or_none()
+            is not None
+        )

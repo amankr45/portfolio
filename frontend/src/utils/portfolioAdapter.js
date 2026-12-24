@@ -117,6 +117,41 @@ export const isValidExternalUrl = (url) => {
   return trimmed.length > 0 && trimmed !== '#';
 };
 
+export const sanitizeExternalUrl = (url) => {
+  if (!isValidExternalUrl(url)) return null;
+  return url.trim();
+};
+
+export const isValidSocialUrl = (url) => {
+  if (!isValidExternalUrl(url)) return false;
+  const trimmed = url.trim();
+  if (trimmed.toLowerCase().startsWith('mailto:')) {
+    return trimmed.length > 'mailto:'.length;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Return trimmed valid external URL or null
+ */
+export const sanitizeExternalUrl = (url) =>
+  isValidExternalUrl(url) ? url.trim() : null;
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:)
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
 /**
  * Normalize a project status string into a CSS modifier class name
  */
@@ -302,16 +337,16 @@ export const adaptPortfolioResponse = (backendData) => {
   // Compute metrics from data
   const metrics = [
     {
-      label: 'PROBLEMS_SOLVED',
+      label: 'Problems Solved',
       value: '100+', // Static for now, could be computed from API
     },
     {
-      label: 'PROJECTS_BUILT',
+      label: 'Projects Built',
       value: `${projectsData.length}+`,
     },
     {
-      label: 'STACK',
-      value: 'FULL_STACK',
+      label: 'Stack',
+      value: 'Full Stack',
     },
   ];
 
@@ -401,7 +436,7 @@ export const getErrorMessage = (error) => {
   // Handle standardized error format from API client
   if (error.message) return error.message;
 
-  // Handle axios error
+  // Handle nested response error payload
   if (error.response?.data?.error) return error.response.data.error;
 
   return 'Failed to load portfolio data. Please try again.';

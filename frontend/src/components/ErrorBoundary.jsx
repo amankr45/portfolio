@@ -39,9 +39,9 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="error-boundary-container">
-          <div className="error-boundary-content">
-            <h2>Something went wrong</h2>
+        <main className="error-boundary-container">
+          <div className="error-boundary-content" role="alert">
+            <h1>Something went wrong</h1>
             <details className="error-details">
               <summary>Error Details</summary>
               <pre>
@@ -50,15 +50,15 @@ class ErrorBoundary extends React.Component {
               </pre>
             </details>
             <div className="error-boundary-actions">
-              <button onClick={this.handleReset} className="error-boundary-button">
+              <button type="button" onClick={this.handleReset} className="error-boundary-button">
                 Try Again
               </button>
-              <button onClick={() => window.location.href = '/'} className="error-boundary-button secondary">
+              <button type="button" onClick={() => window.location.href = '/'} className="error-boundary-button secondary">
                 Go Home
               </button>
             </div>
           </div>
-        </div>
+        </main>
       );
     }
 
