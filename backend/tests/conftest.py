@@ -123,29 +123,6 @@ def unauthenticated_client(
     db_session: Session,
 ):
     """
-    Return an authenticated FastAPI TestClient using the test database.
-    """
-
-    def override_get_db():
-        yield db_session
-
-    app.dependency_overrides[get_db] = override_get_db
-    token = create_access_token(subject="admin")
-
-    with TestClient(
-        app,
-        headers={"Authorization": f"Bearer {token}"},
-    ) as test_client:
-        yield test_client
-
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture()
-def unauthenticated_client(
-    db_session: Session,
-):
-    """
     Return an unauthenticated FastAPI TestClient using the test database.
     """
 
@@ -172,7 +149,7 @@ def client(
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    token, _ = create_access_token(subject=TEST_ADMIN_USERNAME)
+    token = create_access_token(subject=TEST_ADMIN_USERNAME)
 
     with TestClient(
         app,

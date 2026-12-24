@@ -14,6 +14,44 @@ const MONTH_NAMES = [
 ];
 
 /**
+ * Normalize a project status string into a safe lowercase hyphenated CSS token.
+ * Replaces all spaces and underscores with hyphens and strips unsafe characters.
+ */
+export const normalizeStatusKey = (status) => {
+  if (!status || typeof status !== 'string') return 'default';
+  const normalized = status
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return normalized || 'default';
+};
+
+/**
+ * Normalize a skill category name for case-insensitive icon lookup.
+ */
+export const normalizeCategoryKey = (name) => {
+  if (!name || typeof name !== 'string') return '';
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+};
+
+const normalizeMockProjects = (projects) =>
+  projects.map((project) => ({
+    ...project,
+    statusKey: project.statusKey || normalizeStatusKey(project.status),
+  }));
+
+const normalizeMockSkills = (skills) => ({
+  ...skills,
+  categories: (skills?.categories || []).map((category) => ({
+    ...category,
+    categoryKey: category.categoryKey || normalizeCategoryKey(category.name),
+  })),
+});
+
+/**
  * Format an ISO date string (YYYY-MM-DD) as "Mon YYYY" without timezone drift.
  */
 export const formatMonthYear = (dateStr) => {
@@ -133,32 +171,40 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
+const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
+
+/**
+ * Check whether a social link URL is a valid http(s) or mailto URL
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
 /**
  * Normalize a project status string into a CSS modifier class name
  */
-export const getStatusClassName = (status) => {
-  const normalized = (status || 'ACTIVE')
-    .toLowerCase()
-    .trim()
-    .replace(/[\s_]+/g, '-');
-  return `status-${normalized}`;
-};
+export const getStatusClassName = (status) =>
+  `status-${normalizeStatusKey(status || 'ACTIVE')}`;
 
 /**
  * Adapt a single backend ProjectResponse to frontend format
  */
 export const adaptProject = (project) => {
   if (!project) return null;
+  const status = project.status || 'ACTIVE';
   return {
     id: project.id,
     title: project.title,
     codeName: project.code_name || project.codeName || `PROJECT_${project.id}`,
     description: project.description || '',
     techStack: Array.isArray(project.technologies)
-      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.name))
+      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.technology || t.name))
       : project.techStack || [],
     highlights: Array.isArray(project.highlights)
-      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.text))
+      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.highlight || h.text))
       : [],
     github: sanitizeExternalUrl(project.github_url ?? project.github),
     live: sanitizeExternalUrl(project.live_url ?? project.live),
@@ -187,8 +233,8 @@ export const adaptPortfolioResponse = (backendData) => {
   if (!backendData) {
     return {
       personalInfo: mockData.personalInfo,
-      projectsData: mockData.projectsData,
-      skillsData: mockData.skillsData,
+      projectsData: normalizeMockProjects(mockData.projectsData),
+      skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
       experiencesData: mockData.experiencesData,
       educationsData: mockData.educationsData,
@@ -217,26 +263,31 @@ export const adaptPortfolioResponse = (backendData) => {
 
   // Transform projects data
   const projectsData = Array.isArray(backendData?.projects)
-    ? backendData.projects.map((project) => ({
-        id: project.id,
-        title: project.title,
-        codeName: project.code_name,
-        description: project.description,
-        techStack: (project.technologies || []).map((t) => t.technology || t.name),
-        highlights: (project.highlights || []).map((h) => h.highlight || h.text),
-        github: sanitizeExternalUrl(project.github_url),
-        live: sanitizeExternalUrl(project.live_url),
-        image: sanitizeExternalUrl(project.image_url),
-        status: project.status || 'ACTIVE',
-        featured: project.featured || false,
-      }))
-    : mockData.projectsData;
+    ? backendData.projects.map((project) => {
+        const status = project.status || 'ACTIVE';
+        return {
+          id: project.id,
+          title: project.title,
+          codeName: project.code_name,
+          description: project.description,
+          techStack: (project.technologies || []).map((t) => t.technology || t.name),
+          highlights: (project.highlights || []).map((h) => h.highlight || h.text),
+          github: sanitizeExternalUrl(project.github_url),
+          live: sanitizeExternalUrl(project.live_url),
+          image: sanitizeExternalUrl(project.image_url),
+          status,
+          statusKey: normalizeStatusKey(status),
+          featured: project.featured || false,
+        };
+      })
+    : normalizeMockProjects(mockData.projectsData);
 
   // Transform skills data - group by category
   const skillsData = Array.isArray(backendData?.skills)
     ? {
         categories: backendData.skills.map((category) => ({
           name: category.name,
+          categoryKey: normalizeCategoryKey(category.name),
           skills: (category.skills || []).map((skill) => ({
             name: skill.name,
             level: skill.proficiency,
@@ -244,7 +295,7 @@ export const adaptPortfolioResponse = (backendData) => {
           })),
         })),
       }
-    : mockData.skillsData;
+    : normalizeMockSkills(mockData.skillsData);
 
   // Transform achievements data
   const achievementsData = Array.isArray(backendData?.achievements)
@@ -344,6 +395,48 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
+const formatValidationDetailMessage = (detail) => {
+  if (!detail) return null;
+  if (typeof detail === 'string') return detail;
+  if (typeof detail.msg === 'string' && detail.msg.trim()) {
+    return detail.msg.replace(/^Value error,\s*/i, '').trim();
+  }
+  return null;
+};
+
+/**
+ * Extract field-level validation errors from HTTP 422 details
+ *
+ * @param {Object} error - Standardized API error or Axios error
+ * @param {string[]|null} [allowedFields] - Optional list of form field names to match
+ * @returns {Object.<string, string>} Map of field name to error message
+ */
+export const getFieldErrors = (error, allowedFields = null) => {
+  const details = error?.details ?? error?.response?.data?.details;
+  if (!Array.isArray(details)) return {};
+
+  const fieldErrors = {};
+
+  for (const item of details) {
+    if (!item || typeof item !== 'object') continue;
+    const loc = Array.isArray(item.loc) ? item.loc : [];
+    const fieldPath = loc.filter(
+      (segment) => segment !== 'body' && segment !== 'query' && segment !== 'path'
+    );
+    const fieldName = fieldPath.length > 0 ? String(fieldPath[fieldPath.length - 1]) : null;
+    if (!fieldName) continue;
+    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
+    if (fieldErrors[fieldName]) continue;
+
+    const message = formatValidationDetailMessage(item);
+    if (message) {
+      fieldErrors[fieldName] = message;
+    }
+  }
+
+  return fieldErrors;
+};
+
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
@@ -422,7 +515,23 @@ export const getErrorMessage = (error) => {
         error.originalError?.message ||
         '';
 
-  const normalizedMessage = String(rawMessage).trim();
+  const details = error.details ?? error.response?.data?.details;
+  const baseMessage = error.message || error.response?.data?.error;
+
+  if (Array.isArray(details) && details.length > 0) {
+    const detailMessages = details
+      .map(formatValidationDetailMessage)
+      .filter(Boolean);
+    if (
+      detailMessages.length > 0 &&
+      (!baseMessage || baseMessage === 'Request validation failed')
+    ) {
+      return [...new Set(detailMessages)].join('. ');
+    }
+  }
+
+  // Handle standardized error format from API client
+  if (error.message) return error.message;
 
   // Translate Axios timeout failures into plain language
   if (
@@ -452,6 +561,91 @@ export const getErrorMessage = (error) => {
   if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
+};
+
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
+const formatValidationDetailMessage = (fieldName, detail) => {
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg : 'Invalid value.';
+
+  if (errType === 'missing') {
+    return 'This field is required.';
+  }
+
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    errType === 'value_error' &&
+    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
+  ) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
+  }
+
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
+};
+
+/**
+ * Extract normalized field-level validation errors from an API error object.
+ * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
+ */
+export const getFieldErrors = (error) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
+  const details = error.details || error.response?.data?.details;
+  if (!Array.isArray(details)) return {};
+
+  const parsed = {};
+  for (const item of details) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
+      continue;
+    }
+    let parts = item.loc;
+    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      parts = parts.slice(1);
+    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      continue;
+    }
+    const fieldName = parts.map(String).join('.');
+    if (!fieldName || parsed[fieldName]) continue;
+    parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
+  }
+
+  return parsed;
 };
 
 /**

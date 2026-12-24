@@ -26,18 +26,9 @@ const RouteFallback = () => (
   </main>
 );
 
-const getFallbackPortfolioData = () => ({
-  personalInfo: mockData.personalInfo,
-  metrics: mockData.metrics,
-  aboutData: mockData.aboutData,
-  projectsData: mockData.projectsData,
-  skillsData: mockData.skillsData,
-  achievementsData: mockData.achievementsData,
-  experiencesData: mockData.experiencesData,
-  educationsData: mockData.educationsData,
-  certificatesData: mockData.certificatesData,
-  socialLinksData: mockData.socialLinksData,
-});
+const PortfolioContext = createContext(null);
+
+const usePortfolio = () => useContext(PortfolioContext);
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);

@@ -86,9 +86,29 @@ const iconMap = {
 };
 
 const categoryIconMap = {
-  LANGUAGES: Braces,
-  FRAMEWORKS: Server,
-  TOOLS: Wrench,
+  languages: Braces,
+  "programming languages": Braces,
+  frameworks: Server,
+  databases: Database,
+  devops: Container,
+  cloud: Cloud,
+  tools: Wrench,
+};
+
+const formatAchievementDate = (dateValue) => {
+  if (!dateValue) return null;
+  const raw = String(dateValue).trim();
+  if (!raw) return null;
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const date = isoDateMatch
+    ? new Date(Date.UTC(Number(isoDateMatch[1]), Number(isoDateMatch[2]) - 1, Number(isoDateMatch[3])))
+    : new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 };
 
 const SectionHeader = ({ title, subtitle, headingId }) => {
@@ -429,9 +449,6 @@ const Projects = ({ projectsData = [] }) => {
     });
   }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
 
-  const hasActiveFilters =
-    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
-
   const resetFilters = () => {
     setSelectedTech("ALL");
     setSelectedStatus("ALL");
@@ -439,12 +456,12 @@ const Projects = ({ projectsData = [] }) => {
   };
 
   return (
-    <section id="projects" tabIndex={-1} ref={ref} className="projects-section">
-      <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
+    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
+      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
-          <span className="filter-label">Tech Stack</span>
+          <span className="filter-label">TECH_STACK</span>
           <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
@@ -452,7 +469,7 @@ const Projects = ({ projectsData = [] }) => {
               onClick={() => setSelectedTech("ALL")}
               aria-pressed={selectedTech === "ALL"}
             >
-              All
+              ALL
             </button>
             {technologies.map((tech) => (
               <button
@@ -472,7 +489,7 @@ const Projects = ({ projectsData = [] }) => {
 
         <div className="filter-controls-row">
           <div className="filter-group">
-            <span className="filter-label">Status</span>
+            <span className="filter-label">STATUS</span>
             <div className="filter-chips" role="group" aria-label="Filter by status">
               <button
                 type="button"
@@ -480,7 +497,7 @@ const Projects = ({ projectsData = [] }) => {
                 onClick={() => setSelectedStatus("ALL")}
                 aria-pressed={selectedStatus === "ALL"}
               >
-                All
+                ALL
               </button>
               {statuses.map((status) => (
                 <button
@@ -492,7 +509,7 @@ const Projects = ({ projectsData = [] }) => {
                   }
                   aria-pressed={selectedStatus === status}
                 >
-                  {formatProjectStatus(status)}
+                  {status}
                 </button>
               ))}
             </div>
@@ -544,40 +561,87 @@ const Projects = ({ projectsData = [] }) => {
         </div>
       ) : (
         <div className="projects-grid">
-          {filteredProjects.map((project, i) => (
-            <article
-              key={project.id}
-              className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
-              style={{
-                "--reveal-y": "24px",
-                "--reveal-duration": "0.45s",
-                "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
-              }}
-            >
-              <Link
-                to={`/projects/${project.id}`}
-                className="project-cover-link"
-                aria-label={`View ${project.title} details`}
+          {filteredProjects.map((project, i) => {
+            const statusKey = project.statusKey || normalizeStatusKey(project.status);
+            return (
+              <motion.article
+                key={project.id}
+                className="project-card"
+                initial={{ opacity: 0, y: 24 }}
+                animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
               >
-                <ProjectCover
-                  image={project.image}
-                  title={project.title}
-                  codeName={project.codeName}
-                  variant="card"
-                />
-              </Link>
+                <Link
+                  to={`/projects/${project.id}`}
+                  className="project-cover-link"
+                  aria-label={`View ${project.title} details`}
+                >
+                  <ProjectCover
+                    image={project.image}
+                    title={project.title}
+                    codeName={project.codeName}
+                    variant="card"
+                  />
+                </Link>
 
-              <div className="project-card-body">
-                <div className="project-card-header">
-                  <span className="project-codename">{project.codeName}</span>
-                  <div className="project-badges">
-                    {project.featured && (
-                      <span className="project-featured-badge">Featured</span>
+                <div className="project-card-body">
+                  <div className="project-card-header">
+                    <span className="project-codename">{project.codeName}</span>
+                    <div className="project-badges">
+                      {project.featured && (
+                        <span className="project-featured-badge">FEATURED</span>
+                      )}
+                      <span className={`project-status status-${statusKey}`}>
+                        <span className="status-indicator" />
+                        {project.status}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 className="project-title">
+                    <Link to={`/projects/${project.id}`} className="project-title-link">
+                      {project.title}
+                    </Link>
+                  </h3>
+                  <p className="project-desc">{project.description}</p>
+                  <ul className="project-highlights">
+                    {(project.highlights || []).map((h, j) => (
+                      <li key={j}>
+                        <ChevronRight size={12} className="hl-arrow" />
+                        {h}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="project-tech">
+                    {(project.techStack || []).map((t, j) => (
+                      <span key={j} className="tech-badge">{t}</span>
+                    ))}
+                  </div>
+                  <div className="project-links">
+                    <Link to={`/projects/${project.id}`} className="project-link details">
+                      VIEW DETAILS <ArrowRight size={14} />
+                    </Link>
+                    {isValidExternalUrl(project.github) && (
+                      <AccessibleLink
+                        href={project.github}
+                        external
+                        icon={<Github size={15} />}
+                        srSuffix={project.title ? `for ${project.title}` : undefined}
+                        className="project-link"
+                      >
+                        SOURCE
+                      </AccessibleLink>
                     )}
-                    <span className={`project-status status-${getStatusSlug(project.status)}`}>
-                      <span className="status-indicator" />
-                      {formatProjectStatus(project.status)}
-                    </span>
+                    {isValidExternalUrl(project.live) && (
+                      <AccessibleLink
+                        href={project.live}
+                        external
+                        icon={<ExternalLink size={15} />}
+                        srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                        className="project-link live"
+                      >
+                        LIVE
+                      </AccessibleLink>
+                    )}
                   </div>
                 </div>
                 <h3 className="project-title">
@@ -643,7 +707,8 @@ const Skills = ({ skillsData }) => {
       <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
-          const CatIcon = categoryIconMap[cat.name] || Code2;
+          const categoryKey = cat.categoryKey || normalizeCategoryKey(cat.name);
+          const CatIcon = categoryIconMap[categoryKey] || Code2;
           return (
             <div
               key={cat.name}
@@ -693,6 +758,10 @@ const Achievements = ({ achievementsData }) => {
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
+          const hasMetric = Boolean(a.metric || a.metricLabel);
+          const formattedDate = formatAchievementDate(a.achievementDate);
+          const issuer = a.issuer ? String(a.issuer).trim() : "";
+          const hasMeta = Boolean(formattedDate || issuer);
           return (
             <div
               key={a.id}
@@ -705,11 +774,19 @@ const Achievements = ({ achievementsData }) => {
               <div className="ach-icon-wrap">
                 <Icon size={22} />
               </div>
-              <div className="ach-metric">
-                <span className="ach-number">{a.metric}</span>
-                <span className="ach-label">{a.metricLabel}</span>
-              </div>
-              <h3 className="ach-title">{a.title}</h3>
+              {hasMetric && (
+                <div className="ach-metric">
+                  {a.metric && <span className="ach-number">{a.metric}</span>}
+                  {a.metricLabel && <span className="ach-label">{a.metricLabel}</span>}
+                </div>
+              )}
+              {hasMeta && (
+                <div className="ach-meta">
+                  {formattedDate && <span className="ach-date">{formattedDate}</span>}
+                  {issuer && <span className="ach-issuer">{issuer}</span>}
+                </div>
+              )}
+              <h4 className="ach-title">{a.title}</h4>
               <p className="ach-desc">{a.description}</p>
             </div>
           );
@@ -719,50 +796,127 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
+const CONTACT_FIELDS = ["name", "email", "subject", "message"];
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateContactForm = (values) => {
+  const errors = {};
+  const name = values.name.trim();
+  const email = values.email.trim();
+  const subject = values.subject.trim();
+  const message = values.message.trim();
+
+  if (name.length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  } else if (name.length > 100) {
+    errors.name = "Name must be at most 100 characters.";
+  }
+
+  if (!email || !EMAIL_REGEX.test(email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (subject.length < 5) {
+    errors.subject = "Subject must be at least 5 characters.";
+  } else if (subject.length > 255) {
+    errors.subject = "Subject must be at most 255 characters.";
+  }
+
+  if (message.length < 10) {
+    errors.message = "Message must be at least 10 characters.";
+  } else if (message.length > 2000) {
+    errors.message = "Message must be at most 2000 characters.";
+  }
+
+  return errors;
+};
+
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
+  const copyTimersRef = useRef({});
+  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const successTimeoutRef = useRef(null);
+  const [copyStatus, setCopyStatus] = useState({ card: "idle", banner: "idle" });
 
   useEffect(() => {
+    const timers = copyTimersRef.current;
     return () => {
-      if (successTimeoutRef.current) {
-        clearTimeout(successTimeoutRef.current);
-      }
+      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
     };
   }, []);
 
-  const submitContact = async () => {
-    if (successTimeoutRef.current) {
-      clearTimeout(successTimeoutRef.current);
-      successTimeoutRef.current = null;
+  const setTransientCopyStatus = (source, status, durationMs) => {
+    if (copyTimersRef.current[source]) {
+      clearTimeout(copyTimersRef.current[source]);
+    }
+    setCopyStatus((prev) => ({ ...prev, [source]: status }));
+    copyTimersRef.current[source] = setTimeout(() => {
+      setCopyStatus((prev) => ({ ...prev, [source]: "idle" }));
+    }, durationMs);
+  };
+
+  const handleCopyEmail = async (source) => {
+    const email = personalInfo?.email;
+    if (!email || !navigator?.clipboard?.writeText) {
+      setTransientCopyStatus(source, "unavailable", 4000);
+      return;
     }
 
-    setSubmitting(true);
+    try {
+      await navigator.clipboard.writeText(email);
+      setTransientCopyStatus(source, "copied", 2000);
+    } catch {
+      setTransientCopyStatus(source, "unavailable", 4000);
+    }
+  };
+
+  const handleFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setSubmitted(false);
+
+    const validationErrors = validateContactForm(form);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setError("Please fix the highlighted fields below.");
+      return;
+    }
     setError(null);
     setFieldErrors({});
+
     try {
-      await createContact(form);
+      await createContact({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      });
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      successTimeoutRef.current = setTimeout(() => {
-        setSubmitted(false);
-        successTimeoutRef.current = null;
-      }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
-      const parsedFieldErrors = parseValidationErrors(err);
-      if (Object.keys(parsedFieldErrors).length > 0) {
-        setFieldErrors(parsedFieldErrors);
+      const serverFieldErrors = getFieldErrors(err, CONTACT_FIELDS);
+      if (Object.keys(serverFieldErrors).length > 0) {
+        setFieldErrors(serverFieldErrors);
+        setError("Please fix the highlighted fields below.");
+      } else {
+        const errorMessage = getErrorMessage(err);
+        setError(errorMessage || "Failed to send. Please try again.");
       }
-      const errorMessage = getErrorMessage(err);
-      setError(errorMessage || "Unable to send your message right now. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -800,9 +954,9 @@ const Contact = ({ personalInfo }) => {
     return ids.length > 0 ? ids.join(" ") : undefined;
   };
 
-  const mailtoHref = `mailto:${personalInfo?.email || ""}?subject=${encodeURIComponent(
-    form.subject || "Portfolio Inquiry"
-  )}&body=${encodeURIComponent(form.message)}`;
+  const nameHint = formatConstraintHint(form.name, constraints.name);
+  const subjectHint = formatConstraintHint(form.subject, constraints.subject);
+  const messageHint = formatConstraintHint(form.message, constraints.message);
 
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
@@ -817,13 +971,31 @@ const Contact = ({ personalInfo }) => {
             Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
-            <AccessibleLink
-              href={`mailto:${personalInfo.email}`}
-              icon={<Mail size={18} />}
-              className="contact-link-item"
-            >
-              <span>{personalInfo.email}</span>
-            </AccessibleLink>
+            <div className="contact-email-card-wrap">
+              <div className="contact-link-item contact-email-card">
+                <AccessibleLink
+                  href={`mailto:${personalInfo.email}`}
+                  icon={<Mail size={18} />}
+                  className="contact-email-link"
+                >
+                  <span>{personalInfo.email}</span>
+                </AccessibleLink>
+                <button
+                  type="button"
+                  className="copy-email-btn"
+                  onClick={() => handleCopyEmail("card")}
+                  aria-label="Copy email address"
+                >
+                  {copyStatus.card === "copied" ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copyStatus.card === "copied" ? "COPIED" : "COPY_EMAIL"}</span>
+                </button>
+              </div>
+              {copyStatus.card === "unavailable" && (
+                <p className="copy-fallback-hint" role="status">
+                  Clipboard unavailable — click the email link or copy {personalInfo.email} manually.
+                </p>
+              )}
+            </div>
             {isValidExternalUrl(personalInfo.linkedin) && (
               <AccessibleLink
                 href={personalInfo.linkedin}
@@ -863,28 +1035,38 @@ const Contact = ({ personalInfo }) => {
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
                 <div className="form-error">
-                  <span className="form-error-message">{error}</span>
-                  <div className="form-error-actions">
-                    <button
-                      type="button"
-                      className="form-error-btn form-error-retry"
-                      onClick={submitContact}
-                      disabled={submitting}
-                    >
-                      {submitting ? "Retrying..." : "Retry"}
-                    </button>
-                    <a href={mailtoHref} className="form-error-btn form-error-mailto">
-                      Email Directly
-                    </a>
-                    <button
-                      type="button"
-                      className="form-error-btn form-error-dismiss"
-                      onClick={() => setError(null)}
-                      aria-label="Dismiss error message"
-                    >
-                      Dismiss
-                    </button>
+                  <div className="form-error-top">
+                    <div className="form-banner-message">
+                      <AlertCircle size={16} aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                    <div className="form-banner-actions">
+                      <button
+                        type="button"
+                        className="banner-copy-btn"
+                        onClick={() => handleCopyEmail("banner")}
+                      >
+                        {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
+                      </button>
+                      <button
+                        type="button"
+                        className="banner-dismiss-btn"
+                        onClick={() => setError(null)}
+                        aria-label="Dismiss error banner"
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
+                  {copyStatus.banner === "unavailable" && (
+                    <p className="copy-fallback-hint">
+                      Clipboard unavailable — email{" "}
+                      <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
+                        {personalInfo.email}
+                      </a>{" "}
+                      directly.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -894,47 +1076,44 @@ const Contact = ({ personalInfo }) => {
               <label htmlFor="contact-name">Your Name</label>
               <input
                 id="contact-name"
+                name="name"
                 type="text"
                 autoComplete="name"
                 value={form.name}
-                onChange={handleFieldChange("name")}
+                onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
-                minLength={CONTACT_FIELD_LIMITS.name.min}
-                maxLength={CONTACT_FIELD_LIMITS.name.max}
-                className={fieldErrors.name ? "input-invalid" : undefined}
-                aria-invalid={fieldErrors.name ? "true" : undefined}
-                aria-describedby={getDescribedBy("name", true)}
+                minLength={2}
+                maxLength={100}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+                className={fieldErrors.name ? "input-error" : undefined}
                 required
               />
-              <span id="contact-name-hint" className="form-field-hint">
-                <span>
-                  {CONTACT_FIELD_LIMITS.name.min}–{CONTACT_FIELD_LIMITS.name.max} characters
-                </span>
-              </span>
               {fieldErrors.name && (
-                <span id="contact-name-error" className="form-field-error" role="alert">
+                <p id="contact-name-error" className="field-error" role="alert">
                   {fieldErrors.name}
-                </span>
+                </p>
               )}
             </div>
             <div className="form-group">
               <label htmlFor="contact-email">Your Email</label>
               <input
                 id="contact-email"
+                name="email"
                 type="email"
                 autoComplete="email"
                 value={form.email}
-                onChange={handleFieldChange("email")}
+                onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
-                className={fieldErrors.email ? "input-invalid" : undefined}
-                aria-invalid={fieldErrors.email ? "true" : undefined}
-                aria-describedby={getDescribedBy("email")}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+                className={fieldErrors.email ? "input-error" : undefined}
                 required
               />
               {fieldErrors.email && (
-                <span id="contact-email-error" className="form-field-error" role="alert">
+                <p id="contact-email-error" className="field-error" role="alert">
                   {fieldErrors.email}
-                </span>
+                </p>
               )}
             </div>
           </div>
@@ -942,59 +1121,50 @@ const Contact = ({ personalInfo }) => {
             <label htmlFor="contact-subject">Subject</label>
             <input
               id="contact-subject"
+              name="subject"
               type="text"
               value={form.subject}
-              onChange={handleFieldChange("subject")}
+              onChange={(e) => handleFieldChange("subject", e.target.value)}
               placeholder="What's this about?"
-              minLength={CONTACT_FIELD_LIMITS.subject.min}
-              maxLength={CONTACT_FIELD_LIMITS.subject.max}
-              className={fieldErrors.subject ? "input-invalid" : undefined}
-              aria-invalid={fieldErrors.subject ? "true" : undefined}
-              aria-describedby={getDescribedBy("subject", true)}
+              minLength={5}
+              maxLength={255}
+              aria-invalid={Boolean(fieldErrors.subject)}
+              aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
+              className={fieldErrors.subject ? "input-error" : undefined}
               required
             />
-            <span id="contact-subject-hint" className="form-field-hint">
-              <span>
-                {CONTACT_FIELD_LIMITS.subject.min}–{CONTACT_FIELD_LIMITS.subject.max} characters
-              </span>
-              <span>
-                {form.subject.length} / {CONTACT_FIELD_LIMITS.subject.max}
-              </span>
-            </span>
             {fieldErrors.subject && (
-              <span id="contact-subject-error" className="form-field-error" role="alert">
+              <p id="contact-subject-error" className="field-error" role="alert">
                 {fieldErrors.subject}
-              </span>
+              </p>
             )}
           </div>
           <div className="form-group">
             <label htmlFor="contact-message">Message</label>
             <textarea
               id="contact-message"
+              name="message"
               value={form.message}
-              onChange={handleFieldChange("message")}
+              onChange={(e) => handleFieldChange("message", e.target.value)}
               placeholder="Tell me about your project..."
               rows={5}
-              minLength={CONTACT_FIELD_LIMITS.message.min}
-              maxLength={CONTACT_FIELD_LIMITS.message.max}
-              className={fieldErrors.message ? "input-invalid" : undefined}
-              aria-invalid={fieldErrors.message ? "true" : undefined}
-              aria-describedby={getDescribedBy("message", true)}
+              minLength={10}
+              maxLength={2000}
+              aria-invalid={Boolean(fieldErrors.message)}
+              aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+              className={fieldErrors.message ? "input-error" : undefined}
               required
             />
-            <span id="contact-message-hint" className="form-field-hint">
-              <span>
-                {CONTACT_FIELD_LIMITS.message.min}–{CONTACT_FIELD_LIMITS.message.max} characters
-              </span>
-              <span>
-                {form.message.length} / {CONTACT_FIELD_LIMITS.message.max}
-              </span>
-            </span>
-            {fieldErrors.message && (
-              <span id="contact-message-error" className="form-field-error" role="alert">
-                {fieldErrors.message}
-              </span>
-            )}
+            <div className="field-footer">
+              {fieldErrors.message ? (
+                <p id="contact-message-error" className="field-error" role="alert">
+                  {fieldErrors.message}
+                </p>
+              ) : (
+                <span />
+              )}
+              <span className="char-counter">{form.message.length} / 2000</span>
+            </div>
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />

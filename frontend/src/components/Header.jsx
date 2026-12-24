@@ -25,6 +25,8 @@ const Header = ({ personalInfo }) => {
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
+  const location = useLocation();
+  const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
   const location = useLocation();
@@ -57,11 +59,6 @@ const Header = ({ personalInfo }) => {
       setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
 
       if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
-        return;
-      }
-
-      if (window.scrollY <= 10) {
-        setActiveLink((prev) => (prev === "#home" ? prev : "#home"));
         return;
       }
 
