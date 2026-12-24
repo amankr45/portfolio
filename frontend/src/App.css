@@ -1,4 +1,4 @@
-﻿/* ========================================
+/* ========================================
    AMAN KUMAR | Portfolio — Dark Terminal Aesthetic
    ======================================== */
 
@@ -270,13 +270,13 @@ body {
 }
 
 .cursor-blink {
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 5 forwards;
   color: var(--accent);
 }
 
 @keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+  0%, 50%, 100% { opacity: 1; }
+  51%, 99% { opacity: 0; }
 }
 
 .hero-title {
@@ -382,7 +382,7 @@ body {
 .metrics-dot.active {
   background: var(--accent);
   box-shadow: 0 0 8px var(--accent-glow-strong);
-  animation: pulse-dot 2s ease-in-out infinite;
+  animation: pulse-dot 2s ease-in-out 2 forwards;
 }
 
 @keyframes pulse-dot {
@@ -1186,12 +1186,12 @@ a.contact-link-item:hover {
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  animation: footer-scan 3s ease-in-out infinite;
+  animation: footer-scan 3s ease-in-out 1 forwards;
 }
 
 @keyframes footer-scan {
   0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  100% { transform: translateX(0); }
 }
 
 @media (max-width: 600px) {
@@ -1286,6 +1286,36 @@ a.contact-link-item:hover {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
+}
+
+/* ========================================
+   REDUCED MOTION (WCAG 2.2 SC 2.2.2 / 2.3.3)
+   ======================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cursor-blink,
+  .metrics-dot.active,
+  .footer-bar-fill {
+    animation: none !important;
+  }
+
+  .loader-bar-fill {
+    animation: none !important;
+    width: 100%;
+    transform: none;
+  }
 }
 
 

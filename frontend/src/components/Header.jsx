@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
 import { navLinks } from "../data/mock";
+
+const getScrollBehavior = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -27,7 +33,7 @@ const Header = () => {
   const scrollTo = (href) => {
     setMobileOpen(false);
     const el = document.getElementById(href.replace("#", ""));
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el) el.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
   };
 
   return (
@@ -101,15 +107,25 @@ const Header = () => {
 };
 
 const Hero = ({ personalInfo, metrics }) => {
-  const [typedIndex, setTypedIndex] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
   const statusText = "SYSTEM_STATUS: ACTIVE";
+  const [typedIndex, setTypedIndex] = useState(() =>
+    prefersReducedMotion ? statusText.length : 0
+  );
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      return;
+    }
     if (typedIndex < statusText.length) {
       const timer = setTimeout(() => setTypedIndex((i) => i + 1), 50);
       return () => clearTimeout(timer);
     }
-  }, [typedIndex, statusText.length]);
+  }, [prefersReducedMotion, typedIndex, statusText.length]);
+
+  const displayedStatusText = prefersReducedMotion
+    ? statusText
+    : statusText.slice(0, typedIndex);
 
   return (
     <section id="home" className="hero-section">
@@ -124,7 +140,7 @@ const Hero = ({ personalInfo, metrics }) => {
           >
             <span className="status-line" />
             <span className="status-text">
-              {statusText.slice(0, typedIndex)}
+              {displayedStatusText}
               <span className="cursor-blink">_</span>
             </span>
           </motion.div>
@@ -162,7 +178,9 @@ const Hero = ({ personalInfo, metrics }) => {
               className="cta-primary"
               onClick={(e) => {
                 e.preventDefault();
-                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                document
+                  .getElementById("contact")
+                  ?.scrollIntoView({ behavior: getScrollBehavior() });
               }}
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
