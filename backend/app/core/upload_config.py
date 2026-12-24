@@ -40,19 +40,25 @@ TEMP_DIRECTORY = (
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
-UPLOAD_CHUNK_SIZE = 64 * 1024
+EXTENSION_CONTENT_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".pdf": "application/pdf",
+}
 
-ALLOWED_EXTENSIONS = {
+ALLOWED_IMAGE_EXTENSIONS = {
     ".jpg",
     ".jpeg",
     ".png",
     ".webp",
-    ".pdf",
 }
 
-ALLOWED_CONTENT_TYPES = {
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "application/pdf",
-}
+ALLOWED_EXTENSIONS = set(
+    EXTENSION_CONTENT_TYPES.keys()
+)
+
+ALLOWED_CONTENT_TYPES = set(
+    EXTENSION_CONTENT_TYPES.values()
+)
