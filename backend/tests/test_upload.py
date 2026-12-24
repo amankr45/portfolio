@@ -1,32 +1,45 @@
 """
-Upload API, Size Limit, and File Deletion Regression Tests
+Upload API, Streaming Size Limits, Magic-Byte Validation, and Delete Containment Tests
 """
 
 import asyncio
+import io
 import json
 import os
 from pathlib import Path
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import time
+import tracemalloc
+import zlib
 
 from fastapi import HTTPException, UploadFile
 import httpx
 import pytest
 from starlette.datastructures import Headers
 
+from app.constants.upload_folder import UploadFolder
+from app.core import file_storage
 from app.core.file_storage import (
     DIRECTORIES,
     delete_file,
+    save_file,
 )
+from app.core.security import create_access_token
 from app.core.upload_config import (
     MAX_FILE_SIZE,
     MAX_UPLOAD_REQUEST_BODY_SIZE,
     TEMP_DIRECTORY,
 )
 from app.services.upload_service import UploadService
+from tests.conftest import (
+    TEST_ADMIN_PASSWORD_HASH,
+    TEST_ADMIN_USERNAME,
+    TEST_JWT_SECRET_KEY,
+)
 
 
 def _get_free_port() -> int:
@@ -40,6 +53,201 @@ def _list_temp_files() -> set[str]:
     return {path.name for path in TEMP_DIRECTORY.iterdir()}
 
 
+def _make_valid_png() -> bytes:
+    """
+    Build a minimal valid 1x1 RGB PNG payload with valid chunk CRCs.
+    """
+
+    def _chunk(chunk_type: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(chunk_type + data) & 0xFFFFFFFF
+        return (
+            struct.pack(">I", len(data))
+            + chunk_type
+            + data
+            + struct.pack(">I", crc)
+        )
+
+    ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+    raw_scanline = b"\x00\xff\x00\x00"
+    idat = zlib.compress(raw_scanline)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", ihdr)
+        + _chunk(b"IDAT", idat)
+        + _chunk(b"IEND", b"")
+    )
+
+
+def _make_valid_jpeg() -> bytes:
+    """
+    Build a minimal structurally valid JPEG payload with SOI, APP0, and EOI.
+    """
+
+    app0_data = b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    app0_segment = (
+        b"\xff\xe0"
+        + struct.pack(">H", len(app0_data) + 2)
+        + app0_data
+    )
+    return b"\xff\xd8" + app0_segment + b"\xff\xd9"
+
+
+def _make_valid_webp() -> bytes:
+    """
+    Build a minimal structurally valid RIFF/WEBP payload with a VP8L chunk.
+    """
+
+    vp8l_payload = b"\x2f\x00\x00\x00\x00\x10\x07\x10\x11\x11\x88\x88\xfe\x07\x00"
+    vp8l_chunk = (
+        b"VP8L"
+        + struct.pack("<I", len(vp8l_payload))
+        + vp8l_payload
+        + (b"\x00" if len(vp8l_payload) % 2 else b"")
+    )
+    riff_size = 4 + len(vp8l_chunk)
+    return b"RIFF" + struct.pack("<I", riff_size) + b"WEBP" + vp8l_chunk
+
+
+def _make_valid_pdf(total_size: int | None = None) -> bytes:
+    """
+    Build a minimal structurally valid PDF payload, optionally padded to total_size.
+    """
+
+    header = (
+        b"%PDF-1.4\n"
+        b"1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+        b"trailer\n<< /Root 1 0 R >>\n"
+    )
+    footer = b"%%EOF\n"
+    if total_size is None:
+        return header + footer
+
+    padding_size = total_size - len(header) - len(footer)
+    assert padding_size >= 0
+    return header + (b"%" + b"A" * (padding_size - 2) + b"\n" if padding_size >= 2 else b"\n" * padding_size) + footer
+
+
+class _ChunkedZeroStream:
+    """
+    File-like stream that generates bytes on demand without buffering
+    the full payload in memory.
+    """
+
+    def __init__(self, total_bytes: int):
+        self._remaining = total_bytes
+
+    def read(self, size: int = -1) -> bytes:
+        if self._remaining <= 0:
+            return b""
+
+        if size is None or size < 0 or size > self._remaining:
+            to_read = self._remaining
+        else:
+            to_read = size
+
+        self._remaining -= to_read
+        return b"\x00" * to_read
+
+
+class _ChunkedValidPdfStream:
+    """
+    File-like stream that emits a structurally valid PDF of exact total_bytes
+    without buffering the full payload in memory.
+    """
+
+    def __init__(self, total_bytes: int):
+        self._prefix = b"%PDF-1.4\n%"
+        self._suffix = b"\n%%EOF\n"
+        assert total_bytes >= len(self._prefix) + len(self._suffix)
+        self._total = total_bytes
+        self._pos = 0
+
+    def read(self, size: int = -1) -> bytes:
+        if self._pos >= self._total:
+            return b""
+
+        remaining = self._total - self._pos
+        to_read = remaining if size is None or size < 0 else min(size, remaining)
+        start = self._pos
+        end = start + to_read
+        self._pos = end
+
+        suffix_start = self._total - len(self._suffix)
+        parts: list[bytes] = []
+
+        if start < len(self._prefix):
+            parts.append(self._prefix[start : min(end, len(self._prefix))])
+
+        pad_start = max(start, len(self._prefix))
+        pad_end = min(end, suffix_start)
+        if pad_end > pad_start:
+            parts.append(b"A" * (pad_end - pad_start))
+
+        if end > suffix_start:
+            parts.append(self._suffix[max(0, start - suffix_start) : end - suffix_start])
+
+        return b"".join(parts)
+
+
+class _FailingMidStream:
+    """
+    File-like stream that returns one chunk and then raises an OSError.
+    """
+
+    def __init__(self):
+        self._calls = 0
+
+    def read(self, size: int = -1) -> bytes:
+        self._calls += 1
+        if self._calls == 1:
+            return b"partial-data"
+        raise OSError("Simulated mid-stream read failure")
+
+
+def _make_upload_file(
+    file_obj,
+    filename: str,
+    content_type: str,
+) -> UploadFile:
+    return UploadFile(
+        file=file_obj,
+        filename=filename,
+        headers=Headers({"content-type": content_type}),
+    )
+
+
+@pytest.fixture()
+def isolated_upload_dirs(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> dict[str, Path]:
+    """
+    Redirect file_storage.DIRECTORIES to temporary directories for test isolation.
+    """
+
+    patched_dirs: dict[str, Path] = {}
+    for folder_name in file_storage.DIRECTORIES:
+        folder_path = tmp_path / folder_name
+        folder_path.mkdir(parents=True, exist_ok=True)
+        patched_dirs[folder_name] = folder_path
+
+    monkeypatch.setattr(file_storage, "DIRECTORIES", patched_dirs)
+    return patched_dirs
+
+
+@pytest.fixture()
+def cleanup_uploads():
+    """
+    Delete any files created during upload tests.
+    """
+
+    created_paths: list[Path] = []
+    yield created_paths
+    for file_path in created_paths:
+        if file_path.exists():
+            file_path.unlink()
+
+
 def test_upload_valid_image_and_pdf_under_limit(client):
     """
     Valid image and PDF uploads under 10 MiB return HTTP 201 with accurate
@@ -47,8 +255,8 @@ def test_upload_valid_image_and_pdf_under_limit(client):
     """
 
     test_cases = [
-        ("sample.png", b"\x89PNG\r\n\x1a\n" + b"0" * 1024, "image/png"),
-        ("document.pdf", b"%PDF-1.4\n" + b"1" * 2048, "application/pdf"),
+        ("sample.png", _make_valid_png(), "image/png"),
+        ("document.pdf", _make_valid_pdf(), "application/pdf"),
     ]
 
     for filename, payload, content_type in test_cases:
@@ -83,16 +291,16 @@ def test_upload_boundary_exact_max_file_size(client):
     reports the exact file size.
     """
 
-    payload = b"A" * MAX_FILE_SIZE
+    payload = _make_valid_pdf(total_size=MAX_FILE_SIZE)
     response = client.post(
         "/upload?folder=temp",
-        files={"file": ("boundary.png", payload, "image/png")},
+        files={"file": ("boundary.pdf", payload, "application/pdf")},
     )
 
     assert response.status_code == 201
     data = response.json()
     assert data["file_size"] == MAX_FILE_SIZE
-    assert data["content_type"] == "image/png"
+    assert data["content_type"] == "application/pdf"
 
     saved_path = Path(data["file_path"])
     try:
@@ -228,6 +436,7 @@ def test_upload_chunked_transfer_without_content_length_rejected_with_413():
     from app.main import app
 
     before_files = _list_temp_files()
+    token = create_access_token(subject=TEST_ADMIN_USERNAME)
     boundary = "----ChunkedBoundary"
     header_part = (
         f"--{boundary}\r\n"
@@ -270,6 +479,7 @@ def test_upload_chunked_transfer_without_content_length_rejected_with_413():
         "raw_path": b"/upload",
         "query_string": b"folder=temp",
         "headers": [
+            (b"authorization", f"Bearer {token}".encode("ascii")),
             (b"content-type", f"multipart/form-data; boundary={boundary}".encode("ascii")),
             (b"transfer-encoding", b"chunked"),
         ],
@@ -305,6 +515,7 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
     before_files = _list_temp_files()
     port = _get_free_port()
     backend_dir = Path(__file__).resolve().parent.parent
+    token = create_access_token(subject=TEST_ADMIN_USERNAME)
 
     server_script = (
         "import json, tracemalloc, uvicorn\n"
@@ -328,6 +539,9 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
     env = os.environ.copy()
     env["DATABASE_URL"] = "sqlite:///./test.db"
     env["SEED_DATABASE_ON_STARTUP"] = "false"
+    env["JWT_SECRET_KEY"] = TEST_JWT_SECRET_KEY
+    env["ADMIN_USERNAME"] = TEST_ADMIN_USERNAME
+    env["ADMIN_PASSWORD_HASH"] = TEST_ADMIN_PASSWORD_HASH
 
     proc = subprocess.Popen(
         [sys.executable, "-c", server_script],
@@ -377,6 +591,7 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
                 f"{base_url}/upload?folder=temp",
                 content=multipart_chunks(),
                 headers={
+                    "Authorization": f"Bearer {token}",
                     "Content-Type": f"multipart/form-data; boundary={boundary}",
                     "Content-Length": str(total_length),
                 },
@@ -393,6 +608,7 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
                 f"{base_url}/upload?folder=temp",
                 content=multipart_chunks(),
                 headers={
+                    "Authorization": f"Bearer {token}",
                     "Content-Type": f"multipart/form-data; boundary={boundary}",
                 },
                 timeout=30.0,
@@ -426,6 +642,213 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
     )
 
 
+def test_upload_valid_file_via_service(
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    UploadService.upload should save a valid file and return accurate metadata.
+    """
+
+    payload = _make_valid_png()
+    upload_file = _make_upload_file(
+        io.BytesIO(payload),
+        filename="avatar.png",
+        content_type="image/png",
+    )
+
+    service = UploadService()
+    response = service.upload(
+        file=upload_file,
+        folder=UploadFolder.PROFILE,
+    )
+
+    saved_path = Path(response.file_path)
+    assert saved_path.exists()
+    assert saved_path.read_bytes() == payload
+    assert response.file_size == len(payload)
+    assert response.content_type == "image/png"
+    assert response.filename == saved_path.name
+    assert response.file_url == f"/{response.file_path}"
+
+    profile_files = list(isolated_upload_dirs["profile"].iterdir())
+    assert profile_files == [saved_path]
+
+
+def test_upload_valid_file_via_api(
+    client,
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    POST /upload should return HTTP 201 and persist a valid file.
+    """
+
+    payload = _make_valid_pdf()
+    response = client.post(
+        "/upload",
+        params={"folder": UploadFolder.RESUMES.value},
+        files={"file": ("resume.pdf", payload, "application/pdf")},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    saved_path = Path(body["file_path"])
+    assert saved_path.exists()
+    assert saved_path.read_bytes() == payload
+    assert body["file_size"] == len(payload)
+    assert body["content_type"] == "application/pdf"
+    assert body["filename"] == saved_path.name
+    assert body["file_url"] == f"/{body['file_path']}"
+
+
+def test_upload_exact_max_size_boundary(
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    Uploads whose size equals MAX_FILE_SIZE (10 MB) exactly must be accepted.
+    """
+
+    upload_file = _make_upload_file(
+        _ChunkedValidPdfStream(MAX_FILE_SIZE),
+        filename="boundary.pdf",
+        content_type="application/pdf",
+    )
+
+    service = UploadService()
+    response = service.upload(
+        file=upload_file,
+        folder=UploadFolder.PROJECTS,
+    )
+
+    saved_path = Path(response.file_path)
+    assert saved_path.exists()
+    assert saved_path.stat().st_size == MAX_FILE_SIZE
+    assert response.file_size == MAX_FILE_SIZE
+
+    project_files = list(isolated_upload_dirs["projects"].iterdir())
+    assert project_files == [saved_path]
+
+
+def test_upload_oversized_rejected_and_cleans_up(
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    Uploads exceeding MAX_FILE_SIZE by even 1 byte must be rejected with HTTP 400
+    and leave no temporary or partial files behind.
+    """
+
+    upload_file = _make_upload_file(
+        _ChunkedZeroStream(MAX_FILE_SIZE + 1),
+        filename="too_large.png",
+        content_type="image/png",
+    )
+
+    service = UploadService()
+    with pytest.raises(HTTPException) as exc_info:
+        service.upload(
+            file=upload_file,
+            folder=UploadFolder.PROJECTS,
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail == "Maximum file size is 10 MB."
+    assert list(isolated_upload_dirs["projects"].iterdir()) == []
+
+
+def test_upload_invalid_extension_rejected(
+    client,
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    Uploads with a disallowed file extension must be rejected with HTTP 400.
+    """
+
+    response = client.post(
+        "/upload",
+        params={"folder": UploadFolder.TEMP.value},
+        files={"file": ("malware.exe", b"data", "image/png")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Only JPG, JPEG, PNG, WEBP and PDF files are allowed."
+    )
+    assert list(isolated_upload_dirs["temp"].iterdir()) == []
+
+
+def test_upload_invalid_content_type_rejected(
+    client,
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    Uploads with an unsupported MIME content type must be rejected with HTTP 400.
+    """
+
+    response = client.post(
+        "/upload",
+        params={"folder": UploadFolder.TEMP.value},
+        files={"file": ("photo.png", b"data", "application/octet-stream")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Unsupported or mismatched file type."
+    assert list(isolated_upload_dirs["temp"].iterdir()) == []
+
+
+def test_save_file_cleans_up_temp_file_on_mid_stream_error(
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    If reading the upload stream fails mid-transfer, save_file must remove
+    the temporary file and leave no partial artifacts behind.
+    """
+
+    upload_file = _make_upload_file(
+        _FailingMidStream(),
+        filename="broken.jpg",
+        content_type="image/jpeg",
+    )
+
+    with pytest.raises(OSError, match="Simulated mid-stream read failure"):
+        save_file(
+            file=upload_file,
+            folder=UploadFolder.TEMP,
+        )
+
+    assert list(isolated_upload_dirs["temp"].iterdir()) == []
+
+
+def test_rejected_12mb_upload_peak_memory_under_1mb(
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    A rejected 12 MB upload should stream in bounded chunks and keep peak
+    heap memory well under 1 MB (down from 12.0 MB when fully buffered).
+    """
+
+    upload_file = _make_upload_file(
+        _ChunkedZeroStream(12 * 1024 * 1024),
+        filename="oversized_12mb.pdf",
+        content_type="application/pdf",
+    )
+    service = UploadService()
+
+    tracemalloc.start()
+    try:
+        with pytest.raises(HTTPException) as exc_info:
+            service.upload(
+                file=upload_file,
+                folder=UploadFolder.RESUMES,
+            )
+        _, peak_bytes = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail == "Maximum file size is 10 MB."
+    assert list(isolated_upload_dirs["resumes"].iterdir()) == []
+    assert peak_bytes < 1024 * 1024
+
+
 @pytest.fixture()
 def isolated_upload_dir(
     tmp_path: Path,
@@ -444,6 +867,160 @@ def isolated_upload_dir(
         )
 
     return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type", "payload", "expected_content_type", "expect_attachment"),
+    [
+        ("photo.jpg", "image/jpeg", _make_valid_jpeg(), "image/jpeg", False),
+        ("photo.jpeg", "image/jpeg", _make_valid_jpeg(), "image/jpeg", False),
+        ("PHOTO.JPG", "image/jpeg", _make_valid_jpeg(), "image/jpeg", False),
+        ("image.png", "image/png", _make_valid_png(), "image/png", False),
+        ("image.webp", "image/webp", _make_valid_webp(), "image/webp", False),
+        ("resume.pdf", "application/pdf", _make_valid_pdf(), "application/pdf", True),
+        ("RESUME.PDF", "application/pdf", _make_valid_pdf(), "application/pdf", True),
+    ],
+)
+def test_valid_uploads_and_hardened_headers(
+    client,
+    cleanup_uploads,
+    filename,
+    content_type,
+    payload,
+    expected_content_type,
+    expect_attachment,
+):
+    """
+    Valid JPEG, PNG, WEBP, and PDF files upload successfully and are served
+    from /uploads with strict security headers.
+    """
+
+    upload_response = client.post(
+        "/upload",
+        params={"folder": "temp"},
+        files={"file": (filename, payload, content_type)},
+    )
+
+    assert upload_response.status_code == 201
+    body = upload_response.json()
+    cleanup_uploads.append(Path(body["file_path"]))
+
+    assert body["content_type"] == expected_content_type
+    assert body["file_size"] == len(payload)
+    assert body["file_url"].startswith("/uploads/temp/")
+
+    fetch_response = client.get(body["file_url"])
+
+    assert fetch_response.status_code == 200
+    assert fetch_response.content == payload
+    assert fetch_response.headers["x-content-type-options"] == "nosniff"
+    assert (
+        fetch_response.headers["content-security-policy"]
+        == "default-src 'none'; sandbox"
+    )
+
+    if expect_attachment:
+        assert fetch_response.headers.get("content-disposition") == "attachment"
+    else:
+        assert fetch_response.headers.get("content-disposition") is None
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type", "payload"),
+    [
+        ("marker.png", "image/png", b"<!-- benign-marker-not-a-real-png -->"),
+        ("marker.pdf", "application/pdf", b"<!-- benign-marker-not-a-real-pdf -->"),
+        ("marker.jpg", "image/jpeg", b"<script>alert(1)</script>"),
+        ("marker.webp", "image/webp", b"<html>not a webp</html>"),
+    ],
+)
+def test_reject_spoofed_marker_uploads(
+    client,
+    filename,
+    content_type,
+    payload,
+):
+    """
+    Spoofed non-image / non-PDF payloads with allowed extensions and MIME types
+    must be rejected with HTTP 400.
+    """
+
+    response = client.post(
+        "/upload",
+        params={"folder": "temp"},
+        files={"file": (filename, payload, content_type)},
+    )
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type", "payload"),
+    [
+        ("mismatch.png", "image/jpeg", _make_valid_png()),
+        ("mismatch.jpg", "image/png", _make_valid_jpeg()),
+        ("mismatch.pdf", "image/png", _make_valid_pdf()),
+        ("wrong_bytes.jpg", "image/jpeg", _make_valid_png()),
+        ("wrong_bytes.png", "image/png", _make_valid_pdf()),
+        ("wrong_bytes.webp", "image/webp", _make_valid_jpeg()),
+        ("wrong_bytes.pdf", "application/pdf", _make_valid_png()),
+    ],
+)
+def test_reject_extension_mime_and_content_mismatches(
+    client,
+    filename,
+    content_type,
+    payload,
+):
+    """
+    Files whose extension, Content-Type, and actual bytes do not all agree
+    must be rejected with HTTP 400.
+    """
+
+    response = client.post(
+        "/upload",
+        params={"folder": "temp"},
+        files={"file": (filename, payload, content_type)},
+    )
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type", "payload"),
+    [
+        ("empty.png", "image/png", b""),
+        ("empty.pdf", "application/pdf", b""),
+        ("truncated.jpg", "image/jpeg", b"\xff\xd8\xff"),
+        ("no_eoi.jpg", "image/jpeg", b"\xff\xd8\xff\xe0\x00\x10JFIF"),
+        ("truncated.png", "image/png", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"),
+        ("trailing.png", "image/png", _make_valid_png() + b"<script>x</script>"),
+        ("short.webp", "image/webp", b"RIFF\x04\x00\x00\x00WEBP"),
+        ("bad_riff.webp", "image/webp", b"RIFF\xff\x00\x00\x00WEBPVP8 \x04\x00\x00\x00\x01\x02\x03\x04"),
+        ("bad_fourcc.webp", "image/webp", b"RIFF\x10\x00\x00\x00WEBPFAKE\x04\x00\x00\x00\x01\x02\x03\x04"),
+        ("no_eof.pdf", "application/pdf", b"%PDF-1.4\n1 0 obj\nendobj\n"),
+        ("bad_version.pdf", "application/pdf", b"%PDF-9.9\n%%EOF\n"),
+        ("script.html", "text/html", b"<html></html>"),
+    ],
+)
+def test_reject_empty_truncated_and_malformed_uploads(
+    client,
+    filename,
+    content_type,
+    payload,
+):
+    """
+    Empty, truncated, or malformed payloads must be rejected cleanly with HTTP 400
+    without raising unhandled 500 errors.
+    """
+
+    response = client.post(
+        "/upload",
+        params={"folder": "temp"},
+        files={"file": (filename, payload, content_type)},
+    )
+
+    assert response.status_code == 400
 
 
 def test_delete_file_removes_regular_file_inside_uploads(
@@ -580,7 +1157,7 @@ def test_upload_and_delete_valid_file_api(
         files={
             "file": (
                 "avatar.png",
-                b"\x89PNG\r\n\x1a\nfake-png-content",
+                _make_valid_png(),
                 "image/png",
             ),
         },

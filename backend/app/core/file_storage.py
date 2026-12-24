@@ -4,6 +4,8 @@ File Storage Utility
 Handles saving uploaded files.
 """
 
+from collections.abc import Callable
+import tempfile
 from pathlib import Path
 from uuid import uuid4
 
@@ -26,6 +28,13 @@ from app.core.upload_config import (
     UPLOAD_DIRECTORY,
 )
 
+
+class FileSizeLimitExceededError(Exception):
+    """
+    Raised when an uploaded file exceeds the configured maximum size.
+    """
+
+
 DIRECTORIES = {
     "profile": PROFILE_DIRECTORY,
     "projects": PROJECT_DIRECTORY,
@@ -45,21 +54,16 @@ for directory in DIRECTORIES.values():
     )
 
 
-class FileSizeLimitExceededError(Exception):
-    """
-    Raised when an uploaded file exceeds the configured size limit.
-    """
-
-
 def save_file(
     file: UploadFile,
     folder: UploadFolder,
     max_size: int | None = MAX_FILE_SIZE,
     chunk_size: int = UPLOAD_CHUNK_SIZE,
+    validator: Callable[[Path, int], None] | None = None,
 ) -> tuple[str, int]:
     """
-    Stream-save an uploaded file into the specified folder while enforcing
-    an optional maximum byte limit.
+    Stream-save an uploaded file in chunks into the specified folder while
+    enforcing an optional maximum byte limit and optional pre-commit validator.
 
     Returns a tuple of (saved_file_path, total_bytes_written).
     """
@@ -77,19 +81,35 @@ def save_file(
         f"{uuid4().hex}{extension}"
     )
 
+    target_dir = DIRECTORIES[folder]
+    target_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
     destination = (
-        DIRECTORIES[folder] / filename
+        target_dir / filename
     )
 
     if hasattr(file.file, "seekable") and file.file.seekable():
         file.file.seek(0)
 
+    temp_path: Path | None = None
     total_bytes = 0
 
     try:
-        with destination.open("wb") as buffer:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=target_dir,
+            prefix=f".{filename}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temp_file:
+            temp_path = Path(temp_file.name)
+
             while True:
                 chunk = file.file.read(chunk_size)
+
                 if not chunk:
                     break
 
@@ -100,9 +120,15 @@ def save_file(
                         f"File exceeds maximum allowed size of {max_size} bytes."
                     )
 
-                buffer.write(chunk)
-    except Exception:
-        destination.unlink(missing_ok=True)
+                temp_file.write(chunk)
+
+        if validator is not None:
+            validator(temp_path, total_bytes)
+
+        temp_path.replace(destination)
+    except BaseException:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
         raise
 
     return str(destination), total_bytes
@@ -141,3 +167,41 @@ def delete_file(
     target.unlink()
 
     return True
+
+
+def list_files(
+    folder: UploadFolder | None = None,
+) -> list[dict]:
+    """
+    List uploaded files, optionally filtered by folder.
+    """
+
+    import mimetypes
+
+    folders = (
+        {folder.value: DIRECTORIES[folder.value]}
+        if folder is not None
+        else DIRECTORIES
+    )
+
+    items: list[dict] = []
+    for folder_name, directory in folders.items():
+        if not directory.exists():
+            continue
+        for entry in sorted(directory.iterdir()):
+            if not entry.is_file():
+                continue
+            file_path = str(entry)
+            content_type, _ = mimetypes.guess_type(entry.name)
+            items.append(
+                {
+                    "filename": entry.name,
+                    "file_path": file_path,
+                    "file_url": f"/{file_path}",
+                    "content_type": content_type or "application/octet-stream",
+                    "file_size": entry.stat().st_size,
+                    "folder": folder_name,
+                }
+            )
+
+    return items
