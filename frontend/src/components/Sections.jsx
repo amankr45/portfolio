@@ -2,11 +2,25 @@ import React, { useState, useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
+  ArrowRight, Send, Mail, MapPin,
   ChevronRight, Braces, Server, Wrench
 } from "lucide-react";
 import { createContact } from "../api";
 import { getErrorMessage } from "../utils/portfolioAdapter";
+import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
+
+const getStatusSlug = (status = "") =>
+  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
+
+const formatProjectStatus = (status = "") => {
+  const normalized = getStatusSlug(status);
+  const labels = {
+    deployed: "Deployed",
+    active: "Active",
+    "in-dev": "In Dev",
+  };
+  return labels[normalized] || status.replace(/_/g, " ");
+};
 
 const iconMap = {
   code: Code2,
@@ -46,7 +60,7 @@ const About = ({ aboutData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
     <section id="about" className="about-section">
-      <SectionHeader title="ABOUT_ME" />
+      <SectionHeader title="About Me" />
       <motion.div
         ref={ref}
         className="about-content"
@@ -81,7 +95,7 @@ const Projects = ({ projectsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
     <section id="projects" className="projects-section">
-      <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
+      <SectionHeader title="Projects" subtitle="Selected works and side projects" />
       <div ref={ref} className="projects-grid">
         {projectsData.map((project, i) => (
           <motion.div
@@ -93,9 +107,9 @@ const Projects = ({ projectsData }) => {
           >
             <div className="project-card-header">
               <span className="project-codename">{project.codeName}</span>
-              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
+              <span className={`project-status status-${getStatusSlug(project.status)}`}>
                 <span className="status-indicator" />
-                {project.status}
+                {formatProjectStatus(project.status)}
               </span>
             </div>
             <h3 className="project-title">{project.title}</h3>
@@ -115,11 +129,11 @@ const Projects = ({ projectsData }) => {
             </div>
             <div className="project-links">
               <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
-                <Github size={15} /> SOURCE
+                <GitHubIcon size={15} /> Source
               </a>
               {project.live && (
                 <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
-                  <ExternalLink size={15} /> LIVE
+                  <ExternalLink size={15} /> Live
                 </a>
               )}
             </div>
@@ -135,7 +149,7 @@ const Skills = ({ skillsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
     <section id="skills" className="skills-section">
-      <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
+      <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
@@ -182,7 +196,7 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
     <section id="achievements" className="achievements-section">
-      <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
+      <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -240,7 +254,7 @@ const Contact = ({ personalInfo }) => {
 
   return (
     <section id="contact" className="contact-section">
-      <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
+      <SectionHeader title="Get in Touch" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"
@@ -258,15 +272,15 @@ const Contact = ({ personalInfo }) => {
               <span>{personalInfo.email}</span>
             </a>
             <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Linkedin size={18} />
+              <LinkedInIcon size={18} />
               <span>LinkedIn</span>
             </a>
             <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Github size={18} />
+              <GitHubIcon size={18} />
               <span>GitHub</span>
             </a>
-            <div className="contact-link-item">
-              <MapPin size={18} />
+            <div className="contact-meta-item">
+              <MapPin size={18} aria-hidden="true" />
               <span>{personalInfo.location}</span>
             </div>
           </div>
@@ -275,7 +289,7 @@ const Contact = ({ personalInfo }) => {
         <form className="contact-form" onSubmit={handleSubmit}>
           {submitted && (
             <div className="form-success">
-              <span>MESSAGE_SENT_SUCCESSFULLY</span>
+              <span>Message sent successfully</span>
             </div>
           )}
           {error && (
@@ -285,7 +299,7 @@ const Contact = ({ personalInfo }) => {
           )}
           <div className="form-row">
             <div className="form-group">
-              <label>YOUR_NAME</label>
+              <label>Your Name</label>
               <input
                 type="text"
                 value={form.name}
@@ -295,7 +309,7 @@ const Contact = ({ personalInfo }) => {
               />
             </div>
             <div className="form-group">
-              <label>YOUR_EMAIL</label>
+              <label>Your Email</label>
               <input
                 type="email"
                 value={form.email}
@@ -306,7 +320,7 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label>SUBJECT</label>
+            <label>Subject</label>
             <input
               type="text"
               value={form.subject}
@@ -316,7 +330,7 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <div className="form-group">
-            <label>MESSAGE</label>
+            <label>Message</label>
             <textarea
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
@@ -327,7 +341,7 @@ const Contact = ({ personalInfo }) => {
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />
-            {submitting ? "SENDING..." : "SEND_MESSAGE"}
+            {submitting ? "Sending..." : "Send Message"}
             <ArrowRight size={14} />
           </button>
         </form>
@@ -340,18 +354,28 @@ const Footer = ({ personalInfo }) => (
   <footer className="site-footer">
     <div className="footer-inner">
       <div className="footer-left">
-        <span className="footer-brand">AMAN_KUMAR</span>
+        <span className="footer-brand">Aman Kumar</span>
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
-          <Github size={18} />
+        <a
+          href={personalInfo.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Visit GitHub profile"
+        >
+          <GitHubIcon size={18} />
         </a>
-        <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
-          <Linkedin size={18} />
+        <a
+          href={personalInfo.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Visit LinkedIn profile"
+        >
+          <LinkedInIcon size={18} />
         </a>
-        <a href={`mailto:${personalInfo.email}`}>
-          <Mail size={18} />
+        <a href={`mailto:${personalInfo.email}`} aria-label="Send email">
+          <Mail size={18} aria-hidden="true" />
         </a>
       </div>
     </div>

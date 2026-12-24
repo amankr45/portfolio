@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
+import { Menu, X, ExternalLink, ArrowRight, Terminal } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { GitHubIcon } from "./BrandIcons";
 
-const Header = () => {
+const Header = ({ personalInfo }) => {
+  const githubUrl = personalInfo?.github || "https://github.com/amankr45";
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState("#home");
@@ -35,7 +37,7 @@ const Header = () => {
       <div className="header-inner">
         <a href="#home" onClick={() => scrollTo("#home")} className="header-brand">
           <Terminal size={18} className="brand-icon" />
-          <span>AMAN_KUMAR</span>
+          <span>Aman Kumar</span>
         </a>
 
         <nav className="header-links-desktop">
@@ -55,12 +57,13 @@ const Header = () => {
         </nav>
 
         <a
-          href="https://github.com/amankr45"
+          href={githubUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="header-github-btn"
+          aria-label="Visit GitHub profile"
         >
-          <Github size={16} />
+          <GitHubIcon size={16} />
         </a>
 
         <button
@@ -93,6 +96,16 @@ const Header = () => {
                 {link.label}
               </a>
             ))}
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="mobile-link mobile-github-link"
+            >
+              <GitHubIcon size={16} />
+              <span>GitHub</span>
+            </a>
           </motion.div>
         )}
       </AnimatePresence>
@@ -102,7 +115,7 @@ const Header = () => {
 
 const Hero = ({ personalInfo, metrics }) => {
   const [typedIndex, setTypedIndex] = useState(0);
-  const statusText = "SYSTEM_STATUS: ACTIVE";
+  const statusText = "Available for work";
 
   useEffect(() => {
     if (typedIndex < statusText.length) {
@@ -165,7 +178,7 @@ const Hero = ({ personalInfo, metrics }) => {
                 document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
               }}
             >
-              EXECUTE_CONTACT <ArrowRight size={16} />
+              Get in Touch <ArrowRight size={16} />
             </a>
             <a
               href={personalInfo.github}
@@ -173,7 +186,7 @@ const Hero = ({ personalInfo, metrics }) => {
               rel="noopener noreferrer"
               className="cta-secondary"
             >
-              VIEW_SOURCE <ExternalLink size={14} />
+              View Source <ExternalLink size={14} />
             </a>
           </motion.div>
         </div>
@@ -187,7 +200,7 @@ const Hero = ({ personalInfo, metrics }) => {
           <div className="metrics-card">
             <div className="metrics-header">
               <span className="metrics-dot active" />
-              <span className="metrics-label">CORE_METRICS</span>
+              <span className="metrics-label">Key Metrics</span>
             </div>
             {metrics.map((m, i) => (
               <div key={i} className="metrics-row">

@@ -65,7 +65,7 @@ const Portfolio = () => {
     return (
       <div className="portfolio-app loading-screen">
         <div className="loader">
-          <span className="loader-text">INITIALIZING_SYSTEM</span>
+          <span className="loader-text">Loading portfolio</span>
           <div className="loader-bar">
             <div className="loader-bar-fill" />
           </div>
@@ -88,7 +88,7 @@ const Portfolio = () => {
 
   return (
     <div className="portfolio-app">
-      <Header />
+      <Header personalInfo={data.personalInfo} />
       <main>
         <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />

@@ -15,9 +15,9 @@ export const personalInfo = {
 };
 
 export const metrics = [
-  { label: "PROBLEMS_SOLVED", value: "100+" },
-  { label: "PROJECTS_BUILT", value: "5+" },
-  { label: "STACK", value: "FULL_STACK" },
+  { label: "Problems Solved", value: "100+" },
+  { label: "Projects Built", value: "5+" },
+  { label: "Stack", value: "Full Stack" },
 ];
 
 export const navLinks = [
@@ -29,7 +29,7 @@ export const navLinks = [
 ];
 
 export const aboutData = {
-  title: "ABOUT_ME",
+  title: "About Me",
   description:
     "I'm a Computer Science undergraduate (Class of 2027) with a strong foundation in Full Stack Web Development. I build interactive user interfaces with React.js and develop robust backend systems with Java and Python. My approach combines clean code architecture with algorithmic precision to deliver solutions that perform.",
   highlights: [
@@ -148,7 +148,7 @@ export const achievementsData = [
     description: "Pursuing Bachelor of Technology in Computer Science & Engineering with focus on software development.",
     icon: "graduation",
     metric: "2027",
-    metricLabel: "CLASS_OF",
+    metricLabel: "Class of",
   },
   {
     id: 4,
@@ -161,13 +161,13 @@ export const achievementsData = [
 ];
 
 export const contactData = {
-  title: "INITIATE_CONTACT",
+  title: "Get in Touch",
   description: "Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.",
   formFields: [
-    { name: "name", label: "YOUR_NAME", type: "text", placeholder: "Enter your name..." },
-    { name: "email", label: "YOUR_EMAIL", type: "email", placeholder: "Enter your email..." },
-    { name: "subject", label: "SUBJECT", type: "text", placeholder: "What's this about?" },
-    { name: "message", label: "MESSAGE", type: "textarea", placeholder: "Tell me about your project..." },
+    { name: "name", label: "Your Name", type: "text", placeholder: "Enter your name..." },
+    { name: "email", label: "Your Email", type: "email", placeholder: "Enter your email..." },
+    { name: "subject", label: "Subject", type: "text", placeholder: "What's this about?" },
+    { name: "message", label: "Message", type: "textarea", placeholder: "Tell me about your project..." },
   ],
 };
 
