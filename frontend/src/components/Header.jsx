@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "react-router-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
@@ -14,7 +15,9 @@ const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
 
 const Header = ({ personalInfo }) => {
   const githubUrl = personalInfo?.github || "https://github.com/amankr45";
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(
+    () => typeof window !== "undefined" && window.scrollY > 50
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
@@ -131,16 +134,6 @@ const Header = ({ personalInfo }) => {
       }
     }
 
-    const syncFromLocationHash = () => {
-      const targetHash = resolveSectionHash(window.location.hash);
-      setActiveLink(targetHash);
-      suppressSpyUntilRef.current = Date.now() + 600;
-      const targetEl = document.getElementById(targetHash.slice(1));
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
-      }
-    };
-
     // Handle initial URL hash on mount
     if (window.location.hash) {
       const initialHash = resolveSectionHash(window.location.hash);
@@ -154,12 +147,11 @@ const Header = ({ personalInfo }) => {
     }
 
     const syncFromLocationHash = () => {
-      setActiveLink(resolveSectionHash(window.location.hash));
-    };
-
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-      updateActiveFromRatios();
+      if (isProjectDetailRoute) return;
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      scrollToSection(targetHash);
     };
 
     handleScroll();
@@ -178,7 +170,7 @@ const Header = ({ personalInfo }) => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, []);
+  }, [isProjectDetailRoute]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -211,7 +203,7 @@ const Header = ({ personalInfo }) => {
           }}
           className="header-brand"
         >
-          <Terminal size={18} className="brand-icon" />
+          <Terminal size={18} className="brand-icon" aria-hidden="true" />
           <span>Aman Kumar</span>
         </a>
 
@@ -224,7 +216,7 @@ const Header = ({ personalInfo }) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -237,9 +229,7 @@ const Header = ({ personalInfo }) => {
           label="Visit GitHub profile"
           icon={<GitHubIcon size={16} />}
           className="header-github-btn"
-        >
-          <Github size={16} aria-hidden="true" />
-        </a>
+        />
 
         <button
           ref={mobileMenuBtnRef}
@@ -272,7 +262,7 @@ const Header = ({ personalInfo }) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
@@ -286,7 +276,7 @@ const Header = ({ personalInfo }) => {
             >
               <span>GitHub</span>
             </AccessibleLink>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </header>
@@ -294,8 +284,11 @@ const Header = ({ personalInfo }) => {
 };
 
 const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
-  const [typedIndex, setTypedIndex] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
   const statusText = "Available for work";
+  const [typedIndex, setTypedIndex] = useState(() =>
+    prefersReducedMotion ? statusText.length : 0
+  );
   const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
   const hasValidGithub = isValidExternalUrl(personalInfo?.github);
   const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0

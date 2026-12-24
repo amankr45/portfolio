@@ -1,13 +1,13 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, RotateCcw
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
+import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
@@ -91,8 +91,8 @@ const About = ({ aboutData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="about" tabIndex={-1} className="about-section">
-      <SectionHeader title="About Me" />
+    <section id="about" aria-labelledby="about-heading" className="about-section">
+      <SectionHeader headingId="about-heading" title="About Me" />
       <motion.div
         ref={ref}
         className="about-content"
@@ -167,8 +167,9 @@ const CareerTimeline = ({
       : `${certificatesData.length} Verified Credentials`;
 
   return (
-    <section id="career" tabIndex={-1} className="career-section">
+    <section id="background" aria-labelledby="background-heading" className="background-section">
       <SectionHeader
+        headingId="background-heading"
         title="Background"
         subtitle="Work experience, education history, and credentials"
       />
@@ -333,9 +334,7 @@ const CareerTimeline = ({
           >
             {certificatesData.length > 0 ? (
               <div className="certificates-grid">
-                {certificatesData.map((cert, index) => {
-                  const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
-                  return (
+                {certificatesData.map((cert, index) => (
                   <article key={cert.id} className="certificate-card">
                     <div className="certificate-card-top">
                       <span className="certificate-tag">
@@ -363,8 +362,7 @@ const CareerTimeline = ({
                       </AccessibleLink>
                     )}
                   </article>
-                  );
-                })}
+                ))}
               </div>
             ) : (
               <div className="career-empty">NO_CERTIFICATES_FOUND</div>
@@ -423,8 +421,8 @@ const Projects = ({ projectsData }) => {
   };
 
   return (
-    <section id="projects" ref={ref} tabIndex={-1} className="projects-section">
-      <SectionHeader title="Projects" subtitle="Selected works and side projects" />
+    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
+      <SectionHeader headingId="projects-heading" title="Projects" subtitle="Selected works and side projects" />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
@@ -432,12 +430,27 @@ const Projects = ({ projectsData }) => {
           <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
-              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
-              onClick={() => setFeaturedOnly((prev) => !prev)}
-              aria-pressed={featuredOnly}
+              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
+              onClick={() => setSelectedTech("ALL")}
+              aria-pressed={selectedTech === "ALL"}
             >
               All
             </button>
+            {technologies.map((tech) => (
+              <button
+                key={tech}
+                type="button"
+                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
+                onClick={() =>
+                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
+                }
+                aria-pressed={selectedTech === tech}
+              >
+                {tech}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="filter-controls-row">
           <div className="filter-group">
@@ -445,8 +458,9 @@ const Projects = ({ projectsData }) => {
             <div className="filter-chips" role="group" aria-label="Filter by status">
               <button
                 type="button"
-                className="filter-reset-btn"
-                onClick={resetFilters}
+                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
+                onClick={() => setSelectedStatus("ALL")}
+                aria-pressed={selectedStatus === "ALL"}
               >
                 All
               </button>
@@ -466,15 +480,21 @@ const Projects = ({ projectsData }) => {
             </div>
           </div>
 
-          <div className="filter-actions">
+          <div className="filter-meta-actions">
             <button
               type="button"
-              className={`filter-chip ${featuredOnly ? "active" : ""}`}
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
               onClick={() => setFeaturedOnly((prev) => !prev)}
               aria-pressed={featuredOnly}
             >
-              Featured
+              <Star size={14} />
+              <span>Featured</span>
             </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              Showing {filteredProjects.length} of {projectsData.length}
+            </span>
+
             {hasActiveFilters && (
               <button
                 type="button"
@@ -602,8 +622,8 @@ const Skills = ({ skillsData }) => {
   const isPrint = useIsPrintMedia();
   const showSkillBarsImmediately = prefersReducedMotion || isPrint;
   return (
-    <section id="skills" tabIndex={-1} className="skills-section">
-      <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
+    <section id="skills" aria-labelledby="skills-heading" className="skills-section">
+      <SectionHeader headingId="skills-heading" title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
@@ -659,8 +679,8 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="achievements" tabIndex={-1} className="achievements-section">
-      <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
+    <section id="achievements" aria-labelledby="achievements-heading" className="achievements-section">
+      <SectionHeader headingId="achievements-heading" title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -734,8 +754,8 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" tabIndex={-1} className="contact-section">
-      <SectionHeader title="Get in Touch" subtitle="Let's build something together" />
+    <section id="contact" aria-labelledby="contact-heading" className="contact-section">
+      <SectionHeader headingId="contact-heading" title="Get in Touch" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"
@@ -783,9 +803,13 @@ const Contact = ({ personalInfo }) => {
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit}>
-          {submitted && (
-            <div className="form-success">
-              <span>Message sent successfully</span>
+          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {submitted && (
+                <div className="form-success">
+                  <span>Message sent successfully</span>
+                </div>
+              )}
             </div>
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
@@ -805,7 +829,7 @@ const Contact = ({ personalInfo }) => {
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label>Your Name</label>
+              <label htmlFor="contact-name">Your Name</label>
               <input
                 id="contact-name"
                 type="text"
@@ -817,7 +841,7 @@ const Contact = ({ personalInfo }) => {
               />
             </div>
             <div className="form-group">
-              <label>Your Email</label>
+              <label htmlFor="contact-email">Your Email</label>
               <input
                 id="contact-email"
                 type="email"
@@ -830,7 +854,7 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label>Subject</label>
+            <label htmlFor="contact-subject">Subject</label>
             <input
               id="contact-subject"
               type="text"
@@ -841,7 +865,7 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <div className="form-group">
-            <label>Message</label>
+            <label htmlFor="contact-message">Message</label>
             <textarea
               id="contact-message"
               value={form.message}
@@ -852,9 +876,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} />
+            <Send size={16} aria-hidden="true" />
             {submitting ? "Sending..." : "Send Message"}
-            <ArrowRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         </form>
       </motion.div>
