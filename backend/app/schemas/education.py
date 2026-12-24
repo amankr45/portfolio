@@ -71,6 +71,59 @@ class EducationCreate(BaseModel):
     )
 
 
+class EducationUpdate(BaseModel):
+    """
+    Partial update schema for Education.
+    """
+
+    institution_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    degree: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    field_of_study: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    location: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    start_date: date | None = None
+
+    end_date: date | None = None
+
+    currently_studying: bool | None = None
+
+    grade: str | None = Field(
+        default=None,
+        max_length=100,
+    )
+
+    description: str | None = Field(
+        default=None,
+        max_length=3000,
+    )
+
+    institution_logo: HttpUrl | None = None
+
+    display_order: int | None = Field(
+        default=None,
+        ge=0,
+    )
+
+
 class EducationResponse(BaseModel):
     """
     Education response schema.

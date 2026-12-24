@@ -16,6 +16,7 @@ from app.repositories.social_link_repository import (
 )
 from app.schemas.social_link import (
     SocialLinkCreate,
+    SocialLinkUpdate,
 )
 
 
@@ -96,6 +97,36 @@ class SocialLinkService:
             )
 
         return social_link
+
+    def update(
+        self,
+        social_link_id: int,
+        data: SocialLinkUpdate,
+    ) -> SocialLink:
+        """
+        Update social link in place.
+        """
+
+        social_link = self.find_by_id(social_link_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if (
+            "platform" in updates
+            and updates["platform"] != social_link.platform
+        ):
+            existing = self.repository.find_by_platform(updates["platform"])
+            if existing and existing.id != social_link.id:
+                raise DuplicateResourceException(
+                    "Social link already exists."
+                )
+
+        for field, value in updates.items():
+            if field == "url" and value is not None:
+                setattr(social_link, field, str(value))
+            else:
+                setattr(social_link, field, value)
+
+        return self.repository.update(social_link)
 
     def delete(
         self,

@@ -1,16 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
+import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
+import LoginPage from "./components/admin/LoginPage";
+import AdminDashboard from "./components/admin/AdminDashboard";
+import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
-
-const PortfolioContext = createContext(null);
-
-const usePortfolio = () => useContext(PortfolioContext);
+import { scrollToSection } from "./utils/scrollToSection";
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -41,6 +41,9 @@ const PortfolioProvider = ({ children }) => {
           projectsData: mockData.projectsData,
           skillsData: mockData.skillsData,
           achievementsData: mockData.achievementsData,
+          experiencesData: mockData.experiencesData,
+          educationsData: mockData.educationsData,
+          certificatesData: mockData.certificatesData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -60,6 +63,24 @@ const PortfolioProvider = ({ children }) => {
 
 const Portfolio = () => {
   const { data, loading, error } = usePortfolio();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (loading || !data) return;
+    const targetId =
+      location.state?.scrollTo ||
+      (location.hash ? location.hash.replace("#", "") : null);
+    if (!targetId) return;
+
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [loading, data, location.hash, location.state]);
 
   if (loading) {
     return (
@@ -88,10 +109,25 @@ const Portfolio = () => {
 
   return (
     <div className="portfolio-app">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToSection("#main-content");
+        }}
+      >
+        Skip to main content
+      </a>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />
+        <CareerTimeline
+          experiencesData={data.experiencesData}
+          educationsData={data.educationsData}
+          certificatesData={data.certificatesData}
+        />
         <Projects projectsData={data.projectsData} />
         <Skills skillsData={data.skillsData} />
         <Achievements achievementsData={data.achievementsData} />
@@ -102,16 +138,41 @@ const Portfolio = () => {
   );
 };
 
+const ProtectedRoute = ({ children }) => {
+  const location = useLocation();
+  const token = localStorage.getItem("auth_token");
+
+  if (!token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
 function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <PortfolioProvider>
-          <Routes>
-            <Route path="/" element={<Portfolio />} />
-            <Route path="*" element={<Portfolio />} />
-          </Routes>
-        </PortfolioProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/admin/*"
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/"
+            element={
+              <PortfolioProvider>
+                <Portfolio />
+              </PortfolioProvider>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </BrowserRouter>
     </ErrorBoundary>
   );

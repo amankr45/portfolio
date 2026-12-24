@@ -10,7 +10,7 @@ export const personalInfo = {
   github: "https://github.com/amankr45",
   linkedin: "https://linkedin.com/in/aman-kumar-nistcse",
   location: "India",
-  resumeUrl: "#",
+  resumeUrl: "https://github.com/amankr45",
   status: "OPEN_TO_WORK",
 };
 
@@ -22,6 +22,7 @@ export const metrics = [
 
 export const navLinks = [
   { label: "HOME", href: "#home" },
+  { label: "CAREER", href: "#career" },
   { label: "PROJECTS", href: "#projects" },
   { label: "SKILLS", href: "#skills" },
   { label: "ACHIEVEMENTS", href: "#achievements" },
@@ -40,6 +41,107 @@ export const aboutData = {
   ],
 };
 
+export const experiencesData = [
+  {
+    id: 1,
+    companyName: "Open Source",
+    position: "Backend Developer",
+    employmentType: "Self Learning",
+    location: "Remote",
+    startDate: "2025-01-01",
+    endDate: null,
+    currentlyWorking: true,
+    description:
+      "Building production-ready backend applications using FastAPI, SQLAlchemy, PostgreSQL, Docker, and Clean Architecture.",
+    companyLogo: null,
+    displayOrder: 1,
+  },
+];
+
+export const educationsData = [
+  {
+    id: 1,
+    institutionName: "XYZ Institute of Technology",
+    degree: "Bachelor of Technology",
+    fieldOfStudy: "Computer Science and Engineering",
+    location: "India",
+    startDate: "2022-08-01",
+    endDate: null,
+    currentlyStudying: true,
+    grade: null,
+    description:
+      "Focused on Data Structures & Algorithms, Java, Spring Boot, FastAPI, SQL, Operating Systems, Computer Networks and System Design.",
+    institutionLogo: null,
+    displayOrder: 1,
+  },
+];
+
+export const certificatesData = [
+  {
+    id: 1,
+    title: "Java Programming",
+    issuer: "Udemy",
+    issueDate: "2024-12-01",
+    expiryDate: null,
+    credentialId: null,
+    credentialUrl: null,
+    imageUrl: null,
+    featured: true,
+    displayOrder: 1,
+  },
+  {
+    id: 2,
+    title: "Python Programming",
+    issuer: "Udemy",
+    issueDate: "2025-01-01",
+    expiryDate: null,
+    credentialId: null,
+    credentialUrl: null,
+    imageUrl: null,
+    featured: true,
+    displayOrder: 2,
+  },
+];
+
+export const socialLinksData = [
+  {
+    id: 1,
+    platform: "GitHub",
+    url: "https://github.com/amankr45",
+    icon: "github",
+    username: "amankr45",
+    featured: true,
+    displayOrder: 1,
+  },
+  {
+    id: 2,
+    platform: "LinkedIn",
+    url: "https://linkedin.com/in/aman-kumar-nistcse",
+    icon: "linkedin",
+    username: "aman-kumar-nistcse",
+    featured: true,
+    displayOrder: 2,
+  },
+  {
+    id: 3,
+    platform: "LeetCode",
+    url: "https://leetcode.com/u/amankr45/",
+    icon: "code",
+    username: "amankr45",
+    featured: true,
+    displayOrder: 3,
+  },
+  {
+    id: 4,
+    platform: "Email",
+    url: "mailto:amankrpes@gmail.com",
+    icon: "mail",
+    username: "amankrpes@gmail.com",
+    featured: true,
+    displayOrder: 4,
+  },
+];
+
 export const projectsData = [
   {
     id: 1,
@@ -54,24 +156,28 @@ export const projectsData = [
       "Deployed via Vercel with CI/CD",
     ],
     github: "https://github.com/amankr45",
-    live: "#",
+    live: null,
+    image: null,
     status: "DEPLOYED",
+    featured: true,
   },
   {
     id: 2,
-    title: "Algorithmic Problem Solver",
-    codeName: "PROJECT_ALGO",
+    title: "Student Management System",
+    codeName: "PROJECT_SMS",
     description:
-      "Comprehensive collection of 100+ solved DSA problems covering sorting algorithms, graph traversals, dynamic programming, and advanced data structures.",
-    techStack: ["Java", "Python", "DSA"],
+      "A console-based management application built using Java, Spring Framework, JDBC, and PostgreSQL following a clean layered architecture.",
+    techStack: ["Java", "Spring", "PostgreSQL"],
     highlights: [
-      "100+ problems on LeetCode",
-      "Core algorithms: Sorting, Graphs, DP",
-      "Optimized for time & space complexity",
+      "Layered service and repository architecture",
+      "JDBC persistence with PostgreSQL",
+      "Modular CRUD operations and validation",
     ],
-    github: "https://github.com/amankr45",
+    github: "https://github.com/amankr45/student-management-system-java",
     live: null,
+    image: null,
     status: "ACTIVE",
+    featured: true,
   },
   {
     id: 3,
@@ -85,9 +191,11 @@ export const projectsData = [
       "RESTful API architecture",
       "Real-time task updates",
     ],
-    github: "https://github.com/amankr45",
+    github: null,
     live: null,
+    image: null,
     status: "IN_DEV",
+    featured: false,
   },
 ];
 
@@ -157,6 +265,72 @@ export const achievementsData = [
     icon: "git",
     metric: "10+",
     metricLabel: "REPOS",
+  },
+];
+
+export const experiencesData = [
+  {
+    id: 1,
+    companyName: "Open Source",
+    position: "Backend Developer",
+    employmentType: "Self Learning",
+    location: "Remote",
+    startDate: "2025-01-01",
+    endDate: null,
+    currentlyWorking: true,
+    dateRange: "Jan 2025 - Present",
+    description:
+      "Building production-ready backend applications using FastAPI, SQLAlchemy, PostgreSQL, Docker, and Clean Architecture.",
+    companyLogo: null,
+    displayOrder: 1,
+  },
+];
+
+export const educationsData = [
+  {
+    id: 1,
+    institutionName: "XYZ Institute of Technology",
+    degree: "Bachelor of Technology",
+    fieldOfStudy: "Computer Science and Engineering",
+    location: "India",
+    startDate: "2022-08-01",
+    endDate: null,
+    currentlyStudying: true,
+    dateRange: "Aug 2022 - Present",
+    grade: null,
+    description:
+      "Focused on Data Structures & Algorithms, Java, Spring Boot, FastAPI, SQL, Operating Systems, Computer Networks and System Design.",
+    institutionLogo: null,
+    displayOrder: 1,
+  },
+];
+
+export const certificatesData = [
+  {
+    id: 1,
+    title: "Java Programming",
+    issuer: "Udemy",
+    issueDate: "2024-12-01",
+    expiryDate: null,
+    dateRange: "Dec 2024",
+    credentialId: null,
+    credentialUrl: null,
+    imageUrl: null,
+    featured: true,
+    displayOrder: 1,
+  },
+  {
+    id: 2,
+    title: "Python Programming",
+    issuer: "Udemy",
+    issueDate: "2025-01-01",
+    expiryDate: null,
+    dateRange: "Jan 2025",
+    credentialId: null,
+    credentialUrl: null,
+    imageUrl: null,
+    featured: true,
+    displayOrder: 2,
   },
 ];
 
