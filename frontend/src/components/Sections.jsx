@@ -21,7 +21,7 @@ const categoryIconMap = {
   TOOLS: Wrench,
 };
 
-const SectionHeader = ({ title, subtitle }) => {
+const SectionHeader = ({ title, subtitle, headingId }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
@@ -32,10 +32,10 @@ const SectionHeader = ({ title, subtitle }) => {
       animate={isInView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6 }}
     >
-      <div className="section-tag">
-        <ChevronRight size={14} />
+      <h2 id={headingId} className="section-tag">
+        <ChevronRight size={14} aria-hidden="true" />
         <span>{title}</span>
-      </div>
+      </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
     </motion.div>
   );
@@ -45,8 +45,8 @@ const About = ({ aboutData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
-    <section id="about" className="about-section">
-      <SectionHeader title="ABOUT_ME" />
+    <section id="about" aria-labelledby="about-heading" className="about-section">
+      <SectionHeader headingId="about-heading" title="ABOUT_ME" />
       <motion.div
         ref={ref}
         className="about-content"
@@ -80,8 +80,8 @@ const Projects = ({ projectsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
-    <section id="projects" className="projects-section">
-      <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
+    <section id="projects" aria-labelledby="projects-heading" className="projects-section">
+      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
       <div ref={ref} className="projects-grid">
         {projectsData.map((project, i) => (
           <motion.div
@@ -134,8 +134,8 @@ const Skills = ({ skillsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
-    <section id="skills" className="skills-section">
-      <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
+    <section id="skills" aria-labelledby="skills-heading" className="skills-section">
+      <SectionHeader headingId="skills-heading" title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
@@ -147,10 +147,10 @@ const Skills = ({ skillsData }) => {
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.5, delay: 0.15 * ci }}
             >
-              <div className="skill-cat-header">
-                <CatIcon size={18} className="cat-icon" />
+              <h3 className="skill-cat-header">
+                <CatIcon size={18} className="cat-icon" aria-hidden="true" />
                 <span>{cat.name}</span>
-              </div>
+              </h3>
               <div className="skill-list">
                 {cat.skills.map((skill, si) => (
                   <div key={si} className="skill-item">
@@ -181,8 +181,8 @@ const Achievements = ({ achievementsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return (
-    <section id="achievements" className="achievements-section">
-      <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
+    <section id="achievements" aria-labelledby="achievements-heading" className="achievements-section">
+      <SectionHeader headingId="achievements-heading" title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -201,7 +201,7 @@ const Achievements = ({ achievementsData }) => {
                 <span className="ach-number">{a.metric}</span>
                 <span className="ach-label">{a.metricLabel}</span>
               </div>
-              <h4 className="ach-title">{a.title}</h4>
+              <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
             </motion.div>
           );
@@ -239,8 +239,8 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" className="contact-section">
-      <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
+    <section id="contact" aria-labelledby="contact-heading" className="contact-section">
+      <SectionHeader headingId="contact-heading" title="INITIATE_CONTACT" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"

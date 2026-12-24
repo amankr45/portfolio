@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -7,6 +7,7 @@ const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState("#home");
+  const mobileMenuBtnRef = useRef(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -24,6 +25,18 @@ const Header = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        mobileMenuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
+
   const scrollTo = (href) => {
     setMobileOpen(false);
     const el = document.getElementById(href.replace("#", ""));
@@ -34,11 +47,11 @@ const Header = () => {
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
         <a href="#home" onClick={() => scrollTo("#home")} className="header-brand">
-          <Terminal size={18} className="brand-icon" />
+          <Terminal size={18} className="brand-icon" aria-hidden="true" />
           <span>AMAN_KUMAR</span>
         </a>
 
-        <nav className="header-links-desktop">
+        <nav className="header-links-desktop" aria-label="Primary">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -47,6 +60,7 @@ const Header = () => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
+              aria-current={activeLink === link.href ? "location" : undefined}
               className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
@@ -60,21 +74,27 @@ const Header = () => {
           rel="noopener noreferrer"
           className="header-github-btn"
         >
-          <Github size={16} />
+          <Github size={16} aria-hidden="true" />
         </a>
 
         <button
+          ref={mobileMenuBtnRef}
+          type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
         >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </div>
 
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div
+          <motion.nav
+            id="mobile-navigation"
+            aria-label="Mobile navigation"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -88,12 +108,13 @@ const Header = () => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
+                aria-current={activeLink === link.href ? "location" : undefined}
                 className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
             ))}
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </header>
