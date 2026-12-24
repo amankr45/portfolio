@@ -2,7 +2,20 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
+
+const VALID_HASHES = new Set(navLinks.map((link) => link.href));
+const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
+
+const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
+
+const getScrollBehavior = () => {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return "auto";
+  }
+  return "smooth";
+};
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -12,23 +25,12 @@ const Header = () => {
   );
   const suppressSpyUntilRef = useRef(0);
 
-  const navigateToSection = useCallback((href, { updateHistory = true, smooth = true } = {}) => {
+  const scrollTo = useCallback((href) => {
     const targetHash = resolveSectionHash(href);
     setMobileOpen(false);
     setActiveLink(targetHash);
     suppressSpyUntilRef.current = Date.now() + 600;
-
-    if (updateHistory && window.location.hash !== targetHash) {
-      window.history.pushState(null, "", targetHash);
-    }
-
-    const targetEl = document.getElementById(targetHash.slice(1));
-    if (targetEl) {
-      targetEl.scrollIntoView({
-        behavior: smooth ? getScrollBehavior() : "auto",
-        block: "start",
-      });
-    }
+    scrollToSection(targetHash);
   }, []);
 
   useEffect(() => {
@@ -124,11 +126,6 @@ const Header = () => {
       window.removeEventListener("popstate", syncFromLocationHash);
     };
   }, []);
-
-  const scrollTo = (href) => {
-    setMobileOpen(false);
-    scrollToSection(href);
-  };
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
