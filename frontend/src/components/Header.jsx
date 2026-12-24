@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import AccessibleLink from "./AccessibleLink";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
+import { scrollToSection } from "../utils/scrollToSection";
 
 const VALID_HASHES = new Set(navLinks.map((link) => link.href));
 const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
@@ -24,26 +26,8 @@ const Header = () => {
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
+  const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
-
-  const navigateToSection = useCallback((href, { updateHistory = true, smooth = true } = {}) => {
-    const targetHash = resolveSectionHash(href);
-    setMobileOpen(false);
-    setActiveLink(targetHash);
-    suppressSpyUntilRef.current = Date.now() + 600;
-
-    if (updateHistory && window.location.hash !== targetHash) {
-      window.history.pushState(null, "", targetHash);
-    }
-
-    const targetEl = document.getElementById(targetHash.slice(1));
-    if (targetEl) {
-      targetEl.scrollIntoView({
-        behavior: smooth ? getScrollBehavior() : "auto",
-        block: "start",
-      });
-    }
-  }, []);
 
   useEffect(() => {
     let rafId = null;
@@ -189,66 +173,89 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, []);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isProjectDetailRoute]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        mobileMenuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
 
   const scrollTo = (href) => {
-    navigateToSection(href, { updateHistory: true, smooth: true });
+    const targetHash = resolveSectionHash(href);
+    setMobileOpen(false);
+    setActiveLink(targetHash);
+    suppressSpyUntilRef.current = Date.now() + 600;
+    scrollToSection(targetHash);
   };
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
         <a
-          href="#home"
+          href="/#home"
           onClick={(e) => {
             e.preventDefault();
             scrollTo("#home");
           }}
           className="header-brand"
         >
-          <Terminal size={18} className="brand-icon" />
+          <Terminal size={18} className="brand-icon" aria-hidden="true" />
           <span>AMAN_KUMAR</span>
         </a>
 
-        <nav className="header-links-desktop" aria-label="Primary navigation">
+        <nav className="header-links-desktop" aria-label="Primary">
           {navLinks.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={`/${link.href}`}
               onClick={(e) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              aria-current={activeLink === link.href ? "location" : undefined}
-              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
           ))}
         </nav>
 
-        <a
+        <AccessibleLink
           href="https://github.com/amankr45"
-          target="_blank"
-          rel="noopener noreferrer"
+          external
+          label="GitHub profile"
+          icon={<Github size={16} />}
           className="header-github-btn"
         >
-          <Github size={16} />
+          <Github size={16} aria-hidden="true" />
         </a>
 
         <button
+          ref={mobileMenuBtnRef}
+          type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
           aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
         >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </div>
 
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div
+          <motion.nav
+            id="mobile-navigation"
+            aria-label="Mobile navigation"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -257,18 +264,17 @@ const Header = () => {
             {navLinks.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
+                href={`/${link.href}`}
                 onClick={(e) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                aria-current={activeLink === link.href ? "location" : undefined}
-                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
             ))}
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </header>
@@ -298,7 +304,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
   }, [typedIndex, statusText.length]);
 
   return (
-    <section id="home" className="hero-section">
+    <section id="home" tabIndex={-1} className="hero-section">
       <div className="hero-bg-grid" />
       <div className="hero-content">
         <div className="hero-left">
@@ -348,34 +354,41 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
               className="cta-primary"
               onClick={(e) => {
                 e.preventDefault();
-                if (window.location.hash !== "#contact") {
-                  window.history.pushState(null, "", "#contact");
-                }
-                window.dispatchEvent(new Event("hashchange"));
+                scrollToSection("#contact");
               }}
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
             {hasValidResume && (
-              <a
+              <AccessibleLink
                 href={personalInfo.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                external
+                icon={<ExternalLink size={14} />}
+                iconPosition="end"
                 className="cta-resume"
               >
-                <FileText size={15} /> VIEW_RESUME <ExternalLink size={14} />
-              </a>
+                <FileText size={15} aria-hidden="true" focusable="false" /> VIEW_RESUME
+              </AccessibleLink>
             )}
             {hasValidGithub && (
-              <a
+              <AccessibleLink
                 href={personalInfo.github}
-                target="_blank"
-                rel="noopener noreferrer"
+                external
+                icon={<ExternalLink size={14} />}
+                iconPosition="end"
                 className="cta-secondary"
               >
-                VIEW_SOURCE <ExternalLink size={14} />
-              </a>
+                VIEW_SOURCE
+              </AccessibleLink>
             )}
+            <a
+              href={personalInfo.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta-secondary"
+            >
+              VIEW_SOURCE <ExternalLink size={14} />
+            </a>
           </motion.div>
         </div>
 
@@ -437,15 +450,16 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 {validSocialLinks.map((link) => {
                   const isExternal = isValidExternalUrl(link.url);
                   return (
-                    <a
+                    <AccessibleLink
                       key={link.id || link.platform}
                       href={link.url}
-                      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      external={isExternal}
+                      icon={isExternal ? <ExternalLink size={12} /> : undefined}
+                      iconPosition="end"
                       className="hero-social-pill"
                     >
                       <span>{link.platform}</span>
-                      {isExternal && <ExternalLink size={12} />}
-                    </a>
+                    </AccessibleLink>
                   );
                 })}
               </div>
