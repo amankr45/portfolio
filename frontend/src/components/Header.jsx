@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -24,6 +25,9 @@ const Header = () => {
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
+  const location = useLocation();
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
 
@@ -94,6 +98,16 @@ const Header = () => {
       }
     }
 
+    const syncFromLocationHash = () => {
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
+      }
+    };
+
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("hashchange", syncFromLocationHash);
@@ -105,8 +119,6 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, [isProjectDetailRoute]);
 
   useEffect(() => {
@@ -166,9 +178,7 @@ const Header = () => {
           label="GitHub profile"
           icon={<Github size={16} />}
           className="header-github-btn"
-        >
-          <Github size={16} aria-hidden="true" />
-        </a>
+        />
 
         <button
           ref={mobileMenuBtnRef}

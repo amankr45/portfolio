@@ -45,6 +45,50 @@ class _ChunkedZeroStream:
         return b"\x00" * to_read
 
 
+class _ChunkedPdfStream:
+    """
+    File-like stream that generates a valid PDF payload of exact total_bytes
+    on demand without buffering the full payload in memory.
+    """
+
+    _HEADER = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%"
+    _FOOTER = b"\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
+
+    def __init__(self, total_bytes: int):
+        self._total = total_bytes
+        self._pos = 0
+        self._body_end = total_bytes - len(self._FOOTER)
+
+    def read(self, size: int = -1) -> bytes:
+        if self._pos >= self._total:
+            return b""
+
+        remaining = self._total - self._pos
+        to_read = remaining if size is None or size < 0 else min(size, remaining)
+        end = self._pos + to_read
+
+        parts: list[bytes] = []
+        cursor = self._pos
+
+        if cursor < len(self._HEADER):
+            take_end = min(end, len(self._HEADER))
+            parts.append(self._HEADER[cursor:take_end])
+            cursor = take_end
+
+        if cursor < end and cursor < self._body_end:
+            take_end = min(end, self._body_end)
+            parts.append(b"0" * (take_end - cursor))
+            cursor = take_end
+
+        if cursor < end:
+            footer_start = cursor - self._body_end
+            footer_end = end - self._body_end
+            parts.append(self._FOOTER[footer_start:footer_end])
+
+        self._pos = end
+        return b"".join(parts)
+
+
 class _FailingMidStream:
     """
     File-like stream that returns one chunk and then raises an OSError.
@@ -98,7 +142,7 @@ def test_upload_valid_file_via_service(
     UploadService.upload should save a valid file and return accurate metadata.
     """
 
-    payload = b"\x89PNG\r\n\x1a\n" + b"a" * 1024
+    payload = _make_valid_png()
     upload_file = _make_upload_file(
         io.BytesIO(payload),
         filename="avatar.png",
@@ -131,7 +175,10 @@ def test_upload_valid_file_via_api(
     POST /upload should return HTTP 201 and persist a valid file.
     """
 
-    payload = b"%PDF-1.4\n" + b"b" * 2048
+    payload = (
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+        b"trailer\n<< /Root 1 0 R >>\n%%EOF\n"
+    )
     response = client.post(
         "/upload",
         params={"folder": UploadFolder.RESUMES.value},
@@ -157,7 +204,7 @@ def test_upload_exact_max_size_boundary(
     """
 
     upload_file = _make_upload_file(
-        _ChunkedZeroStream(MAX_FILE_SIZE),
+        _ChunkedPdfStream(MAX_FILE_SIZE),
         filename="boundary.pdf",
         content_type="application/pdf",
     )
@@ -239,7 +286,7 @@ def test_upload_invalid_content_type_rejected(
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Unsupported file type."
+    assert response.json()["detail"] == "Unsupported or mismatched file type."
     assert list(isolated_upload_dirs["temp"].iterdir()) == []
 
 

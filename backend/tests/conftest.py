@@ -172,7 +172,7 @@ def client(
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    token, _ = create_access_token(subject=TEST_ADMIN_USERNAME)
+    token = create_access_token(subject=TEST_ADMIN_USERNAME)
 
     with TestClient(
         app,

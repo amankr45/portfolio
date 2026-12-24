@@ -181,42 +181,43 @@ class UploadService:
                 detail="Unsupported or mismatched file type.",
             )
 
-        contents = file.file.read(MAX_FILE_SIZE + 1)
+        try:
+            file_path, file_size = save_file(
+                file=file,
+                folder=folder,
+                max_size=MAX_FILE_SIZE,
+            )
+        except FileSizeLimitExceededError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Maximum file size is 10 MB.",
+            ) from exc
 
-        if not contents:
+        saved_path = Path(file_path)
+
+        if file_size == 0:
+            saved_path.unlink(missing_ok=True)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty.",
             )
 
-        if len(contents) > MAX_FILE_SIZE:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Maximum file size is 10 MB.",
-            )
-
         validator = CONTENT_VALIDATORS[expected_content_type]
-        if not validator(contents):
+        if not validator(saved_path.read_bytes()):
+            saved_path.unlink(missing_ok=True)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="File content does not match the declared file type.",
             )
 
-        file.file.seek(0)
-
-        file_path = save_file(
-            file=file,
-            folder=folder,
-        )
-
-        filename = Path(file_path).name
+        filename = saved_path.name
 
         return FileUploadResponse(
             filename=filename,
             file_path=file_path,
             file_url=f"/{file_path}",
             content_type=expected_content_type,
-            file_size=len(contents),
+            file_size=file_size,
         )
 
 
