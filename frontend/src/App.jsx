@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import LoginPage from "./components/admin/LoginPage";
 import AdminDashboard from "./components/admin/AdminDashboard";
 import NotFound from "./components/NotFound";

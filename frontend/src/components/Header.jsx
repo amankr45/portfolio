@@ -82,13 +82,26 @@ const Header = () => {
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
-      if (isProjectDetailRoute) return;
-      const sections = navLinks.map((l) => l.href.replace("#", ""));
-      for (const sec of [...sections].reverse()) {
-        const el = document.getElementById(sec);
-        if (el && el.getBoundingClientRect().top <= 120) {
-          setActiveLink(`#${sec}`);
-          break;
+      updateActiveFromRatios();
+    };
+
+    const syncFromLocationHash = () => {
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
+      }
+    };
+
+    if (window.location.hash) {
+      const initialHash = resolveSectionHash(window.location.hash);
+      if (initialHash !== "#home") {
+        suppressSpyUntilRef.current = Date.now() + 600;
+        const targetEl = document.getElementById(initialHash.slice(1));
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
         }
       }
     }
@@ -104,9 +117,7 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isProjectDetailRoute]);
+  }, []);
 
   const scrollTo = (href) => {
     const targetHash = resolveSectionHash(href);
@@ -140,7 +151,7 @@ const Header = () => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -181,7 +192,7 @@ const Header = () => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>

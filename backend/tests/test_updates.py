@@ -201,7 +201,15 @@ class TestContactPatchAndDelete:
 
 class TestFileUpload:
     def test_upload_list_and_delete_file(self, client):
-        png_bytes = BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+        png_bytes = BytesIO(
+            b"\x89PNG\r\n\x1a\n"
+            b"\x00\x00\x00\rIHDR"
+            b"\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00"
+            b"\x90wS\xde"
+            b"\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00"
+            b"\xc9\xfe\x92\xef"
+            b"\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
         upload_resp = client.post(
             "/upload?folder=projects",
             files={"file": ("preview.png", png_bytes, "image/png")},
