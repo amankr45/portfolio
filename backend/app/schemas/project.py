@@ -51,6 +51,46 @@ class ProjectCreate(BaseModel):
     highlights: list[ProjectHighlightCreate]
 
 
+class ProjectUpdate(BaseModel):
+    """
+    Partial update schema for Project.
+    """
+
+    title: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=200,
+    )
+
+    code_name: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=100,
+    )
+
+    description: str | None = Field(
+        default=None,
+        min_length=10,
+        max_length=3000,
+    )
+
+    github_url: HttpUrl | None = None
+
+    live_url: HttpUrl | None = None
+
+    image_url: HttpUrl | None = None
+
+    status: str | None = None
+
+    featured: bool | None = None
+
+    display_order: int | None = None
+
+    technologies: list[ProjectTechnologyCreate] | None = None
+
+    highlights: list[ProjectHighlightCreate] | None = None
+
+
 class ProjectResponse(BaseModel):
     """
     Response schema.

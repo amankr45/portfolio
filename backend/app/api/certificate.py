@@ -7,6 +7,7 @@ REST API endpoints for Certificate.
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.security import require_admin
 from app.db.session import get_db
 from app.repositories.certificate_repository import (
     CertificateRepository,
@@ -14,6 +15,7 @@ from app.repositories.certificate_repository import (
 from app.schemas.certificate import (
     CertificateCreate,
     CertificateResponse,
+    CertificateUpdate,
 )
 from app.services.certificate_service import (
     CertificateService,
@@ -41,6 +43,7 @@ def get_service(
     "",
     response_model=CertificateResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def create_certificate(
     data: CertificateCreate,
@@ -106,9 +109,32 @@ def get_certificate(
     )
 
 
+@router.patch(
+    "/{certificate_id}",
+    response_model=CertificateResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_certificate(
+    certificate_id: int,
+    data: CertificateUpdate,
+    service: CertificateService = Depends(
+        get_service,
+    ),
+):
+    """
+    Update certificate.
+    """
+
+    return service.update(
+        certificate_id,
+        data,
+    )
+
+
 @router.delete(
     "/{certificate_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_certificate(
     certificate_id: int,

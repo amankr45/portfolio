@@ -10,7 +10,7 @@
 
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 const API_PREFIX = '';
 
 const apiClient = axios.create({
@@ -77,7 +77,9 @@ apiClient.interceptors.response.use(
     // Handle 401 Unauthorized globally
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token');
-      window.location.href = '/login'; // Redirect to login if needed
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
 
     // Return error with consistent format

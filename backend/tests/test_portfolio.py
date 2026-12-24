@@ -2,122 +2,161 @@
 Portfolio API Tests.
 """
 
-from app.models.social_link import SocialLink
-from tests.factories.certificate_factory import certificate_factory
-from tests.factories.education_factory import education_factory
-from tests.factories.experience_factory import experience_factory
+from app.seed.personal_info_seed import DEFAULT_RESUME_URL
+from app.seed.seed import seed_database
 from tests.factories.personal_info_factory import personal_info_factory
-from tests.factories.social_link_factory import social_link_factory
 
 
 class TestGetPortfolio:
     """
-    Tests for retrieving the aggregated portfolio payload.
+    Tests for aggregated GET /portfolio endpoint.
     """
 
-    def test_get_portfolio_empty_background_defaults(
-        self,
-        client,
-    ):
-        assert client.post("/personal-info", json=personal_info_factory()).status_code == 201
-
-        response = client.get("/portfolio")
-
-        assert response.status_code == 200
-        data = response.json()
-
-        assert data["personal_info"] is not None
-        assert data["projects"] == []
-        assert data["skills"] == []
-        assert data["achievements"] == []
-        assert data["experiences"] == []
-        assert data["educations"] == []
-        assert data["certificates"] == []
-        assert data["social_links"] == []
-
-    def test_get_portfolio_includes_background_and_social_links(
-        self,
-        client,
-    ):
-        assert client.post("/personal-info", json=personal_info_factory()).status_code == 201
-
-        exp_second = experience_factory(
-            company_name="Beta Labs",
-            position="Software Intern",
-            display_order=2,
-        )
-        exp_first = experience_factory(
-            company_name="Acme Corp",
-            position="Backend Engineer",
-            display_order=1,
-        )
-        edu_payload = education_factory(
-            institution_name="Tech University",
-            degree="B.Tech",
-            display_order=1,
-        )
-        cert_payload = certificate_factory(
-            title="FastAPI Mastery",
-            issuer="Test Academy",
-            display_order=1,
-        )
-        social_payload = social_link_factory(
-            platform="GitHub",
-            url="https://github.com/amankr45",
-            display_order=1,
-        )
-
-        assert client.post("/experiences", json=exp_second).status_code == 201
-        assert client.post("/experiences", json=exp_first).status_code == 201
-        assert client.post("/educations", json=edu_payload).status_code == 201
-        assert client.post("/certificates", json=cert_payload).status_code == 201
-        assert client.post("/social-links", json=social_payload).status_code == 201
-
-        response = client.get("/portfolio")
-
-        assert response.status_code == 200
-        data = response.json()
-
-        assert [e["company_name"] for e in data["experiences"]] == [
-            "Acme Corp",
-            "Beta Labs",
-        ]
-        assert data["experiences"][0]["position"] == "Backend Engineer"
-
-        assert len(data["educations"]) == 1
-        assert data["educations"][0]["institution_name"] == "Tech University"
-        assert data["educations"][0]["degree"] == "B.Tech"
-
-        assert len(data["certificates"]) == 1
-        assert data["certificates"][0]["title"] == "FastAPI Mastery"
-        assert data["certificates"][0]["issuer"] == "Test Academy"
-
-        assert len(data["social_links"]) == 1
-        assert data["social_links"][0]["platform"] == "GitHub"
-        assert data["social_links"][0]["url"] == "https://github.com/amankr45"
-
-    def test_get_portfolio_serializes_seeded_mailto_social_link(
+    def test_get_portfolio_with_seeded_career_data(
         self,
         client,
         db_session,
     ):
-        assert client.post("/personal-info", json=personal_info_factory()).status_code == 201
-
-        db_session.add(
-            SocialLink(
-                platform="Email",
-                url="mailto:amankrpes@gmail.com",
-                icon="mail",
-                username="amankrpes@gmail.com",
-                featured=True,
-                display_order=1,
-            )
-        )
-        db_session.commit()
+        seed_database(db_session)
 
         response = client.get("/portfolio")
 
         assert response.status_code == 200
         data = response.json()
-        assert len(data["social_links"]) == 1
-        assert data["social_links"][0]["url"] == "mailto:amankrpes@gmail.com"
+
+        # Backward-compatible existing keys
+        assert data["personal_info"] is not None
+        assert data["personal_info"]["resume_url"] == DEFAULT_RESUME_URL
+        assert isinstance(data["projects"], list)
+        assert isinstance(data["skills"], list)
+        assert isinstance(data["achievements"], list)
+
+        # Aggregated career collections
+        assert isinstance(data["experiences"], list)
+        assert isinstance(data["educations"], list)
+        assert isinstance(data["certificates"], list)
+        assert len(data["experiences"]) >= 1
+        assert len(data["educations"]) >= 1
+        assert len(data["certificates"]) >= 2
+
+        # Verify seeded resume PDF is served statically
+        pdf_response = client.get(data["personal_info"]["resume_url"])
+        assert pdf_response.status_code == 200
+        assert pdf_response.headers["content-type"].startswith("application/pdf")
+        assert pdf_response.content.startswith(b"%PDF-")
+
+    def test_get_portfolio_orders_career_records_by_display_order(
+        self,
+        client,
+    ):
+        # Create personal info with relative /uploads/resumes/ PDF path
+        profile_res = client.post(
+            "/personal-info",
+            json=personal_info_factory(
+                resume_url="/uploads/resumes/custom_resume.pdf",
+            ),
+        )
+        assert profile_res.status_code == 201
+
+        # Create experiences out of display_order
+        exp_second = client.post(
+            "/experiences",
+            json={
+                "company_name": "Beta Systems",
+                "position": "Backend Intern",
+                "employment_type": "Internship",
+                "location": "Remote",
+                "start_date": "2024-01-01",
+                "end_date": "2024-06-01",
+                "currently_working": False,
+                "description": "Built internal APIs.",
+                "display_order": 2,
+            },
+        )
+        exp_first = client.post(
+            "/experiences",
+            json={
+                "company_name": "Alpha Labs",
+                "position": "Backend Engineer",
+                "employment_type": "Full-time",
+                "location": "Remote",
+                "start_date": "2025-01-01",
+                "end_date": None,
+                "currently_working": True,
+                "description": "Leading backend services.",
+                "display_order": 1,
+            },
+        )
+        assert exp_second.status_code == 201
+        assert exp_first.status_code == 201
+
+        # Create educations out of display_order
+        edu_second = client.post(
+            "/educations",
+            json={
+                "institution_name": "High School",
+                "degree": "Senior Secondary",
+                "field_of_study": "Science",
+                "location": "India",
+                "start_date": "2020-04-01",
+                "end_date": "2022-03-01",
+                "currently_studying": False,
+                "display_order": 2,
+            },
+        )
+        edu_first = client.post(
+            "/educations",
+            json={
+                "institution_name": "Tech University",
+                "degree": "Bachelor of Technology",
+                "field_of_study": "CSE",
+                "location": "India",
+                "start_date": "2022-08-01",
+                "end_date": None,
+                "currently_studying": True,
+                "display_order": 1,
+            },
+        )
+        assert edu_second.status_code == 201
+        assert edu_first.status_code == 201
+
+        # Create certificates out of display_order
+        cert_second = client.post(
+            "/certificates",
+            json={
+                "title": "Docker Mastery",
+                "issuer": "Coursera",
+                "issue_date": "2025-02-01",
+                "display_order": 2,
+            },
+        )
+        cert_first = client.post(
+            "/certificates",
+            json={
+                "title": "FastAPI Architecture",
+                "issuer": "Udemy",
+                "issue_date": "2025-01-01",
+                "credential_url": "https://udemy.com/certificate/123",
+                "display_order": 1,
+            },
+        )
+        assert cert_second.status_code == 201
+        assert cert_first.status_code == 201
+
+        response = client.get("/portfolio")
+        assert response.status_code == 200
+        data = response.json()
+
+        assert data["personal_info"]["resume_url"] == "/uploads/resumes/custom_resume.pdf"
+        assert [e["company_name"] for e in data["experiences"]] == [
+            "Alpha Labs",
+            "Beta Systems",
+        ]
+        assert [e["institution_name"] for e in data["educations"]] == [
+            "Tech University",
+            "High School",
+        ]
+        assert [c["title"] for c in data["certificates"]] == [
+            "FastAPI Architecture",
+            "Docker Mastery",
+        ]

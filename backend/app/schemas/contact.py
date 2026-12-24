@@ -8,6 +8,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.constants.contact import ContactStatus
+
 
 class ContactCreate(BaseModel):
     """
@@ -82,6 +84,32 @@ def get_contact_constraints() -> ContactConstraintsResponse:
     )
 
 
+class ContactUpdate(BaseModel):
+    """
+    Partial update schema for Contact.
+    """
+
+    status: ContactStatus | None = None
+
+    name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=100,
+    )
+
+    subject: str | None = Field(
+        default=None,
+        min_length=5,
+        max_length=255,
+    )
+
+    message: str | None = Field(
+        default=None,
+        min_length=10,
+        max_length=2000,
+    )
+
+
 class ContactResponse(BaseModel):
     """
     Response schema.
@@ -96,6 +124,8 @@ class ContactResponse(BaseModel):
     subject: str
 
     message: str
+
+    status: ContactStatus = ContactStatus.UNREAD
 
     created_at: datetime
 

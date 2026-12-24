@@ -15,6 +15,7 @@ from app.repositories.experience_repository import (
 from app.seed.utils import (
     log_skip,
     log_success,
+    parse_seed_date,
 )
 from app.seed_data.experiences import EXPERIENCES
 
@@ -40,8 +41,8 @@ def seed_experiences(
             position=item["position"],
             employment_type=item["employment_type"],
             location=item["location"],
-            start_date=item["start_date"],
-            end_date=item["end_date"],
+            start_date=parse_seed_date(item["start_date"]),
+            end_date=parse_seed_date(item["end_date"]),
             currently_working=item["currently_working"],
             description=item["description"],
             company_logo=item["company_logo"],

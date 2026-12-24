@@ -16,6 +16,7 @@ from app.repositories.certificate_repository import (
 )
 from app.schemas.certificate import (
     CertificateCreate,
+    CertificateUpdate,
 )
 
 
@@ -107,6 +108,38 @@ class CertificateService:
             )
 
         return certificate
+
+    def update(
+        self,
+        certificate_id: int,
+        data: CertificateUpdate,
+    ) -> Certificate:
+        """
+        Update certificate in place.
+        """
+
+        certificate = self.find_by_id(certificate_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if "title" in updates and updates["title"] != certificate.title:
+            existing = self.repository.find_by_title(updates["title"])
+            if existing and existing.id != certificate.id:
+                raise DuplicateResourceException(
+                    "Certificate already exists."
+                )
+
+        url_fields = {"credential_url", "image_url"}
+        for field, value in updates.items():
+            if field in url_fields:
+                setattr(
+                    certificate,
+                    field,
+                    str(value) if value is not None else None,
+                )
+            else:
+                setattr(certificate, field, value)
+
+        return self.repository.update(certificate)
 
     def delete(
         self,
