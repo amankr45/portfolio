@@ -96,7 +96,7 @@ const About = ({ aboutData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="about" className="about-section">
+    <section id="about" tabIndex={-1} className="about-section">
       <SectionHeader title="ABOUT_ME" />
       <motion.div
         ref={ref}
@@ -293,7 +293,7 @@ const Projects = ({ projectsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="projects" className="projects-section">
+    <section id="projects" tabIndex={-1} className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
       <div ref={ref} className="projects-grid">
         {projectsData.map((project, i) => (
@@ -354,7 +354,7 @@ const Skills = ({ skillsData }) => {
   const isPrint = useIsPrintMedia();
   const showSkillBarsImmediately = prefersReducedMotion || isPrint;
   return (
-    <section id="skills" className="skills-section">
+    <section id="skills" tabIndex={-1} className="skills-section">
       <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
@@ -411,7 +411,7 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="achievements" className="achievements-section">
+    <section id="achievements" tabIndex={-1} className="achievements-section">
       <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
@@ -470,7 +470,7 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" className="contact-section">
+    <section id="contact" tabIndex={-1} className="contact-section">
       <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
       <motion.div
         ref={ref}

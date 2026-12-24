@@ -2,19 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
-import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
-
-const VALID_HASHES = new Set(navLinks.map((link) => link.href));
-const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
-
-const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
-
-const getScrollBehavior = () => {
-  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return "auto";
-  }
-  return "smooth";
-};
+import { scrollToSection } from "../utils/scrollToSection";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -138,7 +126,8 @@ const Header = () => {
   }, []);
 
   const scrollTo = (href) => {
-    navigateToSection(href, { updateHistory: true, smooth: true });
+    setMobileOpen(false);
+    scrollToSection(href);
   };
 
   return (
@@ -244,7 +233,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
   }, [typedIndex, statusText.length]);
 
   return (
-    <section id="home" className="hero-section">
+    <section id="home" tabIndex={-1} className="hero-section">
       <div className="hero-bg-grid" />
       <div className="hero-content">
         <div className="hero-left">
@@ -294,10 +283,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
               className="cta-primary"
               onClick={(e) => {
                 e.preventDefault();
-                if (window.location.hash !== "#contact") {
-                  window.history.pushState(null, "", "#contact");
-                }
-                window.dispatchEvent(new Event("hashchange"));
+                scrollToSection("#contact");
               }}
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
