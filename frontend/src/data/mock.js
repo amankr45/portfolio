@@ -51,6 +51,7 @@ export const experiencesData = [
     startDate: "2025-01-01",
     endDate: null,
     currentlyWorking: true,
+    dateRange: "Jan 2025 - Present",
     description:
       "Building production-ready backend applications using FastAPI, SQLAlchemy, PostgreSQL, Docker, and Clean Architecture.",
     companyLogo: null,
@@ -68,6 +69,7 @@ export const educationsData = [
     startDate: "2022-08-01",
     endDate: null,
     currentlyStudying: true,
+    dateRange: "Aug 2022 - Present",
     grade: null,
     description:
       "Focused on Data Structures & Algorithms, Java, Spring Boot, FastAPI, SQL, Operating Systems, Computer Networks and System Design.",
@@ -83,6 +85,7 @@ export const certificatesData = [
     issuer: "Udemy",
     issueDate: "2024-12-01",
     expiryDate: null,
+    dateRange: "Dec 2024",
     credentialId: null,
     credentialUrl: null,
     imageUrl: null,
@@ -95,6 +98,7 @@ export const certificatesData = [
     issuer: "Udemy",
     issueDate: "2025-01-01",
     expiryDate: null,
+    dateRange: "Jan 2025",
     credentialId: null,
     credentialUrl: null,
     imageUrl: null,
@@ -265,72 +269,6 @@ export const achievementsData = [
     icon: "git",
     metric: "10+",
     metricLabel: "REPOS",
-  },
-];
-
-export const experiencesData = [
-  {
-    id: 1,
-    companyName: "Open Source",
-    position: "Backend Developer",
-    employmentType: "Self Learning",
-    location: "Remote",
-    startDate: "2025-01-01",
-    endDate: null,
-    currentlyWorking: true,
-    dateRange: "Jan 2025 - Present",
-    description:
-      "Building production-ready backend applications using FastAPI, SQLAlchemy, PostgreSQL, Docker, and Clean Architecture.",
-    companyLogo: null,
-    displayOrder: 1,
-  },
-];
-
-export const educationsData = [
-  {
-    id: 1,
-    institutionName: "XYZ Institute of Technology",
-    degree: "Bachelor of Technology",
-    fieldOfStudy: "Computer Science and Engineering",
-    location: "India",
-    startDate: "2022-08-01",
-    endDate: null,
-    currentlyStudying: true,
-    dateRange: "Aug 2022 - Present",
-    grade: null,
-    description:
-      "Focused on Data Structures & Algorithms, Java, Spring Boot, FastAPI, SQL, Operating Systems, Computer Networks and System Design.",
-    institutionLogo: null,
-    displayOrder: 1,
-  },
-];
-
-export const certificatesData = [
-  {
-    id: 1,
-    title: "Java Programming",
-    issuer: "Udemy",
-    issueDate: "2024-12-01",
-    expiryDate: null,
-    dateRange: "Dec 2024",
-    credentialId: null,
-    credentialUrl: null,
-    imageUrl: null,
-    featured: true,
-    displayOrder: 1,
-  },
-  {
-    id: 2,
-    title: "Python Programming",
-    issuer: "Udemy",
-    issueDate: "2025-01-01",
-    expiryDate: null,
-    dateRange: "Jan 2025",
-    credentialId: null,
-    credentialUrl: null,
-    imageUrl: null,
-    featured: true,
-    displayOrder: 2,
   },
 ];
 

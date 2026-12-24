@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "react-router-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import AccessibleLink from "./AccessibleLink";
@@ -11,13 +12,6 @@ const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
 
 const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
 
-const getScrollBehavior = () => {
-  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return "auto";
-  }
-  return "smooth";
-};
-
 const Header = () => {
   const [scrolled, setScrolled] = useState(
     () => typeof window !== "undefined" && window.scrollY > 50
@@ -28,6 +22,9 @@ const Header = () => {
   );
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
+  const location = useLocation();
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
     let rafId = null;
@@ -157,7 +154,15 @@ const Header = () => {
       }
     }
 
-    rafId = window.requestAnimationFrame(handleScrollFrame);
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      scrollToSection(targetHash);
+    };
+
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("hashchange", syncFromLocationHash);
     window.addEventListener("popstate", syncFromLocationHash);
@@ -173,8 +178,6 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, [isProjectDetailRoute]);
 
   useEffect(() => {
@@ -282,8 +285,11 @@ const Header = () => {
 };
 
 const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
-  const [typedIndex, setTypedIndex] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
   const statusText = "SYSTEM_STATUS: ACTIVE";
+  const [typedIndex, setTypedIndex] = useState(() =>
+    prefersReducedMotion ? statusText.length : 0
+  );
   const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
   const hasValidGithub = isValidExternalUrl(personalInfo?.github);
   const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
@@ -297,11 +303,18 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
     : [];
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      return;
+    }
     if (typedIndex < statusText.length) {
       const timer = setTimeout(() => setTypedIndex((i) => i + 1), 50);
       return () => clearTimeout(timer);
     }
-  }, [typedIndex, statusText.length]);
+  }, [prefersReducedMotion, typedIndex, statusText.length]);
+
+  const displayedStatusText = prefersReducedMotion
+    ? statusText
+    : statusText.slice(0, typedIndex);
 
   return (
     <section id="home" tabIndex={-1} className="hero-section">
@@ -316,7 +329,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
           >
             <span className="status-line" />
             <span className="status-text">
-              {statusText.slice(0, typedIndex)}
+              {displayedStatusText}
               <span className="cursor-blink">_</span>
             </span>
           </motion.div>
@@ -381,14 +394,6 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 VIEW_SOURCE
               </AccessibleLink>
             )}
-            <a
-              href={personalInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cta-secondary"
-            >
-              VIEW_SOURCE <ExternalLink size={14} />
-            </a>
           </motion.div>
         </div>
 
