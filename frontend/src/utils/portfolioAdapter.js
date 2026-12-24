@@ -134,6 +134,41 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
+export const sanitizeExternalUrl = (url) => {
+  if (!isValidExternalUrl(url)) return null;
+  return url.trim();
+};
+
+export const isValidSocialUrl = (url) => {
+  if (!isValidExternalUrl(url)) return false;
+  const trimmed = url.trim();
+  if (trimmed.toLowerCase().startsWith('mailto:')) {
+    return trimmed.length > 'mailto:'.length;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Return trimmed valid external URL or null
+ */
+export const sanitizeExternalUrl = (url) =>
+  isValidExternalUrl(url) ? url.trim() : null;
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:)
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
 /**
  * Normalize a project status string into a CSS modifier class name
  */
@@ -319,16 +354,16 @@ export const adaptPortfolioResponse = (backendData) => {
   // Compute metrics from data
   const metrics = [
     {
-      label: 'PROBLEMS_SOLVED',
+      label: 'Problems Solved',
       value: '100+', // Static for now, could be computed from API
     },
     {
-      label: 'PROJECTS_BUILT',
+      label: 'Projects Built',
       value: `${projectsData.length}+`,
     },
     {
-      label: 'STACK',
-      value: 'FULL_STACK',
+      label: 'Stack',
+      value: 'Full Stack',
     },
   ];
 
@@ -343,6 +378,68 @@ export const adaptPortfolioResponse = (backendData) => {
     metrics,
     aboutData: mockData.aboutData, // Static for now
   };
+};
+
+/**
+ * Format a single Pydantic/FastAPI validation error item into plain user text
+ */
+const formatValidationDetailMessage = (field, item) => {
+  const type = item?.type || '';
+  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
+  const ctx = item?.ctx || {};
+
+  if (type === 'string_too_short' && ctx.min_length != null) {
+    return `Must be at least ${ctx.min_length} characters.`;
+  }
+
+  if (type === 'string_too_long' && ctx.max_length != null) {
+    return `Must be at most ${ctx.max_length} characters.`;
+  }
+
+  if (type === 'missing') {
+    return 'This field is required.';
+  }
+
+  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (msg) {
+    return msg.replace(/^Value error,\s*/i, '');
+  }
+
+  return 'Invalid value.';
+};
+
+/**
+ * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ *
+ * Maps each item in error.details using the last entry in `loc`
+ * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
+ *
+ * @param {Object} error - Standardized API client error or Axios error
+ * @returns {Object<string, string>} Map of field names to readable error messages
+ */
+export const parseValidationErrors = (error) => {
+  const details = error?.details || error?.response?.data?.details;
+  if (!Array.isArray(details) || details.length === 0) {
+    return {};
+  }
+
+  return details.reduce((acc, item) => {
+    const loc = item?.loc;
+    if (!Array.isArray(loc) || loc.length === 0) {
+      return acc;
+    }
+
+    const field = String(loc[loc.length - 1]);
+    if (!field || field === 'body' || acc[field]) {
+      return acc;
+    }
+
+    acc[field] = formatValidationDetailMessage(field, item);
+    return acc;
+  }, {});
 };
 
 /**

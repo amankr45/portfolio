@@ -28,86 +28,54 @@ const categoryIconMap = {
   TOOLS: Wrench,
 };
 
-const useIsPrintMedia = () => {
-  const [isPrint, setIsPrint] = useState(() =>
-    typeof window !== "undefined" && Boolean(window.matchMedia?.("print").matches)
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    const mediaQuery = window.matchMedia?.("print");
-    const handleMediaChange = (event) => setIsPrint(event.matches);
-    const handleBeforePrint = () => setIsPrint(true);
-    const handleAfterPrint = () => setIsPrint(false);
-
-    mediaQuery?.addEventListener?.("change", handleMediaChange);
-    window.addEventListener("beforeprint", handleBeforePrint);
-    window.addEventListener("afterprint", handleAfterPrint);
-
-    return () => {
-      mediaQuery?.removeEventListener?.("change", handleMediaChange);
-      window.removeEventListener("beforeprint", handleBeforePrint);
-      window.removeEventListener("afterprint", handleAfterPrint);
-    };
-  }, []);
-
-  return isPrint;
-};
-
 const SectionHeader = ({ title, subtitle }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
-    <motion.div
+    <div
       ref={ref}
-      className="section-header"
-      initial={prefersReducedMotion ? false : { y: 16 }}
-      animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-      transition={{ duration: 0.45 }}
+      className={`section-header reveal-up ${isInView ? "is-visible" : ""}`}
     >
-      <div className="section-tag">
-        <ChevronRight size={14} />
+      <h2 id={headingId} className="section-tag">
+        <ChevronRight size={14} aria-hidden="true" />
         <span>{title}</span>
-      </div>
+      </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
-    </motion.div>
+    </div>
   );
 };
 
 const About = ({ aboutData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="about" tabIndex={-1} className="about-section">
       <SectionHeader title="ABOUT_ME" />
-      <motion.div
+      <div
         ref={ref}
-        className="about-content"
-        initial={prefersReducedMotion ? false : { y: 16 }}
-        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-        transition={{ duration: 0.45, delay: 0.1 }}
+        className={`about-content reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-duration": "0.6s", "--reveal-delay": "0.2s" }}
       >
         <div className="about-text">
           <p>{aboutData.description}</p>
         </div>
         <div className="about-highlights">
           {aboutData.highlights.map((h, i) => (
-            <motion.div
+            <div
               key={i}
-              className="highlight-card"
-              initial={prefersReducedMotion ? false : { y: 12 }}
-              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 12 }}
-              transition={{ duration: 0.35, delay: 0.15 + i * 0.06 }}
+              className={`highlight-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-y": "20px",
+                "--reveal-duration": "0.4s",
+                "--reveal-delay": `${0.3 + i * 0.1}s`,
+              }}
             >
               <span className="highlight-label">{h.label}</span>
               <span className="highlight-value">{h.value}</span>
-            </motion.div>
+            </div>
           ))}
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 };
@@ -126,7 +94,7 @@ const CareerTimeline = ({
   const [activeTab, setActiveTab] = useState("experience");
   const tabRefs = useRef([]);
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
 
   const handleTabKeyDown = (e, index) => {
     let nextIndex = null;
@@ -157,17 +125,15 @@ const CareerTimeline = ({
       : `${certificatesData.length} Verified Credentials`;
 
   return (
-    <section id="career" className="career-section">
+    <section id="career" tabIndex={-1} className="career-section">
       <SectionHeader
-        title="CAREER_TIMELINE"
-        subtitle="Work history, academic background, and verified certifications"
+        title="Background"
+        subtitle="Work experience, education history, and credentials"
       />
-
-      <motion.div
+      <div
         ref={ref}
-        initial={{ opacity: 0, y: 24 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.5 }}
+        className={`reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-y": "24px", "--reveal-duration": "0.5s" }}
       >
         <div
           className="career-tabs"
@@ -361,14 +327,14 @@ const CareerTimeline = ({
             )}
           </div>
         )}
-      </motion.div>
+      </div>
     </section>
   );
 };
 
 const Projects = ({ projectsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [selectedTech, setSelectedTech] = useState("ALL");
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [featuredOnly, setFeaturedOnly] = useState(false);
@@ -413,48 +379,32 @@ const Projects = ({ projectsData }) => {
   };
 
   return (
-    <section id="projects" ref={ref} className="projects-section">
+    <section id="projects" tabIndex={-1} ref={ref} className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
-          <span className="filter-label">TECH_STACK</span>
+          <span className="filter-label">Tech Stack</span>
           <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
-              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
-              onClick={() => setSelectedTech("ALL")}
-              aria-pressed={selectedTech === "ALL"}
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
             >
-              ALL
+              All
             </button>
-            {technologies.map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
-                onClick={() =>
-                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
-                }
-                aria-pressed={selectedTech === tech}
-              >
-                {tech}
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className="filter-controls-row">
           <div className="filter-group">
-            <span className="filter-label">STATUS</span>
+            <span className="filter-label">Status</span>
             <div className="filter-chips" role="group" aria-label="Filter by status">
               <button
                 type="button"
-                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
-                onClick={() => setSelectedStatus("ALL")}
-                aria-pressed={selectedStatus === "ALL"}
+                className="filter-reset-btn"
+                onClick={resetFilters}
               >
-                ALL
+                All
               </button>
               {statuses.map((status) => (
                 <button
@@ -466,7 +416,7 @@ const Projects = ({ projectsData }) => {
                   }
                   aria-pressed={selectedStatus === status}
                 >
-                  {status}
+                  {formatProjectStatus(status)}
                 </button>
               ))}
             </div>
@@ -503,7 +453,7 @@ const Projects = ({ projectsData }) => {
 
       {filteredProjects.length === 0 ? (
         <div className="projects-empty-state">
-          <p className="projects-empty-title">NO_MATCHING_PROJECTS</p>
+          <p className="projects-empty-title">No Matching Projects</p>
           <p className="projects-empty-desc">
             No projects match the current filter combination. Clear filters to view all projects.
           </p>
@@ -513,18 +463,20 @@ const Projects = ({ projectsData }) => {
             onClick={resetFilters}
           >
             <RotateCcw size={15} />
-            <span>RESET FILTERS</span>
+            <span>Reset Filters</span>
           </button>
         </div>
       ) : (
         <div className="projects-grid">
           {filteredProjects.map((project, i) => (
-            <motion.article
+            <article
               key={project.id}
-              className="project-card"
-              initial={{ opacity: 0, y: 24 }}
-              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
+              className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-y": "24px",
+                "--reveal-duration": "0.45s",
+                "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+              }}
             >
               <Link
                 to={`/projects/${project.id}`}
@@ -544,11 +496,11 @@ const Projects = ({ projectsData }) => {
                   <span className="project-codename">{project.codeName}</span>
                   <div className="project-badges">
                     {project.featured && (
-                      <span className="project-featured-badge">FEATURED</span>
+                      <span className="project-featured-badge">Featured</span>
                     )}
-                    <span className={`project-status ${getStatusClassName(project.status)}`}>
+                    <span className={`project-status status-${getStatusSlug(project.status)}`}>
                       <span className="status-indicator" />
-                      {project.status}
+                      {formatProjectStatus(project.status)}
                     </span>
                   </div>
                 </div>
@@ -573,31 +525,33 @@ const Projects = ({ projectsData }) => {
                 </div>
                 <div className="project-links">
                   <Link to={`/projects/${project.id}`} className="project-link details">
-                    VIEW DETAILS <ArrowRight size={14} />
+                    View Details <ArrowRight size={14} />
                   </Link>
                   {isValidExternalUrl(project.github) && (
-                    <a
+                    <AccessibleLink
                       href={project.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      external
+                      icon={<Github size={15} />}
+                      srSuffix={project.title ? `for ${project.title}` : undefined}
                       className="project-link"
                     >
-                      <Github size={15} /> SOURCE
-                    </a>
+                      SOURCE
+                    </AccessibleLink>
                   )}
                   {isValidExternalUrl(project.live) && (
-                    <a
+                    <AccessibleLink
                       href={project.live}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      external
+                      icon={<ExternalLink size={15} />}
+                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
                       className="project-link live"
                     >
-                      <ExternalLink size={15} /> LIVE
-                    </a>
+                      LIVE
+                    </AccessibleLink>
                   )}
                 </div>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       )}
@@ -607,28 +561,26 @@ const Projects = ({ projectsData }) => {
 
 const Skills = ({ skillsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
-  const isPrint = useIsPrintMedia();
-  const showSkillBarsImmediately = prefersReducedMotion || isPrint;
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="skills" tabIndex={-1} className="skills-section">
-      <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
+      <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
           return (
-            <motion.div
+            <div
               key={cat.name}
-              className="skill-category"
-              initial={prefersReducedMotion ? false : { y: 16 }}
-              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-              transition={{ duration: 0.4, delay: 0.1 * ci }}
+              className={`skill-category reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-duration": "0.5s",
+                "--reveal-delay": `${0.15 * ci}s`,
+              }}
             >
-              <div className="skill-cat-header">
-                <CatIcon size={18} className="cat-icon" />
+              <h3 className="skill-cat-header">
+                <CatIcon size={18} className="cat-icon" aria-hidden="true" />
                 <span>{cat.name}</span>
-              </div>
+              </h3>
               <div className="skill-list">
                 {cat.skills.map((skill, si) => (
                   <div key={si} className="skill-item">
@@ -637,26 +589,18 @@ const Skills = ({ skillsData }) => {
                       <span className="skill-pct">{skill.level}%</span>
                     </div>
                     <div className="skill-bar">
-                      <motion.div
-                        className="skill-bar-fill"
-                        style={{ "--skill-level": `${skill.level}%` }}
-                        initial={showSkillBarsImmediately ? false : { width: 0 }}
-                        animate={
-                          showSkillBarsImmediately || isInView
-                            ? { width: `${skill.level}%` }
-                            : { width: 0 }
-                        }
-                        transition={
-                          showSkillBarsImmediately
-                            ? { duration: 0 }
-                            : { duration: 1, delay: 0.3 + si * 0.08 }
-                        }
+                      <div
+                        className={`skill-bar-fill ${isInView ? "is-visible" : ""}`}
+                        style={{
+                          "--skill-level": `${skill.level}%`,
+                          "--skill-delay": `${0.5 + si * 0.1}s`,
+                        }}
                       />
                     </div>
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -666,21 +610,21 @@ const Skills = ({ skillsData }) => {
 
 const Achievements = ({ achievementsData }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="achievements" tabIndex={-1} className="achievements-section">
-      <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
+      <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
           return (
-            <motion.div
+            <div
               key={a.id}
-              className="achievement-card"
-              initial={prefersReducedMotion ? false : { y: 16 }}
-              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-              transition={{ duration: 0.4, delay: 0.08 * i }}
+              className={`achievement-card reveal-up ${isInView ? "is-visible" : ""}`}
+              style={{
+                "--reveal-duration": "0.5s",
+                "--reveal-delay": `${0.12 * i}s`,
+              }}
             >
               <div className="ach-icon-wrap">
                 <Icon size={22} />
@@ -689,9 +633,9 @@ const Achievements = ({ achievementsData }) => {
                 <span className="ach-number">{a.metric}</span>
                 <span className="ach-label">{a.metricLabel}</span>
               </div>
-              <h4 className="ach-title">{a.title}</h4>
+              <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -701,9 +645,9 @@ const Achievements = ({ achievementsData }) => {
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -722,9 +666,11 @@ const Contact = ({ personalInfo }) => {
       clearTimeout(successTimeoutRef.current);
       successTimeoutRef.current = null;
     }
+
     setSubmitting(true);
     setSubmitted(false);
     setError(null);
+    setFieldErrors({});
     try {
       await createContact(form);
       setSubmitted(true);
@@ -735,6 +681,10 @@ const Contact = ({ personalInfo }) => {
       }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
+      const parsedFieldErrors = parseValidationErrors(err);
+      if (Object.keys(parsedFieldErrors).length > 0) {
+        setFieldErrors(parsedFieldErrors);
+      }
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Unable to send your message right now. Please try again.");
     } finally {
@@ -759,12 +709,10 @@ const Contact = ({ personalInfo }) => {
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
       <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
-      <motion.div
+      <div
         ref={ref}
-        className="contact-content"
-        initial={prefersReducedMotion ? false : { y: 16 }}
-        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-        transition={{ duration: 0.45, delay: 0.1 }}
+        className={`contact-content reveal-up ${isInView ? "is-visible" : ""}`}
+        style={{ "--reveal-duration": "0.6s", "--reveal-delay": "0.2s" }}
       >
         <div className="contact-info">
           <p className="contact-desc">
@@ -782,7 +730,7 @@ const Contact = ({ personalInfo }) => {
               <AccessibleLink
                 href={personalInfo.linkedin}
                 external
-                icon={<Linkedin size={18} />}
+                icon={<LinkedInIcon size={18} />}
                 className="contact-link-item"
               >
                 <span>LinkedIn</span>
@@ -792,27 +740,23 @@ const Contact = ({ personalInfo }) => {
               <AccessibleLink
                 href={personalInfo.github}
                 external
-                icon={<Github size={18} />}
+                icon={<GitHubIcon size={18} />}
                 className="contact-link-item"
               >
                 <span>GitHub</span>
               </AccessibleLink>
             )}
-            <div className="contact-link-item">
-              <MapPin size={18} />
+            <div className="contact-meta-item">
+              <MapPin size={18} aria-hidden="true" />
               <span>{personalInfo.location}</span>
             </div>
           </div>
         </div>
 
-        <form className="contact-form" onSubmit={handleSubmit}>
-          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
-            <div role="status" aria-live="polite" aria-atomic="true">
-              {submitted && (
-                <div className="form-success">
-                  <span>MESSAGE_SENT_SUCCESSFULLY</span>
-                </div>
-              )}
+        <form className="contact-form" onSubmit={handleSubmit} noValidate>
+          {submitted && (
+            <div className="form-success" role="status">
+              <span>MESSAGE_SENT_SUCCESSFULLY</span>
             </div>
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
@@ -853,8 +797,23 @@ const Contact = ({ personalInfo }) => {
                 value={form.name}
                 onChange={handleFieldChange("name")}
                 placeholder="Enter your name..."
+                minLength={CONTACT_FIELD_LIMITS.name.min}
+                maxLength={CONTACT_FIELD_LIMITS.name.max}
+                className={fieldErrors.name ? "input-invalid" : undefined}
+                aria-invalid={fieldErrors.name ? "true" : undefined}
+                aria-describedby={getDescribedBy("name", true)}
                 required
               />
+              <span id="contact-name-hint" className="form-field-hint">
+                <span>
+                  {CONTACT_FIELD_LIMITS.name.min}–{CONTACT_FIELD_LIMITS.name.max} characters
+                </span>
+              </span>
+              {fieldErrors.name && (
+                <span id="contact-name-error" className="form-field-error" role="alert">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
             <div className="form-group">
               <label htmlFor="contact-email">YOUR_EMAIL</label>
@@ -865,8 +824,16 @@ const Contact = ({ personalInfo }) => {
                 value={form.email}
                 onChange={handleFieldChange("email")}
                 placeholder="Enter your email..."
+                className={fieldErrors.email ? "input-invalid" : undefined}
+                aria-invalid={fieldErrors.email ? "true" : undefined}
+                aria-describedby={getDescribedBy("email")}
                 required
               />
+              {fieldErrors.email && (
+                <span id="contact-email-error" className="form-field-error" role="alert">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
           </div>
           <div className="form-group">
@@ -877,8 +844,26 @@ const Contact = ({ personalInfo }) => {
               value={form.subject}
               onChange={handleFieldChange("subject")}
               placeholder="What's this about?"
+              minLength={CONTACT_FIELD_LIMITS.subject.min}
+              maxLength={CONTACT_FIELD_LIMITS.subject.max}
+              className={fieldErrors.subject ? "input-invalid" : undefined}
+              aria-invalid={fieldErrors.subject ? "true" : undefined}
+              aria-describedby={getDescribedBy("subject", true)}
               required
             />
+            <span id="contact-subject-hint" className="form-field-hint">
+              <span>
+                {CONTACT_FIELD_LIMITS.subject.min}–{CONTACT_FIELD_LIMITS.subject.max} characters
+              </span>
+              <span>
+                {form.subject.length} / {CONTACT_FIELD_LIMITS.subject.max}
+              </span>
+            </span>
+            {fieldErrors.subject && (
+              <span id="contact-subject-error" className="form-field-error" role="alert">
+                {fieldErrors.subject}
+              </span>
+            )}
           </div>
           <div className="form-group">
             <label htmlFor="contact-message">MESSAGE</label>
@@ -888,16 +873,34 @@ const Contact = ({ personalInfo }) => {
               onChange={handleFieldChange("message")}
               placeholder="Tell me about your project..."
               rows={5}
+              minLength={CONTACT_FIELD_LIMITS.message.min}
+              maxLength={CONTACT_FIELD_LIMITS.message.max}
+              className={fieldErrors.message ? "input-invalid" : undefined}
+              aria-invalid={fieldErrors.message ? "true" : undefined}
+              aria-describedby={getDescribedBy("message", true)}
               required
             />
+            <span id="contact-message-hint" className="form-field-hint">
+              <span>
+                {CONTACT_FIELD_LIMITS.message.min}–{CONTACT_FIELD_LIMITS.message.max} characters
+              </span>
+              <span>
+                {form.message.length} / {CONTACT_FIELD_LIMITS.message.max}
+              </span>
+            </span>
+            {fieldErrors.message && (
+              <span id="contact-message-error" className="form-field-error" role="alert">
+                {fieldErrors.message}
+              </span>
+            )}
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} aria-hidden="true" />
-            {submitting ? "SENDING..." : "SEND_MESSAGE"}
-            <ArrowRight size={14} aria-hidden="true" />
+            <Send size={16} />
+            {submitting ? "Sending..." : "Send Message"}
+            <ArrowRight size={14} />
           </button>
         </form>
-      </motion.div>
+      </div>
     </section>
   );
 };
@@ -906,7 +909,7 @@ const Footer = ({ personalInfo }) => (
   <footer className="site-footer">
     <div className="footer-inner">
       <div className="footer-left">
-        <span className="footer-brand">AMAN_KUMAR</span>
+        <span className="footer-brand">Aman Kumar</span>
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
@@ -914,16 +917,16 @@ const Footer = ({ personalInfo }) => (
           <AccessibleLink
             href={personalInfo.github}
             external
-            label="GitHub profile"
-            icon={<Github size={18} />}
+            label="Visit GitHub profile"
+            icon={<GitHubIcon size={18} />}
           />
         )}
         {isValidExternalUrl(personalInfo.linkedin) && (
           <AccessibleLink
             href={personalInfo.linkedin}
             external
-            label="LinkedIn profile"
-            icon={<Linkedin size={18} />}
+            label="Visit LinkedIn profile"
+            icon={<LinkedInIcon size={18} />}
           />
         )}
         <AccessibleLink
