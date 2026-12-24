@@ -2004,9 +2004,23 @@ a.contact-link-item:hover {
 }
 
 .contact-form {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
+}
+
+.form-live-regions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-live-regions--empty {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 .form-success {
@@ -2403,6 +2417,29 @@ a.contact-link-item:hover {
 .form-error-dismiss:hover {
   border-color: #ffb4ae;
   color: #ffb4ae;
+}
+
+.form-error-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.form-error-dismiss:hover {
+  background: rgba(255, 95, 87, 0.16);
+}
+
+.form-error-dismiss:focus-visible {
+  outline: 2px solid #ff5f57;
+  outline-offset: 2px;
 }
 
 .submit-btn:disabled {
