@@ -1,45 +1,162 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 
+const VALID_HASHES = new Set(navLinks.map((link) => link.href));
+const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
+
+const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
+
+const getScrollBehavior = () => {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return "auto";
+  }
+  return "smooth";
+};
+
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeLink, setActiveLink] = useState("#home");
+  const [activeLink, setActiveLink] = useState(() =>
+    typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
+  );
+  const suppressSpyUntilRef = useRef(0);
+
+  const navigateToSection = useCallback((href, { updateHistory = true, smooth = true } = {}) => {
+    const targetHash = resolveSectionHash(href);
+    setMobileOpen(false);
+    setActiveLink(targetHash);
+    suppressSpyUntilRef.current = Date.now() + 600;
+
+    if (updateHistory && window.location.hash !== targetHash) {
+      window.history.pushState(null, "", targetHash);
+    }
+
+    const targetEl = document.getElementById(targetHash.slice(1));
+    if (targetEl) {
+      targetEl.scrollIntoView({
+        behavior: smooth ? getScrollBehavior() : "auto",
+        block: "start",
+      });
+    }
+  }, []);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-      const sections = navLinks.map((l) => l.href.replace("#", ""));
-      for (const sec of [...sections].reverse()) {
-        const el = document.getElementById(sec);
-        if (el && el.getBoundingClientRect().top <= 120) {
-          setActiveLink(`#${sec}`);
-          break;
+    const sectionIds = navLinks.map((link) => link.href.slice(1));
+    const ratios = new Map(sectionIds.map((id) => [id, 0]));
+
+    const updateActiveFromRatios = () => {
+      if (Date.now() < suppressSpyUntilRef.current) {
+        return;
+      }
+
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight > window.innerHeight && scrollBottom >= docHeight - 24) {
+        setActiveLink(LAST_SECTION_HASH);
+        return;
+      }
+
+      if (window.scrollY <= 10) {
+        setActiveLink("#home");
+        return;
+      }
+
+      let bestId = null;
+      let bestRatio = 0;
+      for (const id of sectionIds) {
+        const ratio = ratios.get(id) || 0;
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          bestId = id;
         }
       }
+
+      if (bestId) {
+        setActiveLink(`#${bestId}`);
+      }
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+        updateActiveFromRatios();
+      },
+      {
+        rootMargin: "-72px 0px -30% 0px",
+        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+      }
+    );
+
+    const observedElements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    observedElements.forEach((el) => observer.observe(el));
+
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+      updateActiveFromRatios();
+    };
+
+    const syncFromLocationHash = () => {
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
+      }
+    };
+
+    // Handle initial URL hash on mount
+    if (window.location.hash) {
+      const initialHash = resolveSectionHash(window.location.hash);
+      if (initialHash !== "#home") {
+        suppressSpyUntilRef.current = Date.now() + 600;
+        const targetEl = document.getElementById(initialHash.slice(1));
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      }
+    }
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("hashchange", syncFromLocationHash);
+    window.addEventListener("popstate", syncFromLocationHash);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("hashchange", syncFromLocationHash);
+      window.removeEventListener("popstate", syncFromLocationHash);
+    };
   }, []);
 
   const scrollTo = (href) => {
-    setMobileOpen(false);
-    const el = document.getElementById(href.replace("#", ""));
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    navigateToSection(href, { updateHistory: true, smooth: true });
   };
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
-        <a href="#home" onClick={() => scrollTo("#home")} className="header-brand">
+        <a
+          href="#home"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollTo("#home");
+          }}
+          className="header-brand"
+        >
           <Terminal size={18} className="brand-icon" />
           <span>AMAN_KUMAR</span>
         </a>
 
-        <nav className="header-links-desktop">
+        <nav className="header-links-desktop" aria-label="Primary navigation">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -48,6 +165,7 @@ const Header = () => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
+              aria-current={activeLink === link.href ? "location" : undefined}
               className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
@@ -68,6 +186,7 @@ const Header = () => {
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -89,6 +208,7 @@ const Header = () => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
+                aria-current={activeLink === link.href ? "location" : undefined}
                 className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
@@ -174,7 +294,10 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
               className="cta-primary"
               onClick={(e) => {
                 e.preventDefault();
-                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                if (window.location.hash !== "#contact") {
+                  window.history.pushState(null, "", "#contact");
+                }
+                window.dispatchEvent(new Event("hashchange"));
               }}
             >
               EXECUTE_CONTACT <ArrowRight size={16} />

@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, Background, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
+import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
@@ -123,7 +124,7 @@ function App() {
         <PortfolioProvider>
           <Routes>
             <Route path="/" element={<Portfolio />} />
-            <Route path="*" element={<Portfolio />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </PortfolioProvider>
       </BrowserRouter>

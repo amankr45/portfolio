@@ -22,7 +22,7 @@ export const metrics = [
 
 export const navLinks = [
   { label: "HOME", href: "#home" },
-  { label: "BACKGROUND", href: "#background" },
+  { label: "ABOUT", href: "#about" },
   { label: "PROJECTS", href: "#projects" },
   { label: "SKILLS", href: "#skills" },
   { label: "ACHIEVEMENTS", href: "#achievements" },
