@@ -4,7 +4,6 @@ File Storage Utility
 Handles saving uploaded files.
 """
 
-import shutil
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,10 +17,12 @@ from app.core.upload_config import (
     CERTIFICATE_DIRECTORY,
     COMPANY_DIRECTORY,
     EDUCATION_DIRECTORY,
+    MAX_FILE_SIZE,
     PROFILE_DIRECTORY,
     PROJECT_DIRECTORY,
     RESUME_DIRECTORY,
     TEMP_DIRECTORY,
+    UPLOAD_CHUNK_SIZE,
 )
 
 DIRECTORIES = {
@@ -43,12 +44,23 @@ for directory in DIRECTORIES.values():
     )
 
 
+class FileSizeLimitExceededError(Exception):
+    """
+    Raised when an uploaded file exceeds the configured size limit.
+    """
+
+
 def save_file(
     file: UploadFile,
     folder: UploadFolder,
-) -> str:
+    max_size: int | None = MAX_FILE_SIZE,
+    chunk_size: int = UPLOAD_CHUNK_SIZE,
+) -> tuple[str, int]:
     """
-    Save uploaded file into the specified folder.
+    Stream-save an uploaded file into the specified folder while enforcing
+    an optional maximum byte limit.
+
+    Returns a tuple of (saved_file_path, total_bytes_written).
     """
 
     if folder not in DIRECTORIES:
@@ -57,7 +69,7 @@ def save_file(
         )
 
     extension = Path(
-        file.filename
+        file.filename or ""
     ).suffix.lower()
 
     filename = (
@@ -68,13 +80,31 @@ def save_file(
         DIRECTORIES[folder] / filename
     )
 
-    with destination.open("wb") as buffer:
-        shutil.copyfileobj(
-            file.file,
-            buffer,
-        )
+    if hasattr(file.file, "seekable") and file.file.seekable():
+        file.file.seek(0)
 
-    return str(destination)
+    total_bytes = 0
+
+    try:
+        with destination.open("wb") as buffer:
+            while True:
+                chunk = file.file.read(chunk_size)
+                if not chunk:
+                    break
+
+                total_bytes += len(chunk)
+
+                if max_size is not None and total_bytes > max_size:
+                    raise FileSizeLimitExceededError(
+                        f"File exceeds maximum allowed size of {max_size} bytes."
+                    )
+
+                buffer.write(chunk)
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
+
+    return str(destination), total_bytes
 
 
 def delete_file(

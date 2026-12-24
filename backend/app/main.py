@@ -11,6 +11,12 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import (
     SEED_DATABASE_ON_STARTUP,
 )
+from app.core.upload_config import (
+    MAX_UPLOAD_REQUEST_BODY_SIZE,
+)
+from app.middleware.upload_size_limit import (
+    UploadSizeLimitMiddleware,
+)
 from app.api.achievement import (
     router as achievement_router,
 )
@@ -84,6 +90,11 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+
+app.add_middleware(
+    UploadSizeLimitMiddleware,
+    max_body_size=MAX_UPLOAD_REQUEST_BODY_SIZE,
+)
 
 app.add_middleware(
     CORSMiddleware,
