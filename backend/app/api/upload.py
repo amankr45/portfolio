@@ -16,6 +16,7 @@ from fastapi import (
 from app.constants.upload_folder import (
     UploadFolder,
 )
+from app.core.security import require_admin
 from app.schemas.file import (
     FileUploadResponse,
 )
@@ -37,10 +38,31 @@ def get_upload_service() -> UploadService:
     return UploadService()
 
 
+@router.get(
+    "",
+    dependencies=[Depends(require_admin)],
+)
+def list_uploaded_files(
+    folder: UploadFolder | None = Query(
+        default=None,
+        description="Optional upload folder filter.",
+    ),
+    service: UploadService = Depends(
+        get_upload_service,
+    ),
+):
+    """
+    List uploaded files.
+    """
+
+    return service.list_files(folder=folder)
+
+
 @router.post(
     "",
     response_model=FileUploadResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
 )
 def upload_file(
     folder: UploadFolder,
@@ -62,6 +84,7 @@ def upload_file(
 @router.delete(
     "",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_uploaded_file(
     file_path: str = Query(
