@@ -7,7 +7,30 @@ import {
   ChevronRight, Braces, Server, Wrench, FileText
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidResumeUrl } from "../utils/portfolioAdapter";
+import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
+import AccessibleLink from "./AccessibleLink";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr || typeof dateStr !== "string") return "";
+  const parts = dateStr.split("-");
+  if (parts.length >= 2) {
+    const year = parts[0];
+    const monthIndex = parseInt(parts[1], 10) - 1;
+    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
+      return `${MONTHS[monthIndex]} ${year}`;
+    }
+  }
+  return dateStr;
+};
+
+const formatDateRange = (startDate, endDate, isCurrent) => {
+  const start = formatDateLabel(startDate);
+  const end = isCurrent ? "Present" : formatDateLabel(endDate);
+  if (start && end) return `${start} — ${end}`;
+  return start || end || "";
+};
 
 const iconMap = {
   code: Code2,
@@ -327,20 +350,22 @@ const CareerTimeline = ({
                         <span className="certificate-date">{cert.dateRange}</span>
                       )}
                     </div>
-                    <h3 className="certificate-title">{cert.title}</h3>
-                    <p className="certificate-issuer">
-                      {cert.issuer}
-                      {cert.credentialId ? ` · ID: ${cert.credentialId}` : ""}
-                    </p>
-                    {cert.credentialUrl && (
-                      <a
+                    <h4 className="cert-title">{cert.title}</h4>
+                    <p className="cert-issuer">{cert.issuer}</p>
+                    {cert.credentialId && (
+                      <p className="cert-id">ID: {cert.credentialId}</p>
+                    )}
+                    {hasCredentialUrl && (
+                      <AccessibleLink
                         href={cert.credentialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="certificate-link"
+                        external
+                        icon={<ExternalLink size={13} />}
+                        iconPosition="end"
+                        srSuffix={cert.title ? `for ${cert.title}` : undefined}
+                        className="cert-verify-link"
                       >
-                        VERIFY_CREDENTIAL <ExternalLink size={13} />
-                      </a>
+                        VERIFY_CREDENTIAL
+                      </AccessibleLink>
                     )}
                   </article>
                 ))}
@@ -459,32 +484,31 @@ const Projects = ({ projectsData }) => {
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="filter-meta-actions">
-            <button
-              type="button"
-              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
-              onClick={() => setFeaturedOnly((prev) => !prev)}
-              aria-pressed={featuredOnly}
-            >
-              <Star size={14} />
-              <span>FEATURED</span>
-            </button>
-
-            <span className="filter-result-count" aria-live="polite">
-              SHOWING {filteredProjects.length} OF {projectsData.length}
-            </span>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                className="filter-reset-btn"
-                onClick={resetFilters}
-              >
-                <RotateCcw size={13} />
-                <span>RESET</span>
-              </button>
+            {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
+              <div className="project-links">
+                {isValidExternalUrl(project.github) && (
+                  <AccessibleLink
+                    href={project.github}
+                    external
+                    icon={<Github size={15} />}
+                    srSuffix={project.title ? `for ${project.title}` : undefined}
+                    className="project-link"
+                  >
+                    SOURCE
+                  </AccessibleLink>
+                )}
+                {isValidExternalUrl(project.live) && (
+                  <AccessibleLink
+                    href={project.live}
+                    external
+                    icon={<ExternalLink size={15} />}
+                    srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                    className="project-link live"
+                  >
+                    LIVE
+                  </AccessibleLink>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -731,21 +755,32 @@ const Contact = ({ personalInfo }) => {
             Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
-            <a href={`mailto:${personalInfo.email}`} className="contact-link-item">
-              <Mail size={18} />
+            <AccessibleLink
+              href={`mailto:${personalInfo.email}`}
+              icon={<Mail size={18} />}
+              className="contact-link-item"
+            >
               <span>{personalInfo.email}</span>
-            </a>
+            </AccessibleLink>
             {isValidExternalUrl(personalInfo.linkedin) && (
-              <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-                <Linkedin size={18} />
+              <AccessibleLink
+                href={personalInfo.linkedin}
+                external
+                icon={<Linkedin size={18} />}
+                className="contact-link-item"
+              >
                 <span>LinkedIn</span>
-              </a>
+              </AccessibleLink>
             )}
             {isValidExternalUrl(personalInfo.github) && (
-              <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-                <Github size={18} />
+              <AccessibleLink
+                href={personalInfo.github}
+                external
+                icon={<Github size={18} />}
+                className="contact-link-item"
+              >
                 <span>GitHub</span>
-              </a>
+              </AccessibleLink>
             )}
             <div className="contact-link-item">
               <MapPin size={18} />
@@ -826,26 +861,27 @@ const Footer = ({ personalInfo }) => (
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        {isValidResumeUrl(personalInfo.resumeUrl) && (
-          <a
-            href={personalInfo.resumeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="View Resume"
-            title="View Resume"
-          >
-            <FileText size={18} />
-          </a>
+        {isValidExternalUrl(personalInfo.github) && (
+          <AccessibleLink
+            href={personalInfo.github}
+            external
+            label="GitHub profile"
+            icon={<Github size={18} />}
+          />
         )}
-        <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-          <Github size={18} />
-        </a>
-        <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-          <Linkedin size={18} />
-        </a>
-        <a href={`mailto:${personalInfo.email}`} aria-label="Email">
-          <Mail size={18} />
-        </a>
+        {isValidExternalUrl(personalInfo.linkedin) && (
+          <AccessibleLink
+            href={personalInfo.linkedin}
+            external
+            label="LinkedIn profile"
+            icon={<Linkedin size={18} />}
+          />
+        )}
+        <AccessibleLink
+          href={`mailto:${personalInfo.email}`}
+          label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
+          icon={<Mail size={18} />}
+        />
       </div>
     </div>
     <div className="footer-bar">

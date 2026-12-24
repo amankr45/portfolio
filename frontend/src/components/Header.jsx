@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import AccessibleLink from "./AccessibleLink";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
 
@@ -146,15 +147,13 @@ const Header = () => {
           ))}
         </nav>
 
-        <a
+        <AccessibleLink
           href="https://github.com/amankr45"
-          target="_blank"
-          rel="noopener noreferrer"
+          external
+          label="GitHub profile"
+          icon={<Github size={16} />}
           className="header-github-btn"
-          aria-label="GitHub Profile"
-        >
-          <Github size={16} />
-        </a>
+        />
 
         <button
           className="mobile-menu-btn"
@@ -272,15 +271,27 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
-            {isValidResumeUrl(personalInfo.resumeUrl) && (
-              <a
+            {hasValidResume && (
+              <AccessibleLink
                 href={personalInfo.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                external
+                icon={<ExternalLink size={14} />}
+                iconPosition="end"
                 className="cta-resume"
               >
-                <FileText size={15} /> VIEW_RESUME
-              </a>
+                <FileText size={15} aria-hidden="true" focusable="false" /> VIEW_RESUME
+              </AccessibleLink>
+            )}
+            {hasValidGithub && (
+              <AccessibleLink
+                href={personalInfo.github}
+                external
+                icon={<ExternalLink size={14} />}
+                iconPosition="end"
+                className="cta-secondary"
+              >
+                VIEW_SOURCE
+              </AccessibleLink>
             )}
             <a
               href={personalInfo.github}
@@ -351,15 +362,16 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 {validSocialLinks.map((link) => {
                   const isExternal = isValidExternalUrl(link.url);
                   return (
-                    <a
+                    <AccessibleLink
                       key={link.id || link.platform}
                       href={link.url}
-                      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      external={isExternal}
+                      icon={isExternal ? <ExternalLink size={12} /> : undefined}
+                      iconPosition="end"
                       className="hero-social-pill"
                     >
                       <span>{link.platform}</span>
-                      {isExternal && <ExternalLink size={12} />}
-                    </a>
+                    </AccessibleLink>
                   );
                 })}
               </div>
