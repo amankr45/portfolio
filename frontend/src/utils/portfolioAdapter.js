@@ -8,14 +8,35 @@
 import * as mockData from '../data/mock';
 
 /**
- * Check whether an external URL is valid and non-placeholder
- * Filters out null, undefined, empty strings, and '#' dead anchors.
+ * Validate external HTTP/HTTPS URLs (rejects '#', empty strings, and non-HTTP schemes)
  */
 export const isValidExternalUrl = (url) => {
   if (typeof url !== 'string') return false;
   const trimmed = url.trim();
-  return trimmed.length > 0 && trimmed !== '#';
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed);
 };
+
+/**
+ * Return trimmed valid HTTP/HTTPS URL or null
+ */
+export const sanitizeExternalUrl = (url) =>
+  isValidExternalUrl(url) ? url.trim() : null;
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:)
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
+const sanitizeSocialUrl = (url) => (isValidSocialUrl(url) ? url.trim() : null);
+
+const sortByDisplayOrder = (items) =>
+  [...items].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 
 /**
  * Normalize a project status string into a CSS modifier class name

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, Contact, Footer, Projects, Skills } from "./components/Sections";
+import { About, Achievements, Background, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";

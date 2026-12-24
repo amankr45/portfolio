@@ -1,14 +1,30 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
+
+const VALID_HASHES = new Set(navLinks.map((link) => link.href));
+const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
+
+const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
+
+const getScrollBehavior = () => {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return "auto";
+  }
+  return "smooth";
+};
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeLink, setActiveLink] = useState("#home");
+  const [activeLink, setActiveLink] = useState(() =>
+    typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
+  );
+  const suppressSpyUntilRef = useRef(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -16,6 +32,15 @@ const Header = () => {
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
+    if (isProjectDetailRoute) {
+      const handleDetailScroll = () => {
+        setScrolled(window.scrollY > 50);
+      };
+      handleDetailScroll();
+      window.addEventListener("scroll", handleDetailScroll, { passive: true });
+      return () => window.removeEventListener("scroll", handleDetailScroll);
+    }
+
     const sectionIds = navLinks.map((link) => link.href.slice(1));
     const ratios = new Map(sectionIds.map((id) => [id, 0]));
 
@@ -71,16 +96,18 @@ const Header = () => {
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
-      if (isProjectDetailRoute) return;
-      const sections = navLinks.map((l) => l.href.replace("#", ""));
-      for (const sec of [...sections].reverse()) {
-        const el = document.getElementById(sec);
-        if (el && el.getBoundingClientRect().top <= 120) {
-          setActiveLink(`#${sec}`);
-          break;
-        }
+      updateActiveFromRatios();
+    };
+
+    const syncFromLocationHash = () => {
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
       }
-    }
+    };
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -93,8 +120,6 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {

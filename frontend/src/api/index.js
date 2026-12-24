@@ -8,5 +8,6 @@ export { default as apiClient } from './client';
 
 export {
   getPortfolio,
+  getProjectById,
   createContact,
 } from './portfolio';

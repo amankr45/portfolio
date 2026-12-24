@@ -1,10 +1,10 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, Briefcase, Award, Calendar
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -13,6 +13,28 @@ import {
   isValidExternalUrl,
 } from "../utils/portfolioAdapter";
 import ProjectCover from "./ProjectCover";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr || typeof dateStr !== "string") return "";
+  const parts = dateStr.split("-");
+  if (parts.length >= 2) {
+    const year = parts[0];
+    const monthIndex = parseInt(parts[1], 10) - 1;
+    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
+      return `${MONTHS[monthIndex]} ${year}`;
+    }
+  }
+  return dateStr;
+};
+
+const formatDateRange = (startDate, endDate, isCurrent) => {
+  const start = formatDateLabel(startDate);
+  const end = isCurrent ? "Present" : formatDateLabel(endDate);
+  if (start && end) return `${start} — ${end}`;
+  return start || end || "";
+};
 
 const iconMap = {
   code: Code2,
@@ -107,6 +129,167 @@ const About = ({ aboutData }) => {
           ))}
         </div>
       </motion.div>
+    </section>
+  );
+};
+
+const Background = ({ experiencesData = [], educationsData = [], certificatesData = [] }) => {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, margin: "-80px" });
+
+  const experiences = [...(experiencesData || [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+  const educations = [...(educationsData || [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+  const certificates = [...(certificatesData || [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+
+  if (experiences.length === 0 && educations.length === 0 && certificates.length === 0) {
+    return null;
+  }
+
+  return (
+    <section id="background" className="background-section">
+      <SectionHeader
+        title="BACKGROUND"
+        subtitle="Work experience, education history, and credentials"
+      />
+      <div ref={ref} className="background-content">
+        {experiences.length > 0 && (
+          <div className="background-subsection">
+            <div className="background-sub-header">
+              <Briefcase size={16} className="cat-icon" />
+              <span>EXPERIENCE</span>
+            </div>
+            <div className="timeline-list">
+              {experiences.map((exp, i) => (
+                <motion.article
+                  key={exp.id ?? `${exp.companyName}-${i}`}
+                  className="timeline-card"
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={isInView ? { opacity: 1, y: 0 } : {}}
+                  transition={{ duration: 0.45, delay: 0.1 * i }}
+                >
+                  <div className="timeline-header">
+                    <div>
+                      <h3 className="timeline-title">{exp.position}</h3>
+                      <p className="timeline-org">{exp.companyName}</p>
+                    </div>
+                    {exp.employmentType && (
+                      <span className="timeline-badge">{exp.employmentType}</span>
+                    )}
+                  </div>
+                  <div className="timeline-meta">
+                    <span className="timeline-meta-item">
+                      <Calendar size={13} />
+                      {formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking)}
+                    </span>
+                    {exp.location && (
+                      <span className="timeline-meta-item">
+                        <MapPin size={13} />
+                        {exp.location}
+                      </span>
+                    )}
+                  </div>
+                  {exp.description && <p className="timeline-desc">{exp.description}</p>}
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {educations.length > 0 && (
+          <div className="background-subsection">
+            <div className="background-sub-header">
+              <GraduationCap size={16} className="cat-icon" />
+              <span>EDUCATION</span>
+            </div>
+            <div className="timeline-list">
+              {educations.map((edu, i) => (
+                <motion.article
+                  key={edu.id ?? `${edu.institutionName}-${i}`}
+                  className="timeline-card"
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={isInView ? { opacity: 1, y: 0 } : {}}
+                  transition={{ duration: 0.45, delay: 0.1 * i }}
+                >
+                  <div className="timeline-header">
+                    <div>
+                      <h3 className="timeline-title">
+                        {edu.degree}
+                        {edu.fieldOfStudy ? ` — ${edu.fieldOfStudy}` : ""}
+                      </h3>
+                      <p className="timeline-org">{edu.institutionName}</p>
+                    </div>
+                    {edu.grade && <span className="timeline-badge">{edu.grade}</span>}
+                  </div>
+                  <div className="timeline-meta">
+                    <span className="timeline-meta-item">
+                      <Calendar size={13} />
+                      {formatDateRange(edu.startDate, edu.endDate, edu.currentlyStudying)}
+                    </span>
+                    {edu.location && (
+                      <span className="timeline-meta-item">
+                        <MapPin size={13} />
+                        {edu.location}
+                      </span>
+                    )}
+                  </div>
+                  {edu.description && <p className="timeline-desc">{edu.description}</p>}
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {certificates.length > 0 && (
+          <div className="background-subsection">
+            <div className="background-sub-header">
+              <Award size={16} className="cat-icon" />
+              <span>CERTIFICATES</span>
+            </div>
+            <div className="certificates-grid">
+              {certificates.map((cert, i) => {
+                const hasCredentialUrl = isValidExternalUrl(cert.credentialUrl);
+                return (
+                  <motion.article
+                    key={cert.id ?? `${cert.title}-${i}`}
+                    className="certificate-card"
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={isInView ? { opacity: 1, y: 0 } : {}}
+                    transition={{ duration: 0.45, delay: 0.1 * i }}
+                  >
+                    <div className="cert-header">
+                      <Award size={18} className="cat-icon" />
+                      {cert.issueDate && (
+                        <span className="cert-date">{formatDateLabel(cert.issueDate)}</span>
+                      )}
+                    </div>
+                    <h4 className="cert-title">{cert.title}</h4>
+                    <p className="cert-issuer">{cert.issuer}</p>
+                    {cert.credentialId && (
+                      <p className="cert-id">ID: {cert.credentialId}</p>
+                    )}
+                    {hasCredentialUrl && (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="cert-verify-link"
+                      >
+                        VERIFY_CREDENTIAL <ExternalLink size={13} />
+                      </a>
+                    )}
+                  </motion.article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 };
