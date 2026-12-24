@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ExternalLink, ArrowRight, Terminal } from "lucide-react";
+import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
+import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 
 const Header = ({ personalInfo }) => {
   const githubUrl = personalInfo?.github || "https://github.com/amankr45";
@@ -113,9 +114,20 @@ const Header = ({ personalInfo }) => {
   );
 };
 
-const Hero = ({ personalInfo, metrics }) => {
+const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
   const [typedIndex, setTypedIndex] = useState(0);
   const statusText = "Available for work";
+  const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
+  const hasValidGithub = isValidExternalUrl(personalInfo?.github);
+  const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
+    ? educationsData[0]
+    : null;
+  const educationSummary = primaryEducation
+    ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(" — ")
+    : null;
+  const validSocialLinks = Array.isArray(socialLinksData)
+    ? socialLinksData.filter((link) => isValidSocialUrl(link?.url))
+    : [];
 
   useEffect(() => {
     if (typedIndex < statusText.length) {
@@ -180,14 +192,26 @@ const Hero = ({ personalInfo, metrics }) => {
             >
               Get in Touch <ArrowRight size={16} />
             </a>
-            <a
-              href={personalInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cta-secondary"
-            >
-              View Source <ExternalLink size={14} />
-            </a>
+            {hasValidResume && (
+              <a
+                href={personalInfo.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cta-resume"
+              >
+                <FileText size={15} /> View Resume <ExternalLink size={14} />
+              </a>
+            )}
+            {hasValidGithub && (
+              <a
+                href={personalInfo.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cta-secondary"
+              >
+                View Source <ExternalLink size={14} />
+              </a>
+            )}
           </motion.div>
         </div>
 
@@ -229,11 +253,39 @@ const Hero = ({ personalInfo, metrics }) => {
               <p><span className="t-prompt">$</span> cat profile.json</p>
               <p className="t-output">{'{'}</p>
               <p className="t-output">&nbsp;&nbsp;"name": "{personalInfo.name}",</p>
-              <p className="t-output">&nbsp;&nbsp;"role": "Full-Stack Dev",</p>
-              <p className="t-output">&nbsp;&nbsp;"status": "<span className="t-active">available</span>"</p>
+              {personalInfo.tagline && (
+                <p className="t-output">&nbsp;&nbsp;"role": "{personalInfo.tagline}",</p>
+              )}
+              {personalInfo.location && (
+                <p className="t-output">&nbsp;&nbsp;"location": "{personalInfo.location}",</p>
+              )}
+              {educationSummary && (
+                <p className="t-output">&nbsp;&nbsp;"education": "{educationSummary}",</p>
+              )}
+              {personalInfo.status && (
+                <p className="t-output">&nbsp;&nbsp;"status": "<span className="t-active">{personalInfo.status}</span>"</p>
+              )}
               <p className="t-output">{'}'}</p>
               <p><span className="t-prompt">$</span> <span className="cursor-blink">_</span></p>
             </div>
+            {validSocialLinks.length > 0 && (
+              <div className="hero-social-links">
+                {validSocialLinks.map((link) => {
+                  const isExternal = isValidExternalUrl(link.url);
+                  return (
+                    <a
+                      key={link.id || link.platform}
+                      href={link.url}
+                      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="hero-social-pill"
+                    >
+                      <span>{link.platform}</span>
+                      {isExternal && <ExternalLink size={12} />}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
