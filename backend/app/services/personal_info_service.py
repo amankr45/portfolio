@@ -14,6 +14,7 @@ from app.repositories.personal_info_repository import (
 )
 from app.schemas.personal_info import (
     PersonalInfoCreate,
+    PersonalInfoUpdate,
 )
 
 
@@ -75,3 +76,25 @@ class PersonalInfoService:
             )
 
         return profile
+
+    def update(
+        self,
+        data: PersonalInfoUpdate,
+    ) -> PersonalInfo:
+        """
+        Update personal profile in place.
+        """
+
+        profile = self.get_profile()
+        updates = data.model_dump(exclude_unset=True)
+
+        url_fields = {"github", "linkedin", "resume_url"}
+        for field, value in updates.items():
+            if value is None:
+                continue
+            if field in url_fields:
+                setattr(profile, field, str(value))
+            else:
+                setattr(profile, field, value)
+
+        return self.repository.update(profile)

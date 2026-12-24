@@ -16,6 +16,7 @@ from app.repositories.experience_repository import (
 )
 from app.schemas.experience import (
     ExperienceCreate,
+    ExperienceUpdate,
 )
 
 
@@ -95,6 +96,42 @@ class ExperienceService:
             )
 
         return experience
+
+    def update(
+        self,
+        experience_id: int,
+        data: ExperienceUpdate,
+    ) -> Experience:
+        """
+        Update experience in place.
+        """
+
+        experience = self.find_by_id(experience_id)
+        updates = data.model_dump(exclude_unset=True)
+
+        if (
+            "company_name" in updates
+            and updates["company_name"] != experience.company_name
+        ):
+            existing = self.repository.find_by_company_name(
+                updates["company_name"]
+            )
+            if existing and existing.id != experience.id:
+                raise DuplicateResourceException(
+                    "Experience already exists."
+                )
+
+        for field, value in updates.items():
+            if field == "company_logo":
+                setattr(
+                    experience,
+                    field,
+                    str(value) if value is not None else None,
+                )
+            else:
+                setattr(experience, field, value)
+
+        return self.repository.update(experience)
 
     def delete(
         self,

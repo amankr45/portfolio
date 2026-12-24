@@ -43,6 +43,37 @@ class SocialLinkCreate(BaseModel):
     )
 
 
+class SocialLinkUpdate(BaseModel):
+    """
+    Partial update schema for Social Link.
+    """
+
+    platform: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+    )
+
+    url: HttpUrl | None = None
+
+    icon: str | None = Field(
+        default=None,
+        max_length=255,
+    )
+
+    username: str | None = Field(
+        default=None,
+        max_length=150,
+    )
+
+    featured: bool | None = None
+
+    display_order: int | None = Field(
+        default=None,
+        ge=0,
+    )
+
+
 class SocialLinkResponse(BaseModel):
     """
     Social Link response schema.
