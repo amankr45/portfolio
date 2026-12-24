@@ -81,27 +81,13 @@ const Header = () => {
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
-      updateActiveFromRatios();
-    };
-
-    const syncFromLocationHash = () => {
-      const targetHash = resolveSectionHash(window.location.hash);
-      setActiveLink(targetHash);
-      suppressSpyUntilRef.current = Date.now() + 600;
-      const targetEl = document.getElementById(targetHash.slice(1));
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
-      }
-    };
-
-    // Handle initial URL hash on mount
-    if (window.location.hash) {
-      const initialHash = resolveSectionHash(window.location.hash);
-      if (initialHash !== "#home") {
-        suppressSpyUntilRef.current = Date.now() + 600;
-        const targetEl = document.getElementById(initialHash.slice(1));
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+      if (isProjectDetailRoute) return;
+      const sections = navLinks.map((l) => l.href.replace("#", ""));
+      for (const sec of [...sections].reverse()) {
+        const el = document.getElementById(sec);
+        if (el && el.getBoundingClientRect().top <= 120) {
+          setActiveLink(`#${sec}`);
+          break;
         }
       }
     }
@@ -117,7 +103,9 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, []);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
     const targetHash = resolveSectionHash(href);
@@ -131,7 +119,7 @@ const Header = () => {
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
         <a
-          href="#home"
+          href="/#home"
           onClick={(e) => {
             e.preventDefault();
             scrollTo("#home");
@@ -146,13 +134,12 @@ const Header = () => {
           {navLinks.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={`/${link.href}`}
               onClick={(e) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              aria-current={activeLink === link.href ? "location" : undefined}
-              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -164,6 +151,7 @@ const Header = () => {
           target="_blank"
           rel="noopener noreferrer"
           className="header-github-btn"
+          aria-label="GitHub Profile"
         >
           <Github size={16} />
         </a>
@@ -189,13 +177,12 @@ const Header = () => {
             {navLinks.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
+                href={`/${link.href}`}
                 onClick={(e) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                aria-current={activeLink === link.href ? "location" : undefined}
-                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
@@ -285,26 +272,24 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
             >
               EXECUTE_CONTACT <ArrowRight size={16} />
             </a>
-            {hasValidResume && (
+            {isValidResumeUrl(personalInfo.resumeUrl) && (
               <a
                 href={personalInfo.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="cta-resume"
               >
-                <FileText size={15} /> VIEW_RESUME <ExternalLink size={14} />
+                <FileText size={15} /> VIEW_RESUME
               </a>
             )}
-            {hasValidGithub && (
-              <a
-                href={personalInfo.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cta-secondary"
-              >
-                VIEW_SOURCE <ExternalLink size={14} />
-              </a>
-            )}
+            <a
+              href={personalInfo.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta-secondary"
+            >
+              VIEW_SOURCE <ExternalLink size={14} />
+            </a>
           </motion.div>
         </div>
 

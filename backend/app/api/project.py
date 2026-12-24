@@ -6,6 +6,7 @@ REST API endpoints for Project.
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.auth import require_admin
 from app.core.dependencies import get_project_service
 from app.core.security import require_admin
 from app.schemas.project import (
