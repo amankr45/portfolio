@@ -65,5 +65,4 @@ class Skill(Base):
 
     category: Mapped["SkillCategory"] = relationship(
         back_populates="skills",
-        lazy="selectin",
     )

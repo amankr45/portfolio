@@ -77,6 +77,28 @@ class SkillCategoryRepository(
             ).scalars().all()
         )
 
+    def exists_by_id(
+        self,
+        category_id: int,
+    ) -> bool:
+        """
+        Return whether a category with the given id exists.
+        """
+
+        stmt = (
+            select(SkillCategory.id)
+            .where(
+                SkillCategory.id == category_id,
+            )
+        )
+
+        return (
+            self.db.execute(
+                stmt,
+            ).scalar_one_or_none()
+            is not None
+        )
+
     def find_by_id(
         self,
         category_id: int,
