@@ -1,13 +1,19 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
   ChevronRight, Braces, Server, Wrench, FileText
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidResumeUrl } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  getStatusClassName,
+  isValidExternalUrl,
+  isValidResumeUrl,
+} from "../utils/portfolioAdapter";
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,

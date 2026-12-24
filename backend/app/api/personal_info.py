@@ -3,7 +3,6 @@ Personal Information API
 """
 
 from fastapi import APIRouter, Depends, status
-from app.core.auth import require_admin
 from app.core.dependencies import get_personal_info_service
 from app.core.security import require_admin
 from app.schemas.personal_info import (

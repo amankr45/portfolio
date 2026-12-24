@@ -118,6 +118,29 @@ export const isValidExternalUrl = (url) => {
 };
 
 /**
+ * Return a trimmed valid HTTP/HTTPS URL, resolved upload path, or null.
+ */
+export const sanitizeExternalUrl = (url) => {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return null;
+  if (trimmed.startsWith('/uploads/')) {
+    return resolveAssetUrl(trimmed);
+  }
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+};
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:).
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
+/**
  * Normalize a project status string into a CSS modifier class name
  */
 export const getStatusClassName = (status) => {
