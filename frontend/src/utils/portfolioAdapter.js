@@ -200,8 +200,20 @@ export const adaptPortfolioResponse = (backendData) => {
     : mockData.personalInfo;
 
   // Transform projects data
-  const projectsData = backendData?.projects
-    ? backendData.projects.map(adaptProject)
+  const projectsData = Array.isArray(backendData?.projects)
+    ? backendData.projects.map((project) => ({
+        id: project.id,
+        title: project.title,
+        codeName: project.code_name,
+        description: project.description,
+        techStack: (project.technologies || []).map((t) => t.technology || t.name),
+        highlights: (project.highlights || []).map((h) => h.highlight || h.text),
+        github: sanitizeExternalUrl(project.github_url),
+        live: sanitizeExternalUrl(project.live_url),
+        image: sanitizeExternalUrl(project.image_url),
+        status: project.status || 'ACTIVE',
+        featured: project.featured || false,
+      }))
     : mockData.projectsData;
 
   // Transform skills data - group by category

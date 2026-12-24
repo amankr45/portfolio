@@ -49,65 +49,21 @@ POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 # ==========================================================
-# Authentication
+# Authentication & JWT
 # ==========================================================
+
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+
+JWT_SECRET_KEY = os.getenv(
+    "JWT_SECRET_KEY",
+    "portfolio-dev-secret-key-change-in-production",
+)
 
 JWT_ALGORITHM = "HS256"
 
-DEFAULT_JWT_ACCESS_TOKEN_EXPIRE_MINUTES = 30
-
-
-def get_jwt_secret_key() -> str | None:
-    """
-    Return the JWT signing secret from environment variables.
-    Returns None when unset or blank so authentication fails closed.
-    """
-
-    value = os.getenv("JWT_SECRET_KEY", "").strip()
-    return value or None
-
-
-def get_admin_username() -> str | None:
-    """
-    Return the configured administrator username from environment variables.
-    Returns None when unset or blank so authentication fails closed.
-    """
-
-    value = os.getenv("ADMIN_USERNAME", "").strip()
-    return value or None
-
-
-def get_admin_password_hash() -> str | None:
-    """
-    Return the configured administrator bcrypt password hash from environment variables.
-    Returns None when unset or blank so authentication fails closed.
-    """
-
-    value = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
-    return value or None
-
-
-def get_jwt_access_token_expire_minutes() -> int:
-    """
-    Return the JWT access token lifetime in minutes.
-    """
-
-    raw_value = os.getenv(
-        "JWT_ACCESS_TOKEN_EXPIRE_MINUTES",
-        str(DEFAULT_JWT_ACCESS_TOKEN_EXPIRE_MINUTES),
-    ).strip()
-
-    try:
-        minutes = int(raw_value)
-    except ValueError as exc:
-        raise RuntimeError(
-            "JWT_ACCESS_TOKEN_EXPIRE_MINUTES must be a positive integer",
-        ) from exc
-
-    if minutes <= 0:
-        raise RuntimeError(
-            "JWT_ACCESS_TOKEN_EXPIRE_MINUTES must be a positive integer",
-        )
-
-    return minutes
+JWT_EXPIRE_MINUTES = int(
+    os.getenv("JWT_EXPIRE_MINUTES", "1440")
+)
 

@@ -1,16 +1,18 @@
 """
 Authentication API
 
-REST API endpoints for administrator authentication.
+REST API endpoints for admin authentication.
 """
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.auth import (
-    authenticate_admin,
+from app.core.security import (
     create_access_token,
+    require_admin,
+    verify_admin_credentials,
 )
 from app.schemas.auth import (
+    AdminUserResponse,
     LoginRequest,
     TokenResponse,
 )
@@ -24,26 +26,38 @@ router = APIRouter(
 @router.post(
     "/login",
     response_model=TokenResponse,
-    status_code=status.HTTP_200_OK,
 )
 def login(
-    credentials: LoginRequest,
+    payload: LoginRequest,
 ):
     """
-    Authenticate administrator credentials and issue a signed JWT.
+    Authenticate portfolio owner and return a JWT access token.
     """
 
-    admin_subject = authenticate_admin(
-        username=credentials.username,
-        password=credentials.password,
-    )
+    if not verify_admin_credentials(payload.username, payload.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
-    access_token, expires_in = create_access_token(
-        subject=admin_subject,
-    )
-
+    token = create_access_token(subject=payload.username)
     return TokenResponse(
-        access_token=access_token,
+        access_token=token,
         token_type="bearer",
-        expires_in=expires_in,
+        username=payload.username,
     )
+
+
+@router.get(
+    "/me",
+    response_model=AdminUserResponse,
+)
+def get_current_admin(
+    username: str = Depends(require_admin),
+):
+    """
+    Return the currently authenticated admin user.
+    """
+
+    return AdminUserResponse(username=username)

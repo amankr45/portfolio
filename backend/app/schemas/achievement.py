@@ -50,6 +50,40 @@ class AchievementCreate(BaseModel):
     )
 
 
+class AchievementUpdate(BaseModel):
+    """
+    Partial update schema for Achievement.
+    """
+
+    title: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+    )
+
+    description: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=3000,
+    )
+
+    issuer: str | None = Field(
+        default=None,
+        max_length=200,
+    )
+
+    achievement_date: date | None = None
+
+    image_url: HttpUrl | None = None
+
+    featured: bool | None = None
+
+    display_order: int | None = Field(
+        default=None,
+        ge=0,
+    )
+
+
 class AchievementResponse(BaseModel):
     """
     Achievement response schema.

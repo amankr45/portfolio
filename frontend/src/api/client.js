@@ -76,7 +76,9 @@ apiClient.interceptors.response.use(
     // Handle 401 Unauthorized globally
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token');
-      window.location.href = '/login'; // Redirect to login if needed
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
 
     // Return error with consistent format

@@ -20,6 +20,20 @@ class SkillCategoryCreate(BaseModel):
     display_order: int = 0
 
 
+class SkillCategoryUpdate(BaseModel):
+    """
+    Partial update schema for Skill Category.
+    """
+
+    name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=100,
+    )
+
+    display_order: int | None = None
+
+
 class SkillCategoryResponse(BaseModel):
     """
     Response schema.

@@ -1,19 +1,29 @@
-import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
-import { isValidResumeUrl } from "../utils/portfolioAdapter";
+import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
+import { scrollToSection } from "../utils/scrollToSection";
+
+const VALID_HASHES = new Set(navLinks.map((link) => link.href));
+const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
+
+const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
+
+const getScrollBehavior = () => {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return "auto";
+  }
+  return "smooth";
+};
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeLink, setActiveLink] = useState("#home");
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const isProjectDetailRoute = location.pathname.startsWith("/projects");
-  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
+  const [activeLink, setActiveLink] = useState(() =>
+    typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
+  );
+  const suppressSpyUntilRef = useRef(0);
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
@@ -98,14 +108,11 @@ const Header = () => {
   }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
+    const targetHash = resolveSectionHash(href);
     setMobileOpen(false);
-    const targetId = href.replace("#", "");
-    if (location.pathname !== "/") {
-      navigate(`/${href}`, { state: { scrollTo: targetId } });
-      return;
-    }
-    const el = document.getElementById(targetId);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveLink(targetHash);
+    suppressSpyUntilRef.current = Date.now() + 600;
+    scrollToSection(targetHash);
   };
 
   return (
