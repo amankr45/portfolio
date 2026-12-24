@@ -34,6 +34,56 @@ class ContactCreate(BaseModel):
     )
 
 
+class FieldConstraints(BaseModel):
+    """
+    Length constraints for a single contact form field.
+    """
+
+    min_length: int | None = None
+    max_length: int | None = None
+
+
+class ContactConstraintsResponse(BaseModel):
+    """
+    Authoritative validation constraints derived from ContactCreate.
+    """
+
+    name: FieldConstraints
+    email: FieldConstraints
+    subject: FieldConstraints
+    message: FieldConstraints
+
+
+def _extract_field_constraints(field_name: str) -> FieldConstraints:
+    field_info = ContactCreate.model_fields[field_name]
+    min_length: int | None = None
+    max_length: int | None = None
+
+    for meta in field_info.metadata:
+        if hasattr(meta, "min_length") and meta.min_length is not None:
+            min_length = meta.min_length
+        if hasattr(meta, "max_length") and meta.max_length is not None:
+            max_length = meta.max_length
+
+    return FieldConstraints(
+        min_length=min_length,
+        max_length=max_length,
+    )
+
+
+def get_contact_constraints() -> ContactConstraintsResponse:
+    """
+    Build contact field constraints directly from ContactCreate metadata.
+    """
+
+    return ContactConstraintsResponse(
+        name=_extract_field_constraints("name"),
+        email=_extract_field_constraints("email"),
+        subject=_extract_field_constraints("subject"),
+        message=_extract_field_constraints("message"),
+    )
+
+
 class ContactUpdate(BaseModel):
     """
     Partial update schema for Contact.

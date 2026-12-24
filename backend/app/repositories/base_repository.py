@@ -4,10 +4,12 @@ Generic Base Repository
 Provides common CRUD operations for all repositories.
 """
 
+from collections.abc import Sequence
 from typing import Generic, TypeVar
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.db.base import Base
 
@@ -28,9 +30,13 @@ class BaseRepository(
         self,
         db: Session,
         model: type[T],
+        load_options: Sequence[ExecutableOption] | None = None,
     ):
         self.db: Session = db
         self.model: type[T] = model
+        self.load_options: tuple[ExecutableOption, ...] = tuple(
+            load_options or (),
+        )
 
     def save(
         self,
@@ -61,6 +67,11 @@ class BaseRepository(
                 self.model.id == entity_id,
             )
         )
+
+        if self.load_options:
+            stmt = stmt.options(
+                *self.load_options,
+            )
 
         return self.db.execute(
             stmt,
@@ -118,3 +129,72 @@ class BaseRepository(
 
         self.db.delete(entity)
         self.db.commit()
+
+
+class OrderedRepository(
+    BaseRepository[T],
+):
+    """
+    Repository for models ordered by display_order.
+    """
+
+    def find_all_ordered(
+        self,
+    ) -> list[T]:
+        """
+        Return all entities ordered by display order.
+        """
+
+        stmt = (
+            select(self.model)
+            .order_by(
+                self.model.display_order,
+            )
+        )
+
+        if self.load_options:
+            stmt = stmt.options(
+                *self.load_options,
+            )
+
+        return list(
+            self.db.execute(
+                stmt,
+            ).scalars().all()
+        )
+
+
+class FeaturedRepository(
+    OrderedRepository[T],
+):
+    """
+    Repository for ordered models with a featured flag.
+    """
+
+    def find_featured(
+        self,
+    ) -> list[T]:
+        """
+        Return featured entities ordered by display order.
+        """
+
+        stmt = (
+            select(self.model)
+            .where(
+                self.model.featured.is_(True),
+            )
+            .order_by(
+                self.model.display_order,
+            )
+        )
+
+        if self.load_options:
+            stmt = stmt.options(
+                *self.load_options,
+            )
+
+        return list(
+            self.db.execute(
+                stmt,
+            ).scalars().all()
+        )

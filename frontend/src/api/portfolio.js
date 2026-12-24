@@ -170,6 +170,8 @@ export const deleteSocialLink = (id) => apiClient.delete(`/social-links/${id}`);
 
 export const getContacts = () => apiClient.get('/contacts');
 
+export const getContactConstraints = () => apiClient.get('/contacts/constraints');
+
 export const createContact = (data) => apiClient.post('/contacts', data);
 
 export const updateContact = (id, data) =>
