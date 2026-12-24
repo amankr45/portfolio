@@ -117,6 +117,25 @@ export const isValidExternalUrl = (url) => {
   return trimmed.length > 0 && trimmed !== '#';
 };
 
+export const sanitizeExternalUrl = (url) => {
+  if (!isValidExternalUrl(url)) return null;
+  return url.trim();
+};
+
+export const isValidSocialUrl = (url) => {
+  if (!isValidExternalUrl(url)) return false;
+  const trimmed = url.trim();
+  if (trimmed.toLowerCase().startsWith('mailto:')) {
+    return trimmed.length > 'mailto:'.length;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Return trimmed valid external URL or null
  */
@@ -355,7 +374,7 @@ export const getErrorMessage = (error) => {
   // Handle standardized error format from API client
   if (error.message) return error.message;
 
-  // Handle axios error
+  // Handle nested response error payload
   if (error.response?.data?.error) return error.response.data.error;
 
   return 'Failed to load portfolio data. Please try again.';

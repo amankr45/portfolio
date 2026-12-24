@@ -1,19 +1,21 @@
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-react";
+import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
 import AccessibleLink from "./AccessibleLink";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
+import { useLocation, useNavigate } from "../utils/router";
 
 const VALID_HASHES = new Set(navLinks.map((link) => link.href));
 const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
 
 const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
 
-const Header = ({ personalInfo }) => {
-  const githubUrl = personalInfo?.github || "https://github.com/amankr45";
+const Header = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isProjectDetailRoute = location.pathname.startsWith("/projects/");
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState(() =>
@@ -21,19 +23,18 @@ const Header = ({ personalInfo }) => {
   );
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
-  const location = useLocation();
-  const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
-    let rafId = null;
+    const syncFromLocationHash = () => {
+      setActiveLink(resolveSectionHash(window.location.hash));
+    };
 
-    const handleScrollFrame = () => {
-      rafId = null;
-      const isScrolled = window.scrollY > 50;
-      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
+    const sectionIds = navLinks.map((link) => link.href.slice(1));
+    const ratios = new Map(sectionIds.map((id) => [id, 0]));
 
-      if (Date.now() < suppressSpyUntilRef.current) {
+    const updateActiveFromRatios = () => {
+      if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
         return;
       }
 
@@ -153,13 +154,24 @@ const Header = ({ personalInfo }) => {
       }
     }
 
-    const syncFromLocationHash = () => {
-      setActiveLink(resolveSectionHash(window.location.hash));
-    };
+    if (!isProjectDetailRoute) {
+      const observedElements = sectionIds
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+      observedElements.forEach((el) => observer.observe(el));
+    }
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
-      updateActiveFromRatios();
+      if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) return;
+      const sections = navLinks.map((l) => l.href.replace("#", ""));
+      for (const sec of [...sections].reverse()) {
+        const el = document.getElementById(sec);
+        if (el && el.getBoundingClientRect().top <= 120) {
+          setActiveLink(`#${sec}`);
+          break;
+        }
+      }
     };
 
     handleScroll();
@@ -178,25 +190,17 @@ const Header = ({ personalInfo }) => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, []);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setMobileOpen(false);
-        mobileMenuBtnRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mobileOpen]);
+  }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
     const targetHash = resolveSectionHash(href);
     setMobileOpen(false);
     setActiveLink(targetHash);
     suppressSpyUntilRef.current = Date.now() + 600;
+    if (isProjectDetailRoute) {
+      navigate(`/${targetHash}`, { state: { scrollTo: targetHash.slice(1) } });
+      return;
+    }
     scrollToSection(targetHash);
   };
 
@@ -254,20 +258,17 @@ const Header = ({ personalInfo }) => {
         </button>
       </div>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.nav
-            id="mobile-navigation"
-            aria-label="Mobile navigation"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mobile-menu"
-          >
+      <div
+        className={`mobile-menu ${mobileOpen ? "mobile-menu-open" : ""}`}
+        aria-hidden={!mobileOpen}
+      >
+        <div className="mobile-menu-inner">
+          <div className="mobile-menu-links">
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={`/${link.href}`}
+                tabIndex={mobileOpen ? 0 : -1}
                 onClick={(e) => {
                   e.preventDefault();
                   scrollTo(link.href);
@@ -277,18 +278,9 @@ const Header = ({ personalInfo }) => {
                 {link.label}
               </a>
             ))}
-            <AccessibleLink
-              href={githubUrl}
-              external
-              icon={<GitHubIcon size={16} />}
-              onClick={() => setMobileOpen(false)}
-              className="mobile-link mobile-github-link"
-            >
-              <span>GitHub</span>
-            </AccessibleLink>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      </div>
     </header>
   );
 };
@@ -327,47 +319,27 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
       <div className="hero-bg-grid" />
       <div className="hero-content">
         <div className="hero-left">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            className="hero-status"
-          >
+          <div className="hero-status">
             <span className="status-line" />
             <span className="status-text">
               {displayedStatusText}
               <span className="cursor-blink">_</span>
             </span>
-          </motion.div>
+          </div>
 
-          <motion.h1
-            className="hero-title"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-          >
+          <h1 className="hero-title">
             {personalInfo.heroTitle[0]}
             <br />
             <span className="hero-accent">{personalInfo.heroTitle[1]}</span>
             <br />
             {personalInfo.heroTitle[2]}
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            className="hero-desc"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-          >
+          <p className="hero-desc">
             {personalInfo.heroDescription}
-          </motion.p>
+          </p>
 
-          <motion.div
-            className="hero-ctas"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.7 }}
-          >
+          <div className="hero-ctas">
             <a
               href="#contact"
               className="cta-primary"
@@ -400,15 +372,10 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 View Source
               </AccessibleLink>
             )}
-          </motion.div>
+          </div>
         </div>
 
-        <motion.div
-          className="hero-right"
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-        >
+        <div className="hero-right">
           <div className="metrics-card">
             <div className="metrics-header">
               <span className="metrics-dot active" />
@@ -421,12 +388,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
               </div>
             ))}
             <div className="metrics-bar">
-              <motion.div
-                className="metrics-bar-fill"
-                initial={{ width: 0 }}
-                animate={{ width: "100%" }}
-                transition={{ duration: 2, delay: 1 }}
-              />
+              <div className="metrics-bar-fill" />
             </div>
           </div>
 
@@ -476,7 +438,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

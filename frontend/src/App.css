@@ -224,10 +224,30 @@ body {
 }
 
 .mobile-menu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: grid-template-rows 0.3s ease, opacity 0.25s ease, visibility 0.3s ease;
+}
+
+.mobile-menu.mobile-menu-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.mobile-menu-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-menu-links {
   display: flex;
   flex-direction: column;
   padding: 1rem 0 1.5rem;
-  overflow: hidden;
 }
 
 .mobile-link {
@@ -316,6 +336,7 @@ body {
   align-items: center;
   gap: 12px;
   margin-bottom: 1.5rem;
+  animation: hero-fade-in-left 0.6s ease-out both;
 }
 
 .status-line {
@@ -351,6 +372,7 @@ body {
   letter-spacing: -0.02em;
   color: var(--text-primary);
   margin-bottom: 1.5rem;
+  animation: hero-fade-in-up-lg 0.7s ease-out 0.2s both;
 }
 
 .hero-accent {
@@ -364,12 +386,18 @@ body {
   color: var(--text-secondary);
   max-width: 520px;
   margin-bottom: 2.5rem;
+  animation: hero-fade-in-up 0.6s ease-out 0.5s both;
 }
 
 .hero-ctas {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  animation: hero-fade-in-up 0.6s ease-out 0.7s both;
+}
+
+.hero-right {
+  animation: hero-fade-in-right 0.8s ease-out 0.4s both;
 }
 
 .cta-primary {
@@ -517,8 +545,10 @@ body {
 
 .metrics-bar-fill {
   height: 100%;
+  width: 0;
   background: linear-gradient(90deg, var(--accent), var(--accent-dim));
   border-radius: 2px;
+  animation: metrics-fill 2s ease-out 1s both;
 }
 
 /* Terminal Card */
@@ -1852,8 +1882,14 @@ body {
 
 .skill-bar-fill {
   height: 100%;
+  width: 0;
   background: linear-gradient(90deg, var(--accent), var(--accent-dim));
   border-radius: 4px;
+  transition: width 1s ease-out var(--skill-delay, 0.5s);
+}
+
+.skill-bar-fill.is-visible {
+  width: var(--skill-level, 0%);
 }
 
 @media (max-width: 900px) {
@@ -2883,6 +2919,94 @@ a.contact-link-item:hover {
 }
 
 /* ========================================
+   ANIMATIONS & SCROLL REVEAL
+   ======================================== */
+@keyframes hero-fade-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hero-fade-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hero-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-fade-in-up-lg {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes metrics-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.reveal-up {
+  opacity: 0;
+  transform: translateY(var(--reveal-y, 30px));
+  transition:
+    opacity var(--reveal-duration, 0.6s) ease-out var(--reveal-delay, 0s),
+    transform var(--reveal-duration, 0.6s) ease-out var(--reveal-delay, 0s),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.highlight-card.reveal-up.is-visible:hover,
+.timeline-card.reveal-up.is-visible:hover,
+.certificate-card.reveal-up.is-visible:hover {
+  transform: translateY(-2px);
+  transition: border-color 0.3s ease, transform 0.2s ease;
+}
+
+.project-card.reveal-up.is-visible:hover {
+  transform: translateY(-4px);
+  transition: border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.achievement-card.reveal-up.is-visible:hover {
+  transform: translateY(-3px);
+  transition: border-color 0.3s ease, transform 0.2s ease;
+}
+
+/* ========================================
    404 NOT FOUND PAGE
    ======================================== */
 .not-found-page {
@@ -3008,8 +3132,36 @@ a.contact-link-item:hover {
     transform: none !important;
   }
 
+  .hero-status,
+  .hero-title,
+  .hero-desc,
+  .hero-ctas,
+  .hero-right,
+  .metrics-bar-fill,
+  .cursor-blink,
+  .metrics-dot.active,
+  .footer-bar-fill,
+  .loader-bar-fill {
+    animation: none !important;
+  }
+
+  .metrics-bar-fill {
+    width: 100%;
+  }
+
+  .reveal-up {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   .skill-bar-fill {
     width: var(--skill-level, 100%) !important;
+    transition: none !important;
+  }
+
+  .mobile-menu {
+    transition: none !important;
   }
 }
 
@@ -3041,7 +3193,8 @@ a.contact-link-item:hover {
   .hero-title,
   .hero-desc,
   .hero-ctas,
-  .hero-right {
+  .hero-right,
+  .reveal-up {
     opacity: 1 !important;
     transform: none !important;
   }

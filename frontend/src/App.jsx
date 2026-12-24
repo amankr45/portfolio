@@ -1,19 +1,32 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { MotionConfig } from "framer-motion";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
+import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
-import LoginPage from "./components/admin/LoginPage";
-import AdminDashboard from "./components/admin/AdminDashboard";
 import NotFound from "./components/NotFound";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
+
+const LoginPage = lazy(() => import("./components/admin/LoginPage"));
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
+
+const RouteFallback = () => (
+  <div className="portfolio-app loading-screen">
+    <div className="loader">
+      <span className="loader-text">LOADING_MODULE</span>
+      <div className="loader-bar">
+        <div className="loader-bar-fill" />
+      </div>
+    </div>
+  </div>
+);
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -166,8 +179,8 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
-        <BrowserRouter>
+      <BrowserRouter>
+        <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route
@@ -176,6 +189,14 @@ function App() {
                 <ProtectedRoute>
                   <AdminDashboard />
                 </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:id"
+              element={
+                <PortfolioProvider>
+                  <ProjectDetail />
+                </PortfolioProvider>
               }
             />
             <Route
@@ -188,8 +209,8 @@ function App() {
             />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </BrowserRouter>
-      </MotionConfig>
+        </Suspense>
+      </BrowserRouter>
     </ErrorBoundary>
   );
 }
