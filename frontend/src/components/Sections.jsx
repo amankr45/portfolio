@@ -1,10 +1,9 @@
-import React, { useState, useRef, useMemo } from "react";
-import { Link } from "react-router-dom";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, FileText
+  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X
 } from "lucide-react";
 import { createContact } from "../api";
 import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
@@ -720,21 +719,37 @@ const Contact = ({ personalInfo }) => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const successTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimeoutRef.current) {
+        clearTimeout(successTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (successTimeoutRef.current) {
+      clearTimeout(successTimeoutRef.current);
+      successTimeoutRef.current = null;
+    }
     setSubmitting(true);
+    setSubmitted(false);
     setError(null);
     try {
       await createContact(form);
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSubmitted(false), 4000);
+      successTimeoutRef.current = setTimeout(() => {
+        setSubmitted(false);
+        successTimeoutRef.current = null;
+      }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
     } finally {
       setSubmitting(false);
     }
@@ -790,21 +805,37 @@ const Contact = ({ personalInfo }) => {
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit}>
-          {submitted && (
-            <div className="form-success">
-              <span>MESSAGE_SENT_SUCCESSFULLY</span>
+          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {submitted && (
+                <div className="form-success">
+                  <span>MESSAGE_SENT_SUCCESSFULLY</span>
+                </div>
+              )}
             </div>
-          )}
-          {error && (
-            <div className="form-error">
-              <span>{error}</span>
+            <div role="alert" aria-live="assertive" aria-atomic="true">
+              {error && (
+                <div className="form-error">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    className="form-error-dismiss"
+                    onClick={() => setError(null)}
+                    aria-label="Dismiss error message"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
           <div className="form-row">
             <div className="form-group">
-              <label>YOUR_NAME</label>
+              <label htmlFor="contact-name">YOUR_NAME</label>
               <input
+                id="contact-name"
                 type="text"
+                autoComplete="name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Enter your name..."
@@ -812,9 +843,11 @@ const Contact = ({ personalInfo }) => {
               />
             </div>
             <div className="form-group">
-              <label>YOUR_EMAIL</label>
+              <label htmlFor="contact-email">YOUR_EMAIL</label>
               <input
+                id="contact-email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="Enter your email..."
@@ -823,8 +856,9 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label>SUBJECT</label>
+            <label htmlFor="contact-subject">SUBJECT</label>
             <input
+              id="contact-subject"
               type="text"
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
@@ -833,8 +867,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <div className="form-group">
-            <label>MESSAGE</label>
+            <label htmlFor="contact-message">MESSAGE</label>
             <textarea
+              id="contact-message"
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               placeholder="Tell me about your project..."
@@ -843,9 +878,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} />
+            <Send size={16} aria-hidden="true" />
             {submitting ? "SENDING..." : "SEND_MESSAGE"}
-            <ArrowRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         </form>
       </motion.div>
