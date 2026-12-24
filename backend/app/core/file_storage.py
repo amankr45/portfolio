@@ -24,6 +24,7 @@ from app.core.upload_config import (
     RESUME_DIRECTORY,
     TEMP_DIRECTORY,
     UPLOAD_CHUNK_SIZE,
+    UPLOAD_DIRECTORY,
 )
 
 
@@ -130,11 +131,29 @@ def delete_file(
     Delete a file from storage.
     """
 
-    path = Path(file_path)
+    if not file_path or not file_path.strip() or "\x00" in file_path:
+        raise ValueError("Invalid file path.")
 
-    if not path.exists():
+    raw_path = Path(file_path)
+
+    if raw_path.is_absolute() or ".." in raw_path.parts:
+        raise ValueError("Invalid file path.")
+
+    upload_root = UPLOAD_DIRECTORY.resolve()
+    target = raw_path.resolve()
+
+    if not target.is_relative_to(upload_root) or target == upload_root:
+        raise ValueError("Invalid file path.")
+
+    if raw_path.is_symlink():
+        raise ValueError("Invalid file path.")
+
+    if not target.exists():
         return False
 
-    path.unlink()
+    if not target.is_file():
+        raise ValueError("Invalid file path.")
+
+    target.unlink()
 
     return True
