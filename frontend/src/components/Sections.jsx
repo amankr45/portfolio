@@ -3,10 +3,14 @@ import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench
+  ChevronRight, Braces, Server, Wrench, Database, Container, Cloud
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage } from "../utils/portfolioAdapter";
+import {
+  getErrorMessage,
+  normalizeCategoryKey,
+  normalizeStatusKey,
+} from "../utils/portfolioAdapter";
 
 const iconMap = {
   code: Code2,
@@ -16,9 +20,29 @@ const iconMap = {
 };
 
 const categoryIconMap = {
-  LANGUAGES: Braces,
-  FRAMEWORKS: Server,
-  TOOLS: Wrench,
+  languages: Braces,
+  "programming languages": Braces,
+  frameworks: Server,
+  databases: Database,
+  devops: Container,
+  cloud: Cloud,
+  tools: Wrench,
+};
+
+const formatAchievementDate = (dateValue) => {
+  if (!dateValue) return null;
+  const raw = String(dateValue).trim();
+  if (!raw) return null;
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const date = isoDateMatch
+    ? new Date(Date.UTC(Number(isoDateMatch[1]), Number(isoDateMatch[2]) - 1, Number(isoDateMatch[3])))
+    : new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 };
 
 const SectionHeader = ({ title, subtitle }) => {
@@ -83,48 +107,51 @@ const Projects = ({ projectsData }) => {
     <section id="projects" className="projects-section">
       <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
       <div ref={ref} className="projects-grid">
-        {projectsData.map((project, i) => (
-          <motion.div
-            key={project.id}
-            className="project-card"
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: 0.15 * i }}
-          >
-            <div className="project-card-header">
-              <span className="project-codename">{project.codeName}</span>
-              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
-                <span className="status-indicator" />
-                {project.status}
-              </span>
-            </div>
-            <h3 className="project-title">{project.title}</h3>
-            <p className="project-desc">{project.description}</p>
-            <ul className="project-highlights">
-              {project.highlights.map((h, j) => (
-                <li key={j}>
-                  <ChevronRight size={12} className="hl-arrow" />
-                  {h}
-                </li>
-              ))}
-            </ul>
-            <div className="project-tech">
-              {project.techStack.map((t, j) => (
-                <span key={j} className="tech-badge">{t}</span>
-              ))}
-            </div>
-            <div className="project-links">
-              <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
-                <Github size={15} /> SOURCE
-              </a>
-              {project.live && (
-                <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
-                  <ExternalLink size={15} /> LIVE
+        {projectsData.map((project, i) => {
+          const statusKey = project.statusKey || normalizeStatusKey(project.status);
+          return (
+            <motion.div
+              key={project.id}
+              className="project-card"
+              initial={{ opacity: 0, y: 30 }}
+              animate={isInView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.5, delay: 0.15 * i }}
+            >
+              <div className="project-card-header">
+                <span className="project-codename">{project.codeName}</span>
+                <span className={`project-status status-${statusKey}`}>
+                  <span className="status-indicator" />
+                  {project.status}
+                </span>
+              </div>
+              <h3 className="project-title">{project.title}</h3>
+              <p className="project-desc">{project.description}</p>
+              <ul className="project-highlights">
+                {project.highlights.map((h, j) => (
+                  <li key={j}>
+                    <ChevronRight size={12} className="hl-arrow" />
+                    {h}
+                  </li>
+                ))}
+              </ul>
+              <div className="project-tech">
+                {project.techStack.map((t, j) => (
+                  <span key={j} className="tech-badge">{t}</span>
+                ))}
+              </div>
+              <div className="project-links">
+                <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-link">
+                  <Github size={15} /> SOURCE
                 </a>
-              )}
-            </div>
-          </motion.div>
-        ))}
+                {project.live && (
+                  <a href={project.live} target="_blank" rel="noopener noreferrer" className="project-link live">
+                    <ExternalLink size={15} /> LIVE
+                  </a>
+                )}
+              </div>
+            </motion.div>
+          );
+        })}
       </div>
     </section>
   );
@@ -138,7 +165,8 @@ const Skills = ({ skillsData }) => {
       <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
-          const CatIcon = categoryIconMap[cat.name] || Code2;
+          const categoryKey = cat.categoryKey || normalizeCategoryKey(cat.name);
+          const CatIcon = categoryIconMap[categoryKey] || Code2;
           return (
             <motion.div
               key={cat.name}
@@ -186,6 +214,10 @@ const Achievements = ({ achievementsData }) => {
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
+          const hasMetric = Boolean(a.metric || a.metricLabel);
+          const formattedDate = formatAchievementDate(a.achievementDate);
+          const issuer = a.issuer ? String(a.issuer).trim() : "";
+          const hasMeta = Boolean(formattedDate || issuer);
           return (
             <motion.div
               key={a.id}
@@ -197,10 +229,18 @@ const Achievements = ({ achievementsData }) => {
               <div className="ach-icon-wrap">
                 <Icon size={22} />
               </div>
-              <div className="ach-metric">
-                <span className="ach-number">{a.metric}</span>
-                <span className="ach-label">{a.metricLabel}</span>
-              </div>
+              {hasMetric && (
+                <div className="ach-metric">
+                  {a.metric && <span className="ach-number">{a.metric}</span>}
+                  {a.metricLabel && <span className="ach-label">{a.metricLabel}</span>}
+                </div>
+              )}
+              {hasMeta && (
+                <div className="ach-meta">
+                  {formattedDate && <span className="ach-date">{formattedDate}</span>}
+                  {issuer && <span className="ach-issuer">{issuer}</span>}
+                </div>
+              )}
               <h4 className="ach-title">{a.title}</h4>
               <p className="ach-desc">{a.description}</p>
             </motion.div>

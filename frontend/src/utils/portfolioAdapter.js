@@ -8,6 +8,44 @@
 import * as mockData from '../data/mock';
 
 /**
+ * Normalize a project status string into a safe lowercase hyphenated CSS token.
+ * Replaces all spaces and underscores with hyphens and strips unsafe characters.
+ */
+export const normalizeStatusKey = (status) => {
+  if (!status || typeof status !== 'string') return 'default';
+  const normalized = status
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return normalized || 'default';
+};
+
+/**
+ * Normalize a skill category name for case-insensitive icon lookup.
+ */
+export const normalizeCategoryKey = (name) => {
+  if (!name || typeof name !== 'string') return '';
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+};
+
+const normalizeMockProjects = (projects) =>
+  projects.map((project) => ({
+    ...project,
+    statusKey: project.statusKey || normalizeStatusKey(project.status),
+  }));
+
+const normalizeMockSkills = (skills) => ({
+  ...skills,
+  categories: (skills?.categories || []).map((category) => ({
+    ...category,
+    categoryKey: category.categoryKey || normalizeCategoryKey(category.name),
+  })),
+});
+
+/**
  * Adapt backend PortfolioResponse to frontend expected format
  *
  * Backend structure:
@@ -23,8 +61,8 @@ export const adaptPortfolioResponse = (backendData) => {
   if (!backendData) {
     return {
       personalInfo: mockData.personalInfo,
-      projectsData: mockData.projectsData,
-      skillsData: mockData.skillsData,
+      projectsData: normalizeMockProjects(mockData.projectsData),
+      skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
@@ -50,26 +88,31 @@ export const adaptPortfolioResponse = (backendData) => {
 
   // Transform projects data
   const projectsData = backendData?.projects
-    ? backendData.projects.map((project) => ({
-        id: project.id,
-        title: project.title,
-        codeName: project.code_name,
-        description: project.description,
-        techStack: (project.technologies || []).map((t) => t.name),
-        highlights: (project.highlights || []).map((h) => h.text),
-        github: project.github_url,
-        live: project.live_url,
-        image: project.image_url,
-        status: project.status || 'ACTIVE',
-        featured: project.featured || false,
-      }))
-    : mockData.projectsData;
+    ? backendData.projects.map((project) => {
+        const status = project.status || 'ACTIVE';
+        return {
+          id: project.id,
+          title: project.title,
+          codeName: project.code_name,
+          description: project.description,
+          techStack: (project.technologies || []).map((t) => t.name),
+          highlights: (project.highlights || []).map((h) => h.text),
+          github: project.github_url,
+          live: project.live_url,
+          image: project.image_url,
+          status,
+          statusKey: normalizeStatusKey(status),
+          featured: project.featured || false,
+        };
+      })
+    : normalizeMockProjects(mockData.projectsData);
 
   // Transform skills data - group by category
   const skillsData = backendData?.skills
     ? {
         categories: backendData.skills.map((category) => ({
           name: category.name,
+          categoryKey: normalizeCategoryKey(category.name),
           skills: (category.skills || []).map((skill) => ({
             name: skill.name,
             level: skill.proficiency,
@@ -77,7 +120,7 @@ export const adaptPortfolioResponse = (backendData) => {
           })),
         })),
       }
-    : mockData.skillsData;
+    : normalizeMockSkills(mockData.skillsData);
 
   // Transform achievements data
   const achievementsData = backendData?.achievements
