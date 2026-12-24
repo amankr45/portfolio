@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -18,6 +19,9 @@ const Header = () => {
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
   const suppressSpyUntilRef = useRef(0);
+  const location = useLocation();
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
@@ -86,6 +90,14 @@ const Header = () => {
       }
     }
 
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      scrollToSection(targetHash);
+    };
+
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("hashchange", syncFromLocationHash);
@@ -97,8 +109,6 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
@@ -296,14 +306,6 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 VIEW_SOURCE
               </AccessibleLink>
             )}
-            <a
-              href={personalInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cta-secondary"
-            >
-              VIEW_SOURCE <ExternalLink size={14} />
-            </a>
           </motion.div>
         </div>
 

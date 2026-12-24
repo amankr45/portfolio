@@ -1,36 +1,15 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, FileText
+  ChevronRight, Braces, Server, Wrench, FileText, Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
+import { getErrorMessage, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const formatDateLabel = (dateStr) => {
-  if (!dateStr || typeof dateStr !== "string") return "";
-  const parts = dateStr.split("-");
-  if (parts.length >= 2) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
-      return `${MONTHS[monthIndex]} ${year}`;
-    }
-  }
-  return dateStr;
-};
-
-const formatDateRange = (startDate, endDate, isCurrent) => {
-  const start = formatDateLabel(startDate);
-  const end = isCurrent ? "Present" : formatDateLabel(endDate);
-  if (start && end) return `${start} — ${end}`;
-  return start || end || "";
-};
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,
@@ -355,7 +334,7 @@ const CareerTimeline = ({
                     {cert.credentialId && (
                       <p className="cert-id">ID: {cert.credentialId}</p>
                     )}
-                    {hasCredentialUrl && (
+                    {isValidExternalUrl(cert.credentialUrl) && (
                       <AccessibleLink
                         href={cert.credentialUrl}
                         external
@@ -484,31 +463,32 @@ const Projects = ({ projectsData }) => {
                 </button>
               ))}
             </div>
-            {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
-              <div className="project-links">
-                {isValidExternalUrl(project.github) && (
-                  <AccessibleLink
-                    href={project.github}
-                    external
-                    icon={<Github size={15} />}
-                    srSuffix={project.title ? `for ${project.title}` : undefined}
-                    className="project-link"
-                  >
-                    SOURCE
-                  </AccessibleLink>
-                )}
-                {isValidExternalUrl(project.live) && (
-                  <AccessibleLink
-                    href={project.live}
-                    external
-                    icon={<ExternalLink size={15} />}
-                    srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                    className="project-link live"
-                  >
-                    LIVE
-                  </AccessibleLink>
-                )}
-              </div>
+          </div>
+
+          <div className="filter-meta-actions">
+            <button
+              type="button"
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              <Star size={14} />
+              <span>FEATURED</span>
+            </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              SHOWING {filteredProjects.length} OF {projectsData.length}
+            </span>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="filter-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={13} />
+                <span>RESET</span>
+              </button>
             )}
           </div>
         </div>
