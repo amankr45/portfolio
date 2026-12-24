@@ -1,35 +1,16 @@
-import React, { useState, useRef, useEffect } from "react";
-import { motion, useInView } from "framer-motion";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X
+  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X,
+  Star, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
+import { getErrorMessage, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const formatDateLabel = (dateStr) => {
-  if (!dateStr || typeof dateStr !== "string") return "";
-  const parts = dateStr.split("-");
-  if (parts.length >= 2) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    if (!Number.isNaN(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
-      return `${MONTHS[monthIndex]} ${year}`;
-    }
-  }
-  return dateStr;
-};
-
-const formatDateRange = (startDate, endDate, isCurrent) => {
-  const start = formatDateLabel(startDate);
-  const end = isCurrent ? "Present" : formatDateLabel(endDate);
-  if (start && end) return `${start} — ${end}`;
-  return start || end || "";
-};
+import ProjectCover from "./ProjectCover";
 
 const iconMap = {
   code: Code2,
@@ -355,7 +336,7 @@ const CareerTimeline = ({
                     {cert.credentialId && (
                       <p className="cert-id">ID: {cert.credentialId}</p>
                     )}
-                    {hasCredentialUrl && (
+                    {isValidExternalUrl(cert.credentialUrl) && (
                       <AccessibleLink
                         href={cert.credentialUrl}
                         external
@@ -427,64 +408,89 @@ const Projects = ({ projectsData }) => {
   };
 
   return (
-    <section id="projects" aria-labelledby="projects-heading" className="projects-section">
+    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
       <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
-      <div ref={ref} className="projects-grid">
-        {projectsData.map((project, i) => (
-          <motion.div
-            key={project.id}
-            className="project-card"
-            initial={prefersReducedMotion ? false : { y: 16 }}
-            animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
-            transition={{ duration: 0.4, delay: 0.1 * i }}
-          >
-            <div className="project-card-header">
-              <span className="project-codename">{project.codeName}</span>
-              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
-                <span className="status-indicator" />
-                {project.status}
-              </span>
-            </div>
-            <h3 className="project-title">{project.title}</h3>
-            <p className="project-desc">{project.description}</p>
-            <ul className="project-highlights">
-              {project.highlights.map((h, j) => (
-                <li key={j}>
-                  <ChevronRight size={12} className="hl-arrow" />
-                  {h}
-                </li>
+
+      <div className="projects-filter-toolbar" aria-label="Project filters">
+        <div className="filter-group">
+          <span className="filter-label">TECH_STACK</span>
+          <div className="filter-chips" role="group" aria-label="Filter by technology">
+            <button
+              type="button"
+              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
+              onClick={() => setSelectedTech("ALL")}
+              aria-pressed={selectedTech === "ALL"}
+            >
+              ALL
+            </button>
+            {technologies.map((tech) => (
+              <button
+                key={tech}
+                type="button"
+                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
+                onClick={() =>
+                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
+                }
+                aria-pressed={selectedTech === tech}
+              >
+                {tech}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="filter-controls-row">
+          <div className="filter-group">
+            <span className="filter-label">STATUS</span>
+            <div className="filter-chips" role="group" aria-label="Filter by status">
+              <button
+                type="button"
+                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
+                onClick={() => setSelectedStatus("ALL")}
+                aria-pressed={selectedStatus === "ALL"}
+              >
+                ALL
+              </button>
+              {statuses.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
+                  onClick={() =>
+                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
+                  }
+                  aria-pressed={selectedStatus === status}
+                >
+                  {status}
+                </button>
               ))}
-            </ul>
-            <div className="project-tech">
-              {project.techStack.map((t, j) => (
-                <span key={j} className="tech-badge">{t}</span>
-              ))}
             </div>
-            {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
-              <div className="project-links">
-                {isValidExternalUrl(project.github) && (
-                  <AccessibleLink
-                    href={project.github}
-                    external
-                    icon={<Github size={15} />}
-                    srSuffix={project.title ? `for ${project.title}` : undefined}
-                    className="project-link"
-                  >
-                    SOURCE
-                  </AccessibleLink>
-                )}
-                {isValidExternalUrl(project.live) && (
-                  <AccessibleLink
-                    href={project.live}
-                    external
-                    icon={<ExternalLink size={15} />}
-                    srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                    className="project-link live"
-                  >
-                    LIVE
-                  </AccessibleLink>
-                )}
-              </div>
+          </div>
+
+          <div className="filter-meta-actions">
+            <button
+              type="button"
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              <Star size={14} aria-hidden="true" />
+              <span>FEATURED</span>
+            </button>
+
+            <span className="filter-result-count" aria-live="polite">
+              SHOWING {filteredProjects.length} OF {projectsData.length}
+            </span>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="filter-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>RESET</span>
+              </button>
             )}
           </div>
         </div>

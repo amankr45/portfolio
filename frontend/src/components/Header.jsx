@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -19,6 +20,8 @@ const getScrollBehavior = () => {
 };
 
 const Header = () => {
+  const location = useLocation();
+  const isProjectDetailRoute = location.pathname.startsWith("/projects/");
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState(() =>
@@ -26,13 +29,14 @@ const Header = () => {
   );
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
     const ratios = new Map(sectionIds.map((id) => [id, 0]));
 
     const updateActiveFromRatios = () => {
-      if (Date.now() < suppressSpyUntilRef.current) {
+      if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
         return;
       }
 
@@ -84,15 +88,19 @@ const Header = () => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
       if (isProjectDetailRoute) return;
-      const sections = navLinks.map((l) => l.href.replace("#", ""));
-      for (const sec of [...sections].reverse()) {
-        const el = document.getElementById(sec);
-        if (el && el.getBoundingClientRect().top <= 120) {
-          setActiveLink(`#${sec}`);
-          break;
-        }
+      updateActiveFromRatios();
+    };
+
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
       }
-    }
+    };
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -105,8 +113,6 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, [isProjectDetailRoute]);
 
   useEffect(() => {
@@ -153,6 +159,7 @@ const Header = () => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
+              aria-current={effectiveActiveLink === link.href ? "location" : undefined}
               className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
@@ -166,9 +173,7 @@ const Header = () => {
           label="GitHub profile"
           icon={<Github size={16} />}
           className="header-github-btn"
-        >
-          <Github size={16} aria-hidden="true" />
-        </a>
+        />
 
         <button
           ref={mobileMenuBtnRef}
@@ -201,6 +206,7 @@ const Header = () => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
+                aria-current={effectiveActiveLink === link.href ? "location" : undefined}
                 className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
