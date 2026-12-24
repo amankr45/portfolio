@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   GitFork as Github, ArrowRight, Send, Contact as Linkedin, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Briefcase, Award, Calendar, X
+  ChevronRight, Braces, Server, Wrench, FileText, X
 } from "lucide-react";
 import { createContact } from "../api";
 import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
