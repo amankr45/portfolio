@@ -19,61 +19,139 @@ const Header = ({ personalInfo }) => {
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
+  const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
+  const location = useLocation();
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
-    const sectionIds = navLinks.map((link) => link.href.slice(1));
-    const ratios = new Map(sectionIds.map((id) => [id, 0]));
+    let rafId = null;
 
-    const updateActiveFromRatios = () => {
+    const handleScrollFrame = () => {
+      rafId = null;
+      const isScrolled = window.scrollY > 50;
+      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
+
       if (Date.now() < suppressSpyUntilRef.current) {
+        return;
+      }
+
+      if (window.scrollY <= 10) {
+        setActiveLink((prev) => (prev === "#home" ? prev : "#home"));
         return;
       }
 
       const scrollBottom = window.innerHeight + window.scrollY;
       const docHeight = document.documentElement.scrollHeight;
       if (docHeight > window.innerHeight && scrollBottom >= docHeight - 24) {
-        setActiveLink(LAST_SECTION_HASH);
-        return;
-      }
-
-      if (window.scrollY <= 10) {
-        setActiveLink("#home");
-        return;
-      }
-
-      let bestId = null;
-      let bestRatio = 0;
-      for (const id of sectionIds) {
-        const ratio = ratios.get(id) || 0;
-        if (ratio > bestRatio) {
-          bestRatio = ratio;
-          bestId = id;
-        }
-      }
-
-      if (bestId) {
-        setActiveLink(`#${bestId}`);
+        setActiveLink((prev) => (prev === LAST_SECTION_HASH ? prev : LAST_SECTION_HASH));
       }
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
-        }
-        updateActiveFromRatios();
-      },
-      {
-        rootMargin: "-72px 0px -30% 0px",
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
-      }
-    );
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(handleScrollFrame);
+    };
 
-    const observedElements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
-    observedElements.forEach((el) => observer.observe(el));
+    const observedSections = navLinks.reduce((acc, link) => {
+      const id = link.href.slice(1);
+      const el = document.getElementById(id);
+      if (el) {
+        acc.push({ href: link.href, el });
+      }
+      return acc;
+    }, []);
+
+    let observer = null;
+    if (observedSections.length > 0 && typeof IntersectionObserver !== "undefined") {
+      const sectionIndexByHref = new Map(
+        observedSections.map((section, index) => [section.href, index])
+      );
+      const visibleHrefs = new Set();
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const href = `#${entry.target.id}`;
+            if (entry.isIntersecting) {
+              visibleHrefs.add(href);
+            } else {
+              visibleHrefs.delete(href);
+            }
+          }
+
+          if (Date.now() < suppressSpyUntilRef.current) {
+            return;
+          }
+
+          let nextActive = null;
+
+          if (visibleHrefs.size > 0) {
+            for (let i = observedSections.length - 1; i >= 0; i -= 1) {
+              if (visibleHrefs.has(observedSections[i].href)) {
+                nextActive = observedSections[i].href;
+                break;
+              }
+            }
+          } else {
+            let highestAboveIndex = -1;
+            let lowestBelowIndex = Infinity;
+
+            for (const entry of entries) {
+              const index = sectionIndexByHref.get(`#${entry.target.id}`);
+              if (index === undefined) continue;
+              const rootTop = entry.rootBounds ? entry.rootBounds.top : 120;
+              if (entry.boundingClientRect.top <= rootTop) {
+                if (index > highestAboveIndex) highestAboveIndex = index;
+              } else if (index < lowestBelowIndex) {
+                lowestBelowIndex = index;
+              }
+            }
+
+            if (highestAboveIndex !== -1) {
+              nextActive = observedSections[highestAboveIndex].href;
+            } else if (lowestBelowIndex !== Infinity) {
+              nextActive = observedSections[Math.max(0, lowestBelowIndex - 1)].href;
+            }
+          }
+
+          if (nextActive !== null) {
+            setActiveLink((prev) => (prev === nextActive ? prev : nextActive));
+          }
+        },
+        {
+          rootMargin: "-120px 0px -70% 0px",
+          threshold: 0,
+        }
+      );
+
+      for (const { el } of observedSections) {
+        observer.observe(el);
+      }
+    }
+
+    const syncFromLocationHash = () => {
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
+      }
+    };
+
+    // Handle initial URL hash on mount
+    if (window.location.hash) {
+      const initialHash = resolveSectionHash(window.location.hash);
+      if (initialHash !== "#home") {
+        suppressSpyUntilRef.current = Date.now() + 600;
+        const targetEl = document.getElementById(initialHash.slice(1));
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      }
+    }
 
     const syncFromLocationHash = () => {
       setActiveLink(resolveSectionHash(window.location.hash));
@@ -90,12 +168,29 @@ const Header = ({ personalInfo }) => {
     window.addEventListener("popstate", syncFromLocationHash);
 
     return () => {
-      observer.disconnect();
+      if (observer) {
+        observer.disconnect();
+      }
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        mobileMenuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
 
   const scrollTo = (href) => {
     const targetHash = resolveSectionHash(href);
@@ -120,7 +215,7 @@ const Header = ({ personalInfo }) => {
           <span>Aman Kumar</span>
         </a>
 
-        <nav className="header-links-desktop" aria-label="Primary navigation">
+        <nav className="header-links-desktop" aria-label="Primary">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -142,21 +237,28 @@ const Header = ({ personalInfo }) => {
           label="Visit GitHub profile"
           icon={<GitHubIcon size={16} />}
           className="header-github-btn"
-        />
+        >
+          <Github size={16} aria-hidden="true" />
+        </a>
 
         <button
+          ref={mobileMenuBtnRef}
+          type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
           aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
         >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </div>
 
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div
+          <motion.nav
+            id="mobile-navigation"
+            aria-label="Mobile navigation"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -207,11 +309,18 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
     : [];
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      return;
+    }
     if (typedIndex < statusText.length) {
       const timer = setTimeout(() => setTypedIndex((i) => i + 1), 50);
       return () => clearTimeout(timer);
     }
-  }, [typedIndex, statusText.length]);
+  }, [prefersReducedMotion, typedIndex, statusText.length]);
+
+  const displayedStatusText = prefersReducedMotion
+    ? statusText
+    : statusText.slice(0, typedIndex);
 
   return (
     <section id="home" tabIndex={-1} className="hero-section">
@@ -226,7 +335,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
           >
             <span className="status-line" />
             <span className="status-text">
-              {statusText.slice(0, typedIndex)}
+              {displayedStatusText}
               <span className="cursor-blink">_</span>
             </span>
           </motion.div>

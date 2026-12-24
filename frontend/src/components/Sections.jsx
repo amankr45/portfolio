@@ -7,7 +7,7 @@ import {
   ChevronRight, Braces, Server, Wrench, RotateCcw
 } from "lucide-react";
 import { createContact } from "../api";
-import { getErrorMessage, isValidExternalUrl } from "../utils/portfolioAdapter";
+import { getErrorMessage, getStatusClassName, isValidExternalUrl } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
@@ -65,7 +65,7 @@ const useIsPrintMedia = () => {
   return isPrint;
 };
 
-const SectionHeader = ({ title, subtitle }) => {
+const SectionHeader = ({ title, subtitle, headingId }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
@@ -77,10 +77,10 @@ const SectionHeader = ({ title, subtitle }) => {
       animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
       transition={{ duration: 0.45 }}
     >
-      <div className="section-tag">
-        <ChevronRight size={14} />
+      <h2 id={headingId} className="section-tag">
+        <ChevronRight size={14} aria-hidden="true" />
         <span>{title}</span>
-      </div>
+      </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
     </motion.div>
   );
@@ -345,12 +345,12 @@ const CareerTimeline = ({
                         <span className="certificate-date">{cert.dateRange}</span>
                       )}
                     </div>
-                    <h4 className="cert-title">{cert.title}</h4>
+                    <h3 className="cert-title">{cert.title}</h3>
                     <p className="cert-issuer">{cert.issuer}</p>
                     {cert.credentialId && (
                       <p className="cert-id">ID: {cert.credentialId}</p>
                     )}
-                    {hasCredentialUrl && (
+                    {isValidExternalUrl(cert.credentialUrl) && (
                       <AccessibleLink
                         href={cert.credentialUrl}
                         external
@@ -432,27 +432,12 @@ const Projects = ({ projectsData }) => {
           <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
-              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
-              onClick={() => setSelectedTech("ALL")}
-              aria-pressed={selectedTech === "ALL"}
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
             >
               All
             </button>
-            {technologies.map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
-                onClick={() =>
-                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
-                }
-                aria-pressed={selectedTech === tech}
-              >
-                {tech}
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className="filter-controls-row">
           <div className="filter-group">
@@ -460,9 +445,8 @@ const Projects = ({ projectsData }) => {
             <div className="filter-chips" role="group" aria-label="Filter by status">
               <button
                 type="button"
-                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
-                onClick={() => setSelectedStatus("ALL")}
-                aria-pressed={selectedStatus === "ALL"}
+                className="filter-reset-btn"
+                onClick={resetFilters}
               >
                 All
               </button>
@@ -631,10 +615,10 @@ const Skills = ({ skillsData }) => {
               animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
               transition={{ duration: 0.4, delay: 0.1 * ci }}
             >
-              <div className="skill-cat-header">
-                <CatIcon size={18} className="cat-icon" />
+              <h3 className="skill-cat-header">
+                <CatIcon size={18} className="cat-icon" aria-hidden="true" />
                 <span>{cat.name}</span>
-              </div>
+              </h3>
               <div className="skill-list">
                 {cat.skills.map((skill, si) => (
                   <div key={si} className="skill-item">
@@ -695,7 +679,7 @@ const Achievements = ({ achievementsData }) => {
                 <span className="ach-number">{a.metric}</span>
                 <span className="ach-label">{a.metricLabel}</span>
               </div>
-              <h4 className="ach-title">{a.title}</h4>
+              <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
             </motion.div>
           );
@@ -713,21 +697,37 @@ const Contact = ({ personalInfo }) => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const successTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimeoutRef.current) {
+        clearTimeout(successTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (successTimeoutRef.current) {
+      clearTimeout(successTimeoutRef.current);
+      successTimeoutRef.current = null;
+    }
     setSubmitting(true);
+    setSubmitted(false);
     setError(null);
     try {
       await createContact(form);
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSubmitted(false), 4000);
+      successTimeoutRef.current = setTimeout(() => {
+        setSubmitted(false);
+        successTimeoutRef.current = null;
+      }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
     } finally {
       setSubmitting(false);
     }
@@ -787,17 +787,29 @@ const Contact = ({ personalInfo }) => {
             <div className="form-success">
               <span>Message sent successfully</span>
             </div>
-          )}
-          {error && (
-            <div className="form-error">
-              <span>{error}</span>
+            <div role="alert" aria-live="assertive" aria-atomic="true">
+              {error && (
+                <div className="form-error">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    className="form-error-dismiss"
+                    onClick={() => setError(null)}
+                    aria-label="Dismiss error message"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
           <div className="form-row">
             <div className="form-group">
               <label>Your Name</label>
               <input
+                id="contact-name"
                 type="text"
+                autoComplete="name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Enter your name..."
@@ -807,7 +819,9 @@ const Contact = ({ personalInfo }) => {
             <div className="form-group">
               <label>Your Email</label>
               <input
+                id="contact-email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="Enter your email..."
@@ -818,6 +832,7 @@ const Contact = ({ personalInfo }) => {
           <div className="form-group">
             <label>Subject</label>
             <input
+              id="contact-subject"
               type="text"
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
@@ -828,6 +843,7 @@ const Contact = ({ personalInfo }) => {
           <div className="form-group">
             <label>Message</label>
             <textarea
+              id="contact-message"
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               placeholder="Tell me about your project..."
