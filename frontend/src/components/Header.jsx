@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
+import { GitHubIcon } from "./BrandIcons";
 import AccessibleLink from "./AccessibleLink";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
@@ -20,6 +21,7 @@ const Header = () => {
   const [activeLink, setActiveLink] = useState(() =>
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
+  const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
@@ -36,45 +38,121 @@ const Header = () => {
         return;
       }
 
+      if (window.scrollY <= 10) {
+        setActiveLink((prev) => (prev === "#home" ? prev : "#home"));
+        return;
+      }
+
       const scrollBottom = window.innerHeight + window.scrollY;
       const docHeight = document.documentElement.scrollHeight;
       if (docHeight > window.innerHeight && scrollBottom >= docHeight - 24) {
-        setActiveLink(LAST_SECTION_HASH);
-        return;
-      }
-
-      if (window.scrollY <= 10) {
-        setActiveLink("#home");
-        return;
-      }
-
-      let bestId = null;
-      let bestRatio = 0;
-      for (const id of sectionIds) {
-        const ratio = ratios.get(id) || 0;
-        if (ratio > bestRatio) {
-          bestRatio = ratio;
-          bestId = id;
-        }
-      }
-
-      if (bestId) {
-        setActiveLink(`#${bestId}`);
+        setActiveLink((prev) => (prev === LAST_SECTION_HASH ? prev : LAST_SECTION_HASH));
       }
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
-        }
-        updateActiveFromRatios();
-      },
-      {
-        rootMargin: "-72px 0px -30% 0px",
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(handleScrollFrame);
+    };
+
+    const observedSections = navLinks.reduce((acc, link) => {
+      const id = link.href.slice(1);
+      const el = document.getElementById(id);
+      if (el) {
+        acc.push({ href: link.href, el });
       }
-    );
+      return acc;
+    }, []);
+
+    let observer = null;
+    if (observedSections.length > 0 && typeof IntersectionObserver !== "undefined") {
+      const sectionIndexByHref = new Map(
+        observedSections.map((section, index) => [section.href, index])
+      );
+      const visibleHrefs = new Set();
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const href = `#${entry.target.id}`;
+            if (entry.isIntersecting) {
+              visibleHrefs.add(href);
+            } else {
+              visibleHrefs.delete(href);
+            }
+          }
+
+          if (Date.now() < suppressSpyUntilRef.current) {
+            return;
+          }
+
+          let nextActive = null;
+
+          if (visibleHrefs.size > 0) {
+            for (let i = observedSections.length - 1; i >= 0; i -= 1) {
+              if (visibleHrefs.has(observedSections[i].href)) {
+                nextActive = observedSections[i].href;
+                break;
+              }
+            }
+          } else {
+            let highestAboveIndex = -1;
+            let lowestBelowIndex = Infinity;
+
+            for (const entry of entries) {
+              const index = sectionIndexByHref.get(`#${entry.target.id}`);
+              if (index === undefined) continue;
+              const rootTop = entry.rootBounds ? entry.rootBounds.top : 120;
+              if (entry.boundingClientRect.top <= rootTop) {
+                if (index > highestAboveIndex) highestAboveIndex = index;
+              } else if (index < lowestBelowIndex) {
+                lowestBelowIndex = index;
+              }
+            }
+
+            if (highestAboveIndex !== -1) {
+              nextActive = observedSections[highestAboveIndex].href;
+            } else if (lowestBelowIndex !== Infinity) {
+              nextActive = observedSections[Math.max(0, lowestBelowIndex - 1)].href;
+            }
+          }
+
+          if (nextActive !== null) {
+            setActiveLink((prev) => (prev === nextActive ? prev : nextActive));
+          }
+        },
+        {
+          rootMargin: "-120px 0px -70% 0px",
+          threshold: 0,
+        }
+      );
+
+      for (const { el } of observedSections) {
+        observer.observe(el);
+      }
+    }
+
+    const syncFromLocationHash = () => {
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      const targetEl = document.getElementById(targetHash.slice(1));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
+      }
+    };
+
+    // Handle initial URL hash on mount
+    if (window.location.hash) {
+      const initialHash = resolveSectionHash(window.location.hash);
+      if (initialHash !== "#home") {
+        suppressSpyUntilRef.current = Date.now() + 600;
+        const targetEl = document.getElementById(initialHash.slice(1));
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      }
+    }
 
     if (!isProjectDetailRoute) {
       const observedElements = sectionIds
@@ -102,7 +180,12 @@ const Header = () => {
     window.addEventListener("popstate", syncFromLocationHash);
 
     return () => {
-      observer.disconnect();
+      if (observer) {
+        observer.disconnect();
+      }
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
@@ -133,10 +216,10 @@ const Header = () => {
           className="header-brand"
         >
           <Terminal size={18} className="brand-icon" />
-          <span>AMAN_KUMAR</span>
+          <span>Aman Kumar</span>
         </a>
 
-        <nav className="header-links-desktop" aria-label="Primary navigation">
+        <nav className="header-links-desktop" aria-label="Primary">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -145,7 +228,7 @@ const Header = () => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -153,20 +236,25 @@ const Header = () => {
         </nav>
 
         <AccessibleLink
-          href="https://github.com/amankr45"
+          href={githubUrl}
           external
-          label="GitHub profile"
-          icon={<Github size={16} />}
+          label="Visit GitHub profile"
+          icon={<GitHubIcon size={16} />}
           className="header-github-btn"
-        />
+        >
+          <Github size={16} aria-hidden="true" />
+        </a>
 
         <button
+          ref={mobileMenuBtnRef}
+          type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
           aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
         >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </div>
 
@@ -185,7 +273,7 @@ const Header = () => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
@@ -199,7 +287,7 @@ const Header = () => {
 
 const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
   const [typedIndex, setTypedIndex] = useState(0);
-  const statusText = "SYSTEM_STATUS: ACTIVE";
+  const statusText = "Available for work";
   const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
   const hasValidGithub = isValidExternalUrl(personalInfo?.github);
   const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
@@ -213,11 +301,18 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
     : [];
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      return;
+    }
     if (typedIndex < statusText.length) {
       const timer = setTimeout(() => setTypedIndex((i) => i + 1), 50);
       return () => clearTimeout(timer);
     }
-  }, [typedIndex, statusText.length]);
+  }, [prefersReducedMotion, typedIndex, statusText.length]);
+
+  const displayedStatusText = prefersReducedMotion
+    ? statusText
+    : statusText.slice(0, typedIndex);
 
   return (
     <section id="home" tabIndex={-1} className="hero-section">
@@ -227,7 +322,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
           <div className="hero-status">
             <span className="status-line" />
             <span className="status-text">
-              {statusText.slice(0, typedIndex)}
+              {displayedStatusText}
               <span className="cursor-blink">_</span>
             </span>
           </div>
@@ -253,7 +348,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 scrollToSection("#contact");
               }}
             >
-              EXECUTE_CONTACT <ArrowRight size={16} />
+              Get in Touch <ArrowRight size={16} />
             </a>
             {hasValidResume && (
               <AccessibleLink
@@ -263,7 +358,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 iconPosition="end"
                 className="cta-resume"
               >
-                <FileText size={15} aria-hidden="true" focusable="false" /> VIEW_RESUME
+                <FileText size={15} aria-hidden="true" focusable="false" /> View Resume
               </AccessibleLink>
             )}
             {hasValidGithub && (
@@ -274,7 +369,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 iconPosition="end"
                 className="cta-secondary"
               >
-                VIEW_SOURCE
+                View Source
               </AccessibleLink>
             )}
           </div>
@@ -284,7 +379,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
           <div className="metrics-card">
             <div className="metrics-header">
               <span className="metrics-dot active" />
-              <span className="metrics-label">CORE_METRICS</span>
+              <span className="metrics-label">Key Metrics</span>
             </div>
             {metrics.map((m, i) => (
               <div key={i} className="metrics-row">

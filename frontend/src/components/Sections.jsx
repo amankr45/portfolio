@@ -32,10 +32,10 @@ const SectionHeader = ({ title, subtitle }) => {
       ref={ref}
       className={`section-header reveal-up ${isInView ? "is-visible" : ""}`}
     >
-      <div className="section-tag">
-        <ChevronRight size={14} />
+      <h2 id={headingId} className="section-tag">
+        <ChevronRight size={14} aria-hidden="true" />
         <span>{title}</span>
-      </div>
+      </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
     </div>
   );
@@ -121,10 +121,10 @@ const CareerTimeline = ({
       : `${certificatesData.length} Verified Credentials`;
 
   return (
-    <section id="career" className="career-section">
+    <section id="career" tabIndex={-1} className="career-section">
       <SectionHeader
-        title="CAREER_TIMELINE"
-        subtitle="Work history, academic background, and verified certifications"
+        title="Background"
+        subtitle="Work experience, education history, and credentials"
       />
       <div
         ref={ref}
@@ -380,43 +380,27 @@ const Projects = ({ projectsData }) => {
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
-          <span className="filter-label">TECH_STACK</span>
+          <span className="filter-label">Tech Stack</span>
           <div className="filter-chips" role="group" aria-label="Filter by technology">
             <button
               type="button"
-              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
-              onClick={() => setSelectedTech("ALL")}
-              aria-pressed={selectedTech === "ALL"}
+              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
             >
-              ALL
+              All
             </button>
-            {technologies.map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
-                onClick={() =>
-                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
-                }
-                aria-pressed={selectedTech === tech}
-              >
-                {tech}
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className="filter-controls-row">
           <div className="filter-group">
-            <span className="filter-label">STATUS</span>
+            <span className="filter-label">Status</span>
             <div className="filter-chips" role="group" aria-label="Filter by status">
               <button
                 type="button"
-                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
-                onClick={() => setSelectedStatus("ALL")}
-                aria-pressed={selectedStatus === "ALL"}
+                className="filter-reset-btn"
+                onClick={resetFilters}
               >
-                ALL
+                All
               </button>
               {statuses.map((status) => (
                 <button
@@ -428,7 +412,7 @@ const Projects = ({ projectsData }) => {
                   }
                   aria-pressed={selectedStatus === status}
                 >
-                  {status}
+                  {formatProjectStatus(status)}
                 </button>
               ))}
             </div>
@@ -465,7 +449,7 @@ const Projects = ({ projectsData }) => {
 
       {filteredProjects.length === 0 ? (
         <div className="projects-empty-state">
-          <p className="projects-empty-title">NO_MATCHING_PROJECTS</p>
+          <p className="projects-empty-title">No Matching Projects</p>
           <p className="projects-empty-desc">
             No projects match the current filter combination. Clear filters to view all projects.
           </p>
@@ -475,7 +459,7 @@ const Projects = ({ projectsData }) => {
             onClick={resetFilters}
           >
             <RotateCcw size={15} />
-            <span>RESET FILTERS</span>
+            <span>Reset Filters</span>
           </button>
         </div>
       ) : (
@@ -508,11 +492,11 @@ const Projects = ({ projectsData }) => {
                   <span className="project-codename">{project.codeName}</span>
                   <div className="project-badges">
                     {project.featured && (
-                      <span className="project-featured-badge">FEATURED</span>
+                      <span className="project-featured-badge">Featured</span>
                     )}
-                    <span className={`project-status ${getStatusClassName(project.status)}`}>
+                    <span className={`project-status status-${getStatusSlug(project.status)}`}>
                       <span className="status-indicator" />
-                      {project.status}
+                      {formatProjectStatus(project.status)}
                     </span>
                   </div>
                 </div>
@@ -537,7 +521,7 @@ const Projects = ({ projectsData }) => {
                 </div>
                 <div className="project-links">
                   <Link to={`/projects/${project.id}`} className="project-link details">
-                    VIEW DETAILS <ArrowRight size={14} />
+                    View Details <ArrowRight size={14} />
                   </Link>
                   {isValidExternalUrl(project.github) && (
                     <AccessibleLink
@@ -576,7 +560,7 @@ const Skills = ({ skillsData }) => {
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="skills" tabIndex={-1} className="skills-section">
-      <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
+      <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
@@ -589,10 +573,10 @@ const Skills = ({ skillsData }) => {
                 "--reveal-delay": `${0.15 * ci}s`,
               }}
             >
-              <div className="skill-cat-header">
-                <CatIcon size={18} className="cat-icon" />
+              <h3 className="skill-cat-header">
+                <CatIcon size={18} className="cat-icon" aria-hidden="true" />
                 <span>{cat.name}</span>
-              </div>
+              </h3>
               <div className="skill-list">
                 {cat.skills.map((skill, si) => (
                   <div key={si} className="skill-item">
@@ -625,7 +609,7 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="achievements" tabIndex={-1} className="achievements-section">
-      <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
+      <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -645,7 +629,7 @@ const Achievements = ({ achievementsData }) => {
                 <span className="ach-number">{a.metric}</span>
                 <span className="ach-label">{a.metricLabel}</span>
               </div>
-              <h4 className="ach-title">{a.title}</h4>
+              <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
             </div>
           );
@@ -662,21 +646,37 @@ const Contact = ({ personalInfo }) => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const successTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimeoutRef.current) {
+        clearTimeout(successTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (successTimeoutRef.current) {
+      clearTimeout(successTimeoutRef.current);
+      successTimeoutRef.current = null;
+    }
     setSubmitting(true);
+    setSubmitted(false);
     setError(null);
     try {
       await createContact(form);
       setSubmitted(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSubmitted(false), 4000);
+      successTimeoutRef.current = setTimeout(() => {
+        setSubmitted(false);
+        successTimeoutRef.current = null;
+      }, 4000);
     } catch (err) {
       console.error("Contact submit error:", err);
       const errorMessage = getErrorMessage(err);
       setError(errorMessage || "Failed to send. Please try again.");
-      setTimeout(() => setError(null), 4000);
     } finally {
       setSubmitting(false);
     }
@@ -706,7 +706,7 @@ const Contact = ({ personalInfo }) => {
               <AccessibleLink
                 href={personalInfo.linkedin}
                 external
-                icon={<Linkedin size={18} />}
+                icon={<LinkedInIcon size={18} />}
                 className="contact-link-item"
               >
                 <span>LinkedIn</span>
@@ -716,14 +716,14 @@ const Contact = ({ personalInfo }) => {
               <AccessibleLink
                 href={personalInfo.github}
                 external
-                icon={<Github size={18} />}
+                icon={<GitHubIcon size={18} />}
                 className="contact-link-item"
               >
                 <span>GitHub</span>
               </AccessibleLink>
             )}
-            <div className="contact-link-item">
-              <MapPin size={18} />
+            <div className="contact-meta-item">
+              <MapPin size={18} aria-hidden="true" />
               <span>{personalInfo.location}</span>
             </div>
           </div>
@@ -732,19 +732,31 @@ const Contact = ({ personalInfo }) => {
         <form className="contact-form" onSubmit={handleSubmit}>
           {submitted && (
             <div className="form-success">
-              <span>MESSAGE_SENT_SUCCESSFULLY</span>
+              <span>Message sent successfully</span>
             </div>
-          )}
-          {error && (
-            <div className="form-error">
-              <span>{error}</span>
+            <div role="alert" aria-live="assertive" aria-atomic="true">
+              {error && (
+                <div className="form-error">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    className="form-error-dismiss"
+                    onClick={() => setError(null)}
+                    aria-label="Dismiss error message"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
           <div className="form-row">
             <div className="form-group">
-              <label>YOUR_NAME</label>
+              <label>Your Name</label>
               <input
+                id="contact-name"
                 type="text"
+                autoComplete="name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Enter your name..."
@@ -752,9 +764,11 @@ const Contact = ({ personalInfo }) => {
               />
             </div>
             <div className="form-group">
-              <label>YOUR_EMAIL</label>
+              <label>Your Email</label>
               <input
+                id="contact-email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="Enter your email..."
@@ -763,8 +777,9 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label>SUBJECT</label>
+            <label>Subject</label>
             <input
+              id="contact-subject"
               type="text"
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
@@ -773,8 +788,9 @@ const Contact = ({ personalInfo }) => {
             />
           </div>
           <div className="form-group">
-            <label>MESSAGE</label>
+            <label>Message</label>
             <textarea
+              id="contact-message"
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               placeholder="Tell me about your project..."
@@ -784,7 +800,7 @@ const Contact = ({ personalInfo }) => {
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
             <Send size={16} />
-            {submitting ? "SENDING..." : "SEND_MESSAGE"}
+            {submitting ? "Sending..." : "Send Message"}
             <ArrowRight size={14} />
           </button>
         </form>
@@ -797,7 +813,7 @@ const Footer = ({ personalInfo }) => (
   <footer className="site-footer">
     <div className="footer-inner">
       <div className="footer-left">
-        <span className="footer-brand">AMAN_KUMAR</span>
+        <span className="footer-brand">Aman Kumar</span>
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
@@ -805,16 +821,16 @@ const Footer = ({ personalInfo }) => (
           <AccessibleLink
             href={personalInfo.github}
             external
-            label="GitHub profile"
-            icon={<Github size={18} />}
+            label="Visit GitHub profile"
+            icon={<GitHubIcon size={18} />}
           />
         )}
         {isValidExternalUrl(personalInfo.linkedin) && (
           <AccessibleLink
             href={personalInfo.linkedin}
             external
-            label="LinkedIn profile"
-            icon={<Linkedin size={18} />}
+            label="Visit LinkedIn profile"
+            icon={<LinkedInIcon size={18} />}
           />
         )}
         <AccessibleLink

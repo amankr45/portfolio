@@ -137,6 +137,22 @@ export const isValidSocialUrl = (url) => {
 };
 
 /**
+ * Return trimmed valid external URL or null
+ */
+export const sanitizeExternalUrl = (url) =>
+  isValidExternalUrl(url) ? url.trim() : null;
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:)
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
+};
+
+/**
  * Normalize a project status string into a CSS modifier class name
  */
 export const getStatusClassName = (status) => {
@@ -321,16 +337,16 @@ export const adaptPortfolioResponse = (backendData) => {
   // Compute metrics from data
   const metrics = [
     {
-      label: 'PROBLEMS_SOLVED',
+      label: 'Problems Solved',
       value: '100+', // Static for now, could be computed from API
     },
     {
-      label: 'PROJECTS_BUILT',
+      label: 'Projects Built',
       value: `${projectsData.length}+`,
     },
     {
-      label: 'STACK',
-      value: 'FULL_STACK',
+      label: 'Stack',
+      value: 'Full Stack',
     },
   ];
 

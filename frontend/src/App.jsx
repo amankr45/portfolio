@@ -9,8 +9,10 @@ import NotFound from "./components/NotFound";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
@@ -89,7 +91,13 @@ const Portfolio = () => {
     const timer = setTimeout(() => {
       const el = document.getElementById(targetId);
       if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        const prefersReducedMotion =
+          typeof window !== "undefined" &&
+          window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        el.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
       }
     }, 60);
 
@@ -100,24 +108,24 @@ const Portfolio = () => {
     return (
       <div className="portfolio-app loading-screen">
         <div className="loader">
-          <span className="loader-text">INITIALIZING_SYSTEM</span>
+          <span className="loader-text">Loading portfolio</span>
           <div className="loader-bar">
             <div className="loader-bar-fill" />
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!data) {
     return (
-      <div className="portfolio-app error-screen">
-        <div className="error-container">
-          <h2>Failed to Load Portfolio</h2>
+      <main className="portfolio-app error-screen">
+        <div className="error-container" role="alert">
+          <h1>Failed to Load Portfolio</h1>
           <p>{error || "An unexpected error occurred"}</p>
-          <button onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" onClick={() => window.location.reload()}>Reload</button>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -133,9 +141,14 @@ const Portfolio = () => {
       >
         Skip to main content
       </a>
-      <Header />
+      <Header personalInfo={data.personalInfo} />
       <main id="main-content" tabIndex={-1}>
-        <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
+        <Hero
+          personalInfo={data.personalInfo}
+          metrics={data.metrics}
+          educationsData={data.educationsData}
+          socialLinksData={data.socialLinksData}
+        />
         <About aboutData={data.aboutData} />
         <CareerTimeline
           experiencesData={data.experiencesData}

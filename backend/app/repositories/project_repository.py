@@ -11,7 +11,7 @@ from sqlalchemy.orm import (
 )
 
 from app.models.project import Project
-from app.repositories.base_repository import BaseRepository
+from app.repositories.base_repository import FeaturedRepository
 
 
 PROJECT_LOAD_OPTIONS = (
@@ -21,7 +21,7 @@ PROJECT_LOAD_OPTIONS = (
 
 
 class ProjectRepository(
-    BaseRepository[Project],
+    FeaturedRepository[Project],
 ):
     """
     Repository for Project.
@@ -34,6 +34,7 @@ class ProjectRepository(
         super().__init__(
             db,
             Project,
+            load_options=PROJECT_LOAD_OPTIONS,
         )
 
     def find_by_code_name(
@@ -54,74 +55,3 @@ class ProjectRepository(
         return self.db.execute(
             stmt,
         ).scalar_one_or_none()
-
-    def find_by_id(
-        self,
-        project_id: int,
-    ) -> Project | None:
-        """
-        Find project by id.
-        """
-
-        stmt = (
-            select(Project)
-            .options(
-                *PROJECT_LOAD_OPTIONS,
-            )
-            .where(
-                Project.id == project_id,
-            )
-        )
-
-        return self.db.execute(
-            stmt,
-        ).scalar_one_or_none()
-
-    def find_featured(
-        self,
-    ) -> list[Project]:
-        """
-        Return featured projects.
-        """
-
-        stmt = (
-            select(Project)
-            .options(
-                *PROJECT_LOAD_OPTIONS,
-            )
-            .where(
-                Project.featured.is_(True),
-            )
-            .order_by(
-                Project.display_order,
-            )
-        )
-
-        return list(
-            self.db.execute(
-                stmt,
-            ).scalars().all()
-        )
-
-    def find_all_ordered(
-        self,
-    ) -> list[Project]:
-        """
-        Return all projects ordered by display order.
-        """
-
-        stmt = (
-            select(Project)
-            .options(
-                *PROJECT_LOAD_OPTIONS,
-            )
-            .order_by(
-                Project.display_order,
-            )
-        )
-
-        return list(
-            self.db.execute(
-                stmt,
-            ).scalars().all()
-        )
