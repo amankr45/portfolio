@@ -2,7 +2,7 @@
 Portfolio Schemas
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.achievement import AchievementResponse
 from app.schemas.certificate import CertificateResponse
@@ -11,6 +11,7 @@ from app.schemas.experience import ExperienceResponse
 from app.schemas.personal_info import PersonalInfoResponse
 from app.schemas.project import ProjectResponse
 from app.schemas.skill_category import SkillCategoryResponse
+from app.schemas.social_link import SocialLinkResponse
 
 
 class PortfolioResponse(BaseModel):

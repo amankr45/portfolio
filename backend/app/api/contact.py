@@ -6,6 +6,7 @@ REST API endpoints for Contact.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.core.auth import require_admin
 from app.core.dependencies import get_contact_service
 
 from app.schemas.contact import (
@@ -40,6 +41,7 @@ def create_contact(
 @router.get(
     "",
     response_model=list[ContactResponse],
+    dependencies=[Depends(require_admin)],
 )
 def get_all_contacts(
     service: ContactService = Depends(get_contact_service),
@@ -54,6 +56,7 @@ def get_all_contacts(
 @router.get(
     "/{contact_id}",
     response_model=ContactResponse,
+    dependencies=[Depends(require_admin)],
 )
 def get_contact_by_id(
     contact_id: int,
@@ -69,6 +72,7 @@ def get_contact_by_id(
 @router.delete(
     "/{contact_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
 )
 def delete_contact(
     contact_id: int,
