@@ -63,26 +63,26 @@ const Portfolio = () => {
 
   if (loading) {
     return (
-      <div className="portfolio-app loading-screen">
-        <div className="loader">
+      <main className="portfolio-app loading-screen">
+        <div className="loader" role="status" aria-live="polite" aria-busy="true">
           <span className="loader-text">INITIALIZING_SYSTEM</span>
-          <div className="loader-bar">
+          <div className="loader-bar" aria-hidden="true">
             <div className="loader-bar-fill" />
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!data) {
     return (
-      <div className="portfolio-app error-screen">
-        <div className="error-container">
-          <h2>Failed to Load Portfolio</h2>
+      <main className="portfolio-app error-screen">
+        <div className="error-container" role="alert">
+          <h1>Failed to Load Portfolio</h1>
           <p>{error || "An unexpected error occurred"}</p>
-          <button onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" onClick={() => window.location.reload()}>Reload</button>
         </div>
-      </div>
+      </main>
     );
   }
 
