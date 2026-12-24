@@ -9,6 +9,7 @@ import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
+import { scrollToSection } from "./utils/scrollToSection";
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -39,6 +40,10 @@ const PortfolioProvider = ({ children }) => {
           projectsData: mockData.projectsData,
           skillsData: mockData.skillsData,
           achievementsData: mockData.achievementsData,
+          experiencesData: mockData.experiencesData,
+          educationsData: mockData.educationsData,
+          certificatesData: mockData.certificatesData,
+          socialLinksData: mockData.socialLinksData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -104,10 +109,25 @@ const Portfolio = () => {
 
   return (
     <div className="portfolio-app">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToSection("#main-content");
+        }}
+      >
+        Skip to main content
+      </a>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />
+        <Background
+          experiencesData={data.experiencesData}
+          educationsData={data.educationsData}
+          certificatesData={data.certificatesData}
+        />
         <Projects projectsData={data.projectsData} />
         <Skills skillsData={data.skillsData} />
         <Achievements achievementsData={data.achievementsData} />

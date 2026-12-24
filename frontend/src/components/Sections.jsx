@@ -27,16 +27,44 @@ const categoryIconMap = {
   TOOLS: Wrench,
 };
 
+const useIsPrintMedia = () => {
+  const [isPrint, setIsPrint] = useState(() =>
+    typeof window !== "undefined" && Boolean(window.matchMedia?.("print").matches)
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const mediaQuery = window.matchMedia?.("print");
+    const handleMediaChange = (event) => setIsPrint(event.matches);
+    const handleBeforePrint = () => setIsPrint(true);
+    const handleAfterPrint = () => setIsPrint(false);
+
+    mediaQuery?.addEventListener?.("change", handleMediaChange);
+    window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("afterprint", handleAfterPrint);
+
+    return () => {
+      mediaQuery?.removeEventListener?.("change", handleMediaChange);
+      window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, []);
+
+  return isPrint;
+};
+
 const SectionHeader = ({ title, subtitle }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.div
       ref={ref}
       className="section-header"
-      initial={{ opacity: 0, y: 30 }}
-      animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6 }}
+      initial={prefersReducedMotion ? false : { y: 16 }}
+      animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+      transition={{ duration: 0.45 }}
     >
       <div className="section-tag">
         <ChevronRight size={14} />
@@ -50,15 +78,16 @@ const SectionHeader = ({ title, subtitle }) => {
 const About = ({ aboutData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="about" className="about-section">
+    <section id="about" tabIndex={-1} className="about-section">
       <SectionHeader title="ABOUT_ME" />
       <motion.div
         ref={ref}
         className="about-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        initial={prefersReducedMotion ? false : { y: 16 }}
+        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+        transition={{ duration: 0.45, delay: 0.1 }}
       >
         <div className="about-text">
           <p>{aboutData.description}</p>
@@ -68,9 +97,9 @@ const About = ({ aboutData }) => {
             <motion.div
               key={i}
               className="highlight-card"
-              initial={{ opacity: 0, y: 20 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
+              initial={prefersReducedMotion ? false : { y: 12 }}
+              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 12 }}
+              transition={{ duration: 0.35, delay: 0.15 + i * 0.06 }}
             >
               <span className="highlight-label">{h.label}</span>
               <span className="highlight-value">{h.value}</span>
@@ -324,8 +353,11 @@ const Projects = ({ projectsData = [] }) => {
 const Skills = ({ skillsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
+  const isPrint = useIsPrintMedia();
+  const showSkillBarsImmediately = prefersReducedMotion || isPrint;
   return (
-    <section id="skills" className="skills-section">
+    <section id="skills" tabIndex={-1} className="skills-section">
       <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
@@ -334,9 +366,9 @@ const Skills = ({ skillsData }) => {
             <motion.div
               key={cat.name}
               className="skill-category"
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.15 * ci }}
+              initial={prefersReducedMotion ? false : { y: 16 }}
+              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+              transition={{ duration: 0.4, delay: 0.1 * ci }}
             >
               <div className="skill-cat-header">
                 <CatIcon size={18} className="cat-icon" />
@@ -352,9 +384,18 @@ const Skills = ({ skillsData }) => {
                     <div className="skill-bar">
                       <motion.div
                         className="skill-bar-fill"
-                        initial={{ width: 0 }}
-                        animate={isInView ? { width: `${skill.level}%` } : {}}
-                        transition={{ duration: 1, delay: 0.5 + si * 0.1 }}
+                        style={{ "--skill-level": `${skill.level}%` }}
+                        initial={showSkillBarsImmediately ? false : { width: 0 }}
+                        animate={
+                          showSkillBarsImmediately || isInView
+                            ? { width: `${skill.level}%` }
+                            : { width: 0 }
+                        }
+                        transition={
+                          showSkillBarsImmediately
+                            ? { duration: 0 }
+                            : { duration: 1, delay: 0.3 + si * 0.08 }
+                        }
                       />
                     </div>
                   </div>
@@ -371,8 +412,9 @@ const Skills = ({ skillsData }) => {
 const Achievements = ({ achievementsData }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="achievements" className="achievements-section">
+    <section id="achievements" tabIndex={-1} className="achievements-section">
       <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
@@ -381,9 +423,9 @@ const Achievements = ({ achievementsData }) => {
             <motion.div
               key={a.id}
               className="achievement-card"
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: 0.12 * i }}
+              initial={prefersReducedMotion ? false : { y: 16 }}
+              animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+              transition={{ duration: 0.4, delay: 0.08 * i }}
             >
               <div className="ach-icon-wrap">
                 <Icon size={22} />
@@ -405,6 +447,7 @@ const Achievements = ({ achievementsData }) => {
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -430,14 +473,14 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" className="contact-section">
+    <section id="contact" tabIndex={-1} className="contact-section">
       <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        initial={prefersReducedMotion ? false : { y: 16 }}
+        animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+        transition={{ duration: 0.45, delay: 0.1 }}
       >
         <div className="contact-info">
           <p className="contact-desc">
@@ -448,14 +491,18 @@ const Contact = ({ personalInfo }) => {
               <Mail size={18} />
               <span>{personalInfo.email}</span>
             </a>
-            <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Linkedin size={18} />
-              <span>LinkedIn</span>
-            </a>
-            <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
-              <Github size={18} />
-              <span>GitHub</span>
-            </a>
+            {isValidExternalUrl(personalInfo.linkedin) && (
+              <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="contact-link-item">
+                <Linkedin size={18} />
+                <span>LinkedIn</span>
+              </a>
+            )}
+            {isValidExternalUrl(personalInfo.github) && (
+              <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="contact-link-item">
+                <Github size={18} />
+                <span>GitHub</span>
+              </a>
+            )}
             <div className="contact-link-item">
               <MapPin size={18} />
               <span>{personalInfo.location}</span>
@@ -535,12 +582,16 @@ const Footer = ({ personalInfo }) => (
         <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
       </div>
       <div className="footer-links">
-        <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
-          <Github size={18} />
-        </a>
-        <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
-          <Linkedin size={18} />
-        </a>
+        {isValidExternalUrl(personalInfo.github) && (
+          <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
+            <Github size={18} />
+          </a>
+        )}
+        {isValidExternalUrl(personalInfo.linkedin) && (
+          <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
+            <Linkedin size={18} />
+          </a>
+        )}
         <a href={`mailto:${personalInfo.email}`}>
           <Mail size={18} />
         </a>
@@ -552,4 +603,4 @@ const Footer = ({ personalInfo }) => (
   </footer>
 );
 
-export { About, Projects, Skills, Achievements, Contact, Footer };
+export { About, Background, Projects, Skills, Achievements, Contact, Footer };

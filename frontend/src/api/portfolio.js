@@ -110,17 +110,3 @@ export const getContacts = () => apiClient.get('/contacts');
  * Create a new contact/message
  */
 export const createContact = (data) => apiClient.post('/contacts', data);
-
-/**
- * Upload a file
- */
-export const uploadFile = (file) => {
-  const formData = new FormData();
-  formData.append('file', file);
-
-  return apiClient.post('/upload', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-};
