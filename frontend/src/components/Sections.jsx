@@ -73,7 +73,7 @@ const useIsPrintMedia = () => {
   return isPrint;
 };
 
-const SectionHeader = ({ title, subtitle }) => {
+const SectionHeader = ({ title, subtitle, headingId }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
@@ -85,10 +85,10 @@ const SectionHeader = ({ title, subtitle }) => {
       animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
       transition={{ duration: 0.45 }}
     >
-      <div className="section-tag">
-        <ChevronRight size={14} />
+      <h2 id={headingId} className="section-tag">
+        <ChevronRight size={14} aria-hidden="true" />
         <span>{title}</span>
-      </div>
+      </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
     </motion.div>
   );
@@ -99,8 +99,8 @@ const About = ({ aboutData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="about" tabIndex={-1} className="about-section">
-      <SectionHeader title="ABOUT_ME" />
+    <section id="about" aria-labelledby="about-heading" className="about-section">
+      <SectionHeader headingId="about-heading" title="ABOUT_ME" />
       <motion.div
         ref={ref}
         className="about-content"
@@ -175,10 +175,11 @@ const CareerTimeline = ({
       : `${certificatesData.length} Verified Credentials`;
 
   return (
-    <section id="career" className="career-section">
+    <section id="background" aria-labelledby="background-heading" className="background-section">
       <SectionHeader
-        title="CAREER_TIMELINE"
-        subtitle="Work history, academic background, and verified certifications"
+        headingId="background-heading"
+        title="BACKGROUND"
+        subtitle="Work experience, education history, and credentials"
       />
 
       <motion.div
@@ -351,7 +352,7 @@ const CareerTimeline = ({
                         <span className="certificate-date">{cert.dateRange}</span>
                       )}
                     </div>
-                    <h4 className="cert-title">{cert.title}</h4>
+                    <h3 className="cert-title">{cert.title}</h3>
                     <p className="cert-issuer">{cert.issuer}</p>
                     {cert.credentialId && (
                       <p className="cert-id">ID: {cert.credentialId}</p>
@@ -428,61 +429,37 @@ const Projects = ({ projectsData }) => {
   };
 
   return (
-    <section id="projects" ref={ref} className="projects-section">
-      <SectionHeader title="PROJECTS" subtitle="Selected works and side projects" />
-
-      <div className="projects-filter-toolbar" aria-label="Project filters">
-        <div className="filter-group">
-          <span className="filter-label">TECH_STACK</span>
-          <div className="filter-chips" role="group" aria-label="Filter by technology">
-            <button
-              type="button"
-              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
-              onClick={() => setSelectedTech("ALL")}
-              aria-pressed={selectedTech === "ALL"}
-            >
-              ALL
-            </button>
-            {technologies.map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
-                onClick={() =>
-                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
-                }
-                aria-pressed={selectedTech === tech}
-              >
-                {tech}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="filter-controls-row">
-          <div className="filter-group">
-            <span className="filter-label">STATUS</span>
-            <div className="filter-chips" role="group" aria-label="Filter by status">
-              <button
-                type="button"
-                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
-                onClick={() => setSelectedStatus("ALL")}
-                aria-pressed={selectedStatus === "ALL"}
-              >
-                ALL
-              </button>
-              {statuses.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
-                  onClick={() =>
-                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
-                  }
-                  aria-pressed={selectedStatus === status}
-                >
-                  {status}
-                </button>
+    <section id="projects" aria-labelledby="projects-heading" className="projects-section">
+      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
+      <div ref={ref} className="projects-grid">
+        {projectsData.map((project, i) => (
+          <motion.div
+            key={project.id}
+            className="project-card"
+            initial={prefersReducedMotion ? false : { y: 16 }}
+            animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
+            transition={{ duration: 0.4, delay: 0.1 * i }}
+          >
+            <div className="project-card-header">
+              <span className="project-codename">{project.codeName}</span>
+              <span className={`project-status status-${project.status.toLowerCase().replace("_", "-")}`}>
+                <span className="status-indicator" />
+                {project.status}
+              </span>
+            </div>
+            <h3 className="project-title">{project.title}</h3>
+            <p className="project-desc">{project.description}</p>
+            <ul className="project-highlights">
+              {project.highlights.map((h, j) => (
+                <li key={j}>
+                  <ChevronRight size={12} className="hl-arrow" />
+                  {h}
+                </li>
+              ))}
+            </ul>
+            <div className="project-tech">
+              {project.techStack.map((t, j) => (
+                <span key={j} className="tech-badge">{t}</span>
               ))}
             </div>
             {(isValidExternalUrl(project.github) || isValidExternalUrl(project.live)) && (
@@ -626,8 +603,8 @@ const Skills = ({ skillsData }) => {
   const isPrint = useIsPrintMedia();
   const showSkillBarsImmediately = prefersReducedMotion || isPrint;
   return (
-    <section id="skills" tabIndex={-1} className="skills-section">
-      <SectionHeader title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
+    <section id="skills" aria-labelledby="skills-heading" className="skills-section">
+      <SectionHeader headingId="skills-heading" title="TECH_STACK" subtitle="Languages, frameworks, and tools I work with" />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const CatIcon = categoryIconMap[cat.name] || Code2;
@@ -639,10 +616,10 @@ const Skills = ({ skillsData }) => {
               animate={prefersReducedMotion || isInView ? { y: 0 } : { y: 16 }}
               transition={{ duration: 0.4, delay: 0.1 * ci }}
             >
-              <div className="skill-cat-header">
-                <CatIcon size={18} className="cat-icon" />
+              <h3 className="skill-cat-header">
+                <CatIcon size={18} className="cat-icon" aria-hidden="true" />
                 <span>{cat.name}</span>
-              </div>
+              </h3>
               <div className="skill-list">
                 {cat.skills.map((skill, si) => (
                   <div key={si} className="skill-item">
@@ -683,8 +660,8 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   const prefersReducedMotion = useReducedMotion();
   return (
-    <section id="achievements" tabIndex={-1} className="achievements-section">
-      <SectionHeader title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
+    <section id="achievements" aria-labelledby="achievements-heading" className="achievements-section">
+      <SectionHeader headingId="achievements-heading" title="ACHIEVEMENTS" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -703,7 +680,7 @@ const Achievements = ({ achievementsData }) => {
                 <span className="ach-number">{a.metric}</span>
                 <span className="ach-label">{a.metricLabel}</span>
               </div>
-              <h4 className="ach-title">{a.title}</h4>
+              <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
             </motion.div>
           );
@@ -812,8 +789,8 @@ const Contact = ({ personalInfo }) => {
       setError("Please fix the highlighted fields below.");
       return;
     }
-
     setSubmitting(true);
+    setSubmitted(false);
     setError(null);
     setFieldErrors({});
 
@@ -842,8 +819,8 @@ const Contact = ({ personalInfo }) => {
   };
 
   return (
-    <section id="contact" tabIndex={-1} className="contact-section">
-      <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
+    <section id="contact" aria-labelledby="contact-heading" className="contact-section">
+      <SectionHeader headingId="contact-heading" title="INITIATE_CONTACT" subtitle="Let's build something together" />
       <motion.div
         ref={ref}
         className="contact-content"
@@ -909,58 +886,64 @@ const Contact = ({ personalInfo }) => {
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit} noValidate>
-          {submitted && (
-            <div className="form-success" role="status">
-              <div className="form-banner-message">
-                <CheckCircle2 size={16} />
-                <span>MESSAGE_SENT_SUCCESSFULLY</span>
-              </div>
-              <button
-                type="button"
-                className="banner-dismiss-btn"
-                onClick={() => setSubmitted(false)}
-                aria-label="Dismiss success banner"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          )}
-          {error && (
-            <div className="form-error" role="alert">
-              <div className="form-error-top">
-                <div className="form-banner-message">
-                  <AlertCircle size={16} />
-                  <span>{error}</span>
-                </div>
-                <div className="form-banner-actions">
-                  <button
-                    type="button"
-                    className="banner-copy-btn"
-                    onClick={() => handleCopyEmail("banner")}
-                  >
-                    {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
-                  </button>
+          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {submitted && (
+                <div className="form-success">
+                  <div className="form-banner-message">
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    <span>MESSAGE_SENT_SUCCESSFULLY</span>
+                  </div>
                   <button
                     type="button"
                     className="banner-dismiss-btn"
-                    onClick={() => setError(null)}
-                    aria-label="Dismiss error banner"
+                    onClick={() => setSubmitted(false)}
+                    aria-label="Dismiss success banner"
                   >
-                    <X size={16} />
+                    <X size={16} aria-hidden="true" />
                   </button>
                 </div>
-              </div>
-              {copyStatus.banner === "unavailable" && (
-                <p className="copy-fallback-hint">
-                  Clipboard unavailable — email{" "}
-                  <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
-                    {personalInfo.email}
-                  </a>{" "}
-                  directly.
-                </p>
               )}
             </div>
-          )}
+            <div role="alert" aria-live="assertive" aria-atomic="true">
+              {error && (
+                <div className="form-error">
+                  <div className="form-error-top">
+                    <div className="form-banner-message">
+                      <AlertCircle size={16} aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                    <div className="form-banner-actions">
+                      <button
+                        type="button"
+                        className="banner-copy-btn"
+                        onClick={() => handleCopyEmail("banner")}
+                      >
+                        {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
+                      </button>
+                      <button
+                        type="button"
+                        className="banner-dismiss-btn"
+                        onClick={() => setError(null)}
+                        aria-label="Dismiss error banner"
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  {copyStatus.banner === "unavailable" && (
+                    <p className="copy-fallback-hint">
+                      Clipboard unavailable — email{" "}
+                      <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
+                        {personalInfo.email}
+                      </a>{" "}
+                      directly.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="contact-name">YOUR_NAME</label>
@@ -968,6 +951,7 @@ const Contact = ({ personalInfo }) => {
                 id="contact-name"
                 name="name"
                 type="text"
+                autoComplete="name"
                 value={form.name}
                 onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
@@ -990,6 +974,7 @@ const Contact = ({ personalInfo }) => {
                 id="contact-email"
                 name="email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
@@ -1055,9 +1040,9 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} />
+            <Send size={16} aria-hidden="true" />
             {submitting ? "SENDING..." : "SEND_MESSAGE"}
-            <ArrowRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         </form>
       </motion.div>
