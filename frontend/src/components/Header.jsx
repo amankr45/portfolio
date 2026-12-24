@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -7,29 +8,12 @@ import { scrollToSection } from "../utils/scrollToSection";
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeLink, setActiveLink] = useState(() =>
-    typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
-  );
-  const suppressSpyUntilRef = useRef(0);
+  const [activeLink, setActiveLink] = useState("#home");
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const navigateToSection = useCallback((href, { updateHistory = true, smooth = true } = {}) => {
-    const targetHash = resolveSectionHash(href);
-    setMobileOpen(false);
-    setActiveLink(targetHash);
-    suppressSpyUntilRef.current = Date.now() + 600;
-
-    if (updateHistory && window.location.hash !== targetHash) {
-      window.history.pushState(null, "", targetHash);
-    }
-
-    const targetEl = document.getElementById(targetHash.slice(1));
-    if (targetEl) {
-      targetEl.scrollIntoView({
-        behavior: smooth ? getScrollBehavior() : "auto",
-        block: "start",
-      });
-    }
-  }, []);
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
@@ -87,27 +71,13 @@ const Header = () => {
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
-      updateActiveFromRatios();
-    };
-
-    const syncFromLocationHash = () => {
-      const targetHash = resolveSectionHash(window.location.hash);
-      setActiveLink(targetHash);
-      suppressSpyUntilRef.current = Date.now() + 600;
-      const targetEl = document.getElementById(targetHash.slice(1));
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
-      }
-    };
-
-    // Handle initial URL hash on mount
-    if (window.location.hash) {
-      const initialHash = resolveSectionHash(window.location.hash);
-      if (initialHash !== "#home") {
-        suppressSpyUntilRef.current = Date.now() + 600;
-        const targetEl = document.getElementById(initialHash.slice(1));
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+      if (isProjectDetailRoute) return;
+      const sections = navLinks.map((l) => l.href.replace("#", ""));
+      for (const sec of [...sections].reverse()) {
+        const el = document.getElementById(sec);
+        if (el && el.getBoundingClientRect().top <= 120) {
+          setActiveLink(`#${sec}`);
+          break;
         }
       }
     }
@@ -123,18 +93,26 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, []);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
     setMobileOpen(false);
-    scrollToSection(href);
+    const targetId = href.replace("#", "");
+    if (location.pathname !== "/") {
+      navigate(`/${href}`, { state: { scrollTo: targetId } });
+      return;
+    }
+    const el = document.getElementById(targetId);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <header className={`header-nav ${scrolled ? "header-scrolled" : ""}`}>
       <div className="header-inner">
         <a
-          href="#home"
+          href="/#home"
           onClick={(e) => {
             e.preventDefault();
             scrollTo("#home");
@@ -149,13 +127,12 @@ const Header = () => {
           {navLinks.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={`/${link.href}`}
               onClick={(e) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              aria-current={activeLink === link.href ? "location" : undefined}
-              className={`nav-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+              className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
             </a>
@@ -167,6 +144,7 @@ const Header = () => {
           target="_blank"
           rel="noopener noreferrer"
           className="header-github-btn"
+          aria-label="GitHub Profile"
         >
           <Github size={16} />
         </a>
@@ -192,13 +170,12 @@ const Header = () => {
             {navLinks.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
+                href={`/${link.href}`}
                 onClick={(e) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                aria-current={activeLink === link.href ? "location" : undefined}
-                className={`mobile-link ${activeLink === link.href ? "nav-link-active" : ""}`}
+                className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
               </a>
