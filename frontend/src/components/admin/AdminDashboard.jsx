@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../../utils/router';
 import {
   Award,
   Briefcase,
@@ -294,7 +294,7 @@ export default function AdminDashboard() {
         const list = res.data || [];
         setUnreadCount(list.filter((c) => (c.status || 'unread') === 'unread').length);
       } catch {
-        // 401 is handled globally by axios interceptor
+        // 401 is handled globally by the API client
       }
     };
     init();
