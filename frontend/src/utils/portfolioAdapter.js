@@ -109,12 +109,29 @@ export const isValidResumeUrl = (url) => {
 
 /**
  * Check whether an external URL is valid and non-placeholder
- * Filters out null, undefined, empty strings, and '#' dead anchors.
+ * Filters out null, undefined, empty strings, '#' dead anchors, and non-HTTP schemes.
  */
 export const isValidExternalUrl = (url) => {
   if (typeof url !== 'string') return false;
   const trimmed = url.trim();
-  return trimmed.length > 0 && trimmed !== '#';
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed);
+};
+
+/**
+ * Return trimmed valid HTTP/HTTPS URL or null
+ */
+export const sanitizeExternalUrl = (url) =>
+  isValidExternalUrl(url) ? url.trim() : null;
+
+/**
+ * Validate social link URLs (supports http://, https://, and mailto:)
+ */
+export const isValidSocialUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return false;
+  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
 /**

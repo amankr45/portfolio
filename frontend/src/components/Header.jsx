@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ExternalLink, ArrowRight, GitFork as Github, Terminal, FileText } from "lucide-react";
 import { navLinks } from "../data/mock";
@@ -11,13 +12,6 @@ const LAST_SECTION_HASH = navLinks[navLinks.length - 1]?.href || "#contact";
 
 const resolveSectionHash = (hash) => (VALID_HASHES.has(hash) ? hash : "#home");
 
-const getScrollBehavior = () => {
-  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return "auto";
-  }
-  return "smooth";
-};
-
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -25,6 +19,11 @@ const Header = () => {
     typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
   );
   const suppressSpyUntilRef = useRef(0);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isProjectDetailRoute = location.pathname.startsWith("/projects");
+  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
@@ -91,7 +90,15 @@ const Header = () => {
           break;
         }
       }
-    }
+    };
+
+    const syncFromLocationHash = () => {
+      if (isProjectDetailRoute) return;
+      const targetHash = resolveSectionHash(window.location.hash);
+      setActiveLink(targetHash);
+      suppressSpyUntilRef.current = Date.now() + 600;
+      scrollToSection(targetHash);
+    };
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -104,8 +111,6 @@ const Header = () => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, [isProjectDetailRoute]);
 
   const scrollTo = (href) => {
@@ -113,6 +118,10 @@ const Header = () => {
     setMobileOpen(false);
     setActiveLink(targetHash);
     suppressSpyUntilRef.current = Date.now() + 600;
+    if (location.pathname !== "/") {
+      navigate(`/${targetHash}`, { state: { scrollTo: targetHash.slice(1) } });
+      return;
+    }
     scrollToSection(targetHash);
   };
 
@@ -293,14 +302,6 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 VIEW_SOURCE
               </AccessibleLink>
             )}
-            <a
-              href={personalInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cta-secondary"
-            >
-              VIEW_SOURCE <ExternalLink size={14} />
-            </a>
           </motion.div>
         </div>
 
