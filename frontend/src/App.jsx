@@ -1,15 +1,30 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import "./App.css";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, Background, Contact, Footer, Projects, Skills } from "./components/Sections";
+import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
+import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
+import NotFound from "./components/NotFound";
+import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
+import { scrollToSection } from "./utils/scrollToSection";
 
-const PortfolioContext = createContext(null);
+const LoginPage = lazy(() => import("./components/admin/LoginPage"));
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
-const usePortfolio = () => useContext(PortfolioContext);
+const RouteFallback = () => (
+  <div className="portfolio-app loading-screen">
+    <div className="loader">
+      <span className="loader-text">LOADING_MODULE</span>
+      <div className="loader-bar">
+        <div className="loader-bar-fill" />
+      </div>
+    </div>
+  </div>
+);
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -43,7 +58,6 @@ const PortfolioProvider = ({ children }) => {
           experiencesData: mockData.experiencesData,
           educationsData: mockData.educationsData,
           certificatesData: mockData.certificatesData,
-          socialLinksData: mockData.socialLinksData,
         };
         setData(mockDataFormatted);
       } finally {
@@ -63,6 +77,24 @@ const PortfolioProvider = ({ children }) => {
 
 const Portfolio = () => {
   const { data, loading, error } = usePortfolio();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (loading || !data) return;
+    const targetId =
+      location.state?.scrollTo ||
+      (location.hash ? location.hash.replace("#", "") : null);
+    if (!targetId) return;
+
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [loading, data, location.hash, location.state]);
 
   if (loading) {
     return (
@@ -91,16 +123,21 @@ const Portfolio = () => {
 
   return (
     <div className="portfolio-app">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToSection("#main-content");
+        }}
+      >
+        Skip to main content
+      </a>
       <Header />
-      <main>
-        <Hero
-          personalInfo={data.personalInfo}
-          metrics={data.metrics}
-          educationsData={data.educationsData}
-          socialLinksData={data.socialLinksData}
-        />
+      <main id="main-content" tabIndex={-1}>
+        <Hero personalInfo={data.personalInfo} metrics={data.metrics} />
         <About aboutData={data.aboutData} />
-        <Background
+        <CareerTimeline
           experiencesData={data.experiencesData}
           educationsData={data.educationsData}
           certificatesData={data.certificatesData}
@@ -115,12 +152,52 @@ const Portfolio = () => {
   );
 };
 
+const ProtectedRoute = ({ children }) => {
+  const location = useLocation();
+  const token = localStorage.getItem("auth_token");
+
+  if (!token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
 function App() {
   return (
     <ErrorBoundary>
-      <PortfolioProvider>
-        <Portfolio />
-      </PortfolioProvider>
+      <BrowserRouter>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/admin/*"
+              element={
+                <ProtectedRoute>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:id"
+              element={
+                <PortfolioProvider>
+                  <ProjectDetail />
+                </PortfolioProvider>
+              }
+            />
+            <Route
+              path="/"
+              element={
+                <PortfolioProvider>
+                  <Portfolio />
+                </PortfolioProvider>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
     </ErrorBoundary>
   );
 }

@@ -10,7 +10,7 @@
  * - Development debug logging
  */
 
-const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
@@ -160,7 +160,11 @@ const request = async (method, url, data, config = {}) => {
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('auth_token');
         }
-        if (typeof window !== 'undefined' && window.location) {
+        if (
+          typeof window !== 'undefined' &&
+          window.location &&
+          window.location.pathname !== '/login'
+        ) {
           window.location.href = '/login';
         }
       }

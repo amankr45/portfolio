@@ -22,7 +22,7 @@ export const metrics = [
 
 export const navLinks = [
   { label: "HOME", href: "#home" },
-  { label: "BACKGROUND", href: "#background" },
+  { label: "CAREER", href: "#career" },
   { label: "PROJECTS", href: "#projects" },
   { label: "SKILLS", href: "#skills" },
   { label: "ACHIEVEMENTS", href: "#achievements" },
@@ -40,68 +40,6 @@ export const aboutData = {
     { label: "STATUS", value: "Actively Learning" },
   ],
 };
-
-export const experiencesData = [
-  {
-    id: 1,
-    companyName: "Open Source",
-    position: "Backend Developer",
-    employmentType: "Self Learning",
-    location: "Remote",
-    startDate: "2025-01-01",
-    endDate: null,
-    currentlyWorking: true,
-    description:
-      "Building production-ready backend applications using FastAPI, SQLAlchemy, PostgreSQL, Docker, and Clean Architecture.",
-    companyLogo: null,
-    displayOrder: 1,
-  },
-];
-
-export const educationsData = [
-  {
-    id: 1,
-    institutionName: "XYZ Institute of Technology",
-    degree: "Bachelor of Technology",
-    fieldOfStudy: "Computer Science and Engineering",
-    location: "India",
-    startDate: "2022-08-01",
-    endDate: null,
-    currentlyStudying: true,
-    grade: null,
-    description:
-      "Focused on Data Structures & Algorithms, Java, Spring Boot, FastAPI, SQL, Operating Systems, Computer Networks and System Design.",
-    institutionLogo: null,
-    displayOrder: 1,
-  },
-];
-
-export const certificatesData = [
-  {
-    id: 1,
-    title: "Java Programming",
-    issuer: "Udemy",
-    issueDate: "2024-12-01",
-    expiryDate: null,
-    credentialId: null,
-    credentialUrl: null,
-    imageUrl: null,
-    featured: true,
-    displayOrder: 1,
-  },
-  {
-    id: 2,
-    title: "Python Programming",
-    issuer: "Udemy",
-    issueDate: "2025-01-01",
-    expiryDate: null,
-    credentialId: null,
-    credentialUrl: null,
-    imageUrl: null,
-    featured: true,
-    displayOrder: 2,
-  },
-];
 
 export const socialLinksData = [
   {
@@ -155,9 +93,11 @@ export const projectsData = [
       "Modern UI/UX with micro-animations",
       "Deployed via Vercel with CI/CD",
     ],
-    github: "https://github.com/amankr45/portfolio",
+    github: "https://github.com/amankr45",
     live: null,
+    image: null,
     status: "DEPLOYED",
+    featured: true,
   },
   {
     id: 2,
@@ -173,7 +113,9 @@ export const projectsData = [
     ],
     github: "https://github.com/amankr45/student-management-system-java",
     live: null,
+    image: null,
     status: "ACTIVE",
+    featured: true,
   },
   {
     id: 3,
@@ -189,7 +131,9 @@ export const projectsData = [
     ],
     github: null,
     live: null,
+    image: null,
     status: "IN_DEV",
+    featured: false,
   },
 ];
 
@@ -259,6 +203,72 @@ export const achievementsData = [
     icon: "git",
     metric: "10+",
     metricLabel: "REPOS",
+  },
+];
+
+export const experiencesData = [
+  {
+    id: 1,
+    companyName: "Open Source",
+    position: "Backend Developer",
+    employmentType: "Self Learning",
+    location: "Remote",
+    startDate: "2025-01-01",
+    endDate: null,
+    currentlyWorking: true,
+    dateRange: "Jan 2025 - Present",
+    description:
+      "Building production-ready backend applications using FastAPI, SQLAlchemy, PostgreSQL, Docker, and Clean Architecture.",
+    companyLogo: null,
+    displayOrder: 1,
+  },
+];
+
+export const educationsData = [
+  {
+    id: 1,
+    institutionName: "XYZ Institute of Technology",
+    degree: "Bachelor of Technology",
+    fieldOfStudy: "Computer Science and Engineering",
+    location: "India",
+    startDate: "2022-08-01",
+    endDate: null,
+    currentlyStudying: true,
+    dateRange: "Aug 2022 - Present",
+    grade: null,
+    description:
+      "Focused on Data Structures & Algorithms, Java, Spring Boot, FastAPI, SQL, Operating Systems, Computer Networks and System Design.",
+    institutionLogo: null,
+    displayOrder: 1,
+  },
+];
+
+export const certificatesData = [
+  {
+    id: 1,
+    title: "Java Programming",
+    issuer: "Udemy",
+    issueDate: "2024-12-01",
+    expiryDate: null,
+    dateRange: "Dec 2024",
+    credentialId: null,
+    credentialUrl: null,
+    imageUrl: null,
+    featured: true,
+    displayOrder: 1,
+  },
+  {
+    id: 2,
+    title: "Python Programming",
+    issuer: "Udemy",
+    issueDate: "2025-01-01",
+    expiryDate: null,
+    dateRange: "Jan 2025",
+    credentialId: null,
+    credentialUrl: null,
+    imageUrl: null,
+    featured: true,
+    displayOrder: 2,
   },
 ];
 

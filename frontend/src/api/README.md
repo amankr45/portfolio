@@ -41,43 +41,8 @@ Exports all portfolio-related API functions with consistent naming:
 **Portfolio Data**:
 - `getPortfolio()` - Complete portfolio (all sections)
 
-**Projects**:
-- `getProjects()` - All projects
-- `getProjectById(id)` - Single project
-- `getFeaturedProjects()` - Featured only
-- `createProject(data)` - Create new project
-
-**Skills**:
-- `getSkills()` - All skills
-- `getSkillsByCategory(categoryId)` - Filtered by category
-- `getSkillCategories()` - All categories
-
-**Achievements**:
-- `getAchievements()` - All achievements
-- `getFeaturedAchievements()` - Featured only
-
-**Certificates**:
-- `getCertificates()` - All certificates
-- `getFeaturedCertificates()` - Featured only
-
-**Experience & Education**:
-- `getExperience()` - Work experience
-- `getEducation()` - Education entries
-
-**Personal Info**:
-- `getPersonalInfo()` - Profile data
-- `updatePersonalInfo(data)` - Update profile
-
-**Social Links**:
-- `getSocialLinks()` - All social links
-- `getFeaturedSocialLinks()` - Featured only
-
 **Contact**:
-- `getContacts()` - All contact messages
 - `createContact(data)` - Submit contact form
-
-**Files**:
-- `uploadFile(file)` - Upload file (returns URL)
 
 ### `index.js` - Central Export
 
@@ -136,20 +101,6 @@ async function handleSubmit(formData) {
   } catch (error) {
     console.error('Failed to send message:', error.message);
     // Show error to user
-  }
-}
-```
-
-### File Upload
-
-```javascript
-async function handleFileUpload(file) {
-  try {
-    const { data } = await uploadFile(file);
-    console.log('File URL:', data.url);
-    return data.url;
-  } catch (error) {
-    console.error('Upload failed:', error.message);
   }
 }
 ```
