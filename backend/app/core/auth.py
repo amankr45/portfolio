@@ -139,21 +139,22 @@ def require_admin(
     FastAPI dependency enforcing valid admin JWT Bearer authentication.
     """
 
+    jwt_secret = get_jwt_secret_key()
+    admin_username = get_admin_username()
+    admin_password_hash = get_admin_password_hash()
+
+    if not jwt_secret or not admin_username or not admin_password_hash:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Authentication is not configured",
+        )
+
     if (
         credentials is None
         or credentials.scheme.lower() != "bearer"
         or not credentials.credentials
     ):
         raise _unauthorized("Authentication credentials were not provided")
-
-    jwt_secret = get_jwt_secret_key()
-    admin_username = get_admin_username()
-
-    if not jwt_secret or not admin_username:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Authentication is not configured",
-        )
 
     try:
         payload = jwt.decode(

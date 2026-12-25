@@ -4,12 +4,12 @@ Authentication API
 REST API endpoints for admin authentication.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
-from app.core.security import (
+from app.core.auth import (
+    authenticate_admin,
     create_access_token,
     require_admin,
-    verify_admin_credentials,
 )
 from app.schemas.auth import (
     AdminUserResponse,
@@ -34,18 +34,12 @@ def login(
     Authenticate portfolio owner and return a JWT access token.
     """
 
-    if not verify_admin_credentials(payload.username, payload.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    token = create_access_token(subject=payload.username)
+    username = authenticate_admin(payload.username, payload.password)
+    token, _ = create_access_token(subject=username)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
-        username=payload.username,
+        username=username,
     )
 
 

@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, status
 
 from app.core.auth import require_admin
 from app.core.dependencies import get_skill_service
-from app.core.security import require_admin
 from app.schemas.skill import (
     SkillCreate,
     SkillResponse,

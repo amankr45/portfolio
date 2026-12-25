@@ -16,7 +16,7 @@ from fastapi import (
 from app.constants.upload_folder import (
     UploadFolder,
 )
-from app.core.security import require_admin
+from app.core.auth import require_admin
 from app.schemas.file import (
     FileUploadResponse,
 )

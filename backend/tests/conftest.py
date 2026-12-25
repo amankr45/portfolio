@@ -41,7 +41,7 @@ os.environ.setdefault(
     TEST_ADMIN_PASSWORD_HASH,
 )
 
-from app.core.security import create_access_token
+from app.core.auth import create_access_token
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -149,7 +149,7 @@ def client(
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    token = create_access_token(subject=TEST_ADMIN_USERNAME)
+    token, _ = create_access_token(subject=TEST_ADMIN_USERNAME)
 
     with TestClient(
         app,
