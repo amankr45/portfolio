@@ -218,12 +218,12 @@ export const adaptProject = (project) => {
  * Adapt backend PortfolioResponse to frontend expected format
  *
  * Backend structure:
- *   { personal_info, projects, skills, achievements, experiences, educations, certificates }
+ *   { personal_info, projects, skills, achievements, experiences, educations, certificates, social_links }
  *
  * Frontend structure:
  *   {
  *     personalInfo, projectsData, skillsData, achievementsData,
- *     experiencesData, educationsData, certificatesData, metrics, aboutData
+ *     experiencesData, educationsData, certificatesData, socialLinksData, metrics, aboutData
  *   }
  *
  * @param {Object} backendData - Raw response from /portfolio
@@ -236,9 +236,10 @@ export const adaptPortfolioResponse = (backendData) => {
       projectsData: normalizeMockProjects(mockData.projectsData),
       skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
-      experiencesData: mockData.experiencesData,
-      educationsData: mockData.educationsData,
-      certificatesData: mockData.certificatesData,
+      experiencesData: mockData.experiencesData || [],
+      educationsData: mockData.educationsData || [],
+      certificatesData: mockData.certificatesData || [],
+      socialLinksData: mockData.socialLinksData || [],
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
     };
@@ -326,7 +327,7 @@ export const adaptPortfolioResponse = (backendData) => {
         companyLogo: exp.company_logo,
         displayOrder: exp.display_order ?? 0,
       }))
-    : mockData.experiencesData;
+    : mockData.experiencesData || [];
 
   // Transform educations data
   const educationsData = Array.isArray(backendData?.educations)
@@ -345,7 +346,7 @@ export const adaptPortfolioResponse = (backendData) => {
         institutionLogo: edu.institution_logo,
         displayOrder: edu.display_order ?? 0,
       }))
-    : mockData.educationsData;
+    : mockData.educationsData || [];
 
   // Transform certificates data
   const certificatesData = Array.isArray(backendData?.certificates)
@@ -364,7 +365,20 @@ export const adaptPortfolioResponse = (backendData) => {
         featured: Boolean(cert.featured),
         displayOrder: cert.display_order ?? 0,
       }))
-    : mockData.certificatesData;
+    : mockData.certificatesData || [];
+
+  // Transform social links data
+  const socialLinksData = Array.isArray(backendData?.social_links)
+    ? backendData.social_links.map((link) => ({
+        id: link.id,
+        platform: link.platform,
+        url: isValidSocialUrl(link.url) ? link.url.trim() : null,
+        icon: link.icon,
+        username: link.username,
+        featured: Boolean(link.featured),
+        displayOrder: link.display_order ?? 0,
+      }))
+    : mockData.socialLinksData || [];
 
   // Compute metrics from data
   const metrics = [
@@ -390,6 +404,7 @@ export const adaptPortfolioResponse = (backendData) => {
     experiencesData,
     educationsData,
     certificatesData,
+    socialLinksData,
     metrics,
     aboutData: mockData.aboutData, // Static for now
   };
@@ -661,6 +676,7 @@ export const mergePortfolioData = (existing, partial) => {
     experiencesData: partial.experiencesData || existing.experiencesData,
     educationsData: partial.educationsData || existing.educationsData,
     certificatesData: partial.certificatesData || existing.certificatesData,
+    socialLinksData: partial.socialLinksData || existing.socialLinksData,
     metrics: partial.metrics || existing.metrics,
     aboutData: partial.aboutData || existing.aboutData,
   };

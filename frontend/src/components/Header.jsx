@@ -3,7 +3,7 @@ import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-re
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
 import AccessibleLink from "./AccessibleLink";
-import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
+import { isValidExternalUrl, isValidResumeUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
 import { useLocation, useNavigate } from "../utils/router";
 
@@ -304,7 +304,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
   const [typedIndex, setTypedIndex] = useState(() =>
     prefersReducedMotion ? statusText.length : 0
   );
-  const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
+  const hasValidResume = isValidResumeUrl(personalInfo?.resumeUrl);
   const hasValidGithub = isValidExternalUrl(personalInfo?.github);
   const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
     ? educationsData[0]

@@ -29,6 +29,7 @@ class PortfolioService:
         experience_service: ExperienceService,
         education_service: EducationService,
         certificate_service: CertificateService,
+        social_link_service: SocialLinkService,
     ):
         self.personal_info_service = personal_info_service
         self.project_service = project_service
@@ -37,6 +38,7 @@ class PortfolioService:
         self.experience_service = experience_service
         self.education_service = education_service
         self.certificate_service = certificate_service
+        self.social_link_service = social_link_service
 
     def get_portfolio(
         self,
@@ -53,4 +55,5 @@ class PortfolioService:
             experiences=self.experience_service.find_all(),
             educations=self.education_service.find_all(),
             certificates=self.certificate_service.find_all(),
+            social_links=self.social_link_service.find_all(),
         )
