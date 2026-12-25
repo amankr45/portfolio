@@ -44,5 +44,6 @@ class SkillCategory(Base):
     skills: Mapped[list["Skill"]] = relationship(
         back_populates="category",
         cascade="all, delete-orphan",
+        passive_deletes=True,
         lazy="selectin",
     )

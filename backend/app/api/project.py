@@ -126,6 +126,4 @@ def delete_project(
     Delete project.
     """
 
-    project = service.find_by_id(project_id)
-
-    service.delete(project)
+    service.delete_by_id(project_id)

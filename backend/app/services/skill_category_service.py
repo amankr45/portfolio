@@ -114,6 +114,23 @@ class SkillCategoryService:
 
         self.repository.delete(category)
 
+    def delete_by_id(
+        self,
+        category_id: int,
+    ) -> None:
+        """
+        Delete category by id.
+        """
+
+        deleted = self.repository.delete_by_id(
+            category_id,
+        )
+
+        if not deleted:
+            raise ResourceNotFoundException(
+                "Skill category not found."
+            )
+
 
     def get_skill_categories(self):
         """
