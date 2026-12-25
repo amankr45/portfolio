@@ -5,13 +5,9 @@ REST API endpoints for Certificate.
 """
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_certificate_service
 from app.core.security import require_admin
-from app.db.session import get_db
-from app.repositories.certificate_repository import (
-    CertificateRepository,
-)
 from app.schemas.certificate import (
     CertificateCreate,
     CertificateResponse,
@@ -27,18 +23,6 @@ router = APIRouter(
 )
 
 
-def get_service(
-    db: Session = Depends(get_db),
-) -> CertificateService:
-    """
-    Return CertificateService instance.
-    """
-
-    repository = CertificateRepository(db)
-
-    return CertificateService(repository)
-
-
 @router.post(
     "",
     response_model=CertificateResponse,
@@ -48,7 +32,7 @@ def get_service(
 def create_certificate(
     data: CertificateCreate,
     service: CertificateService = Depends(
-        get_service,
+        get_certificate_service,
     ),
 ):
     """
@@ -64,7 +48,7 @@ def create_certificate(
 )
 def get_certificates(
     service: CertificateService = Depends(
-        get_service,
+        get_certificate_service,
     ),
 ):
     """
@@ -80,7 +64,7 @@ def get_certificates(
 )
 def get_featured_certificates(
     service: CertificateService = Depends(
-        get_service,
+        get_certificate_service,
     ),
 ):
     """
@@ -97,7 +81,7 @@ def get_featured_certificates(
 def get_certificate(
     certificate_id: int,
     service: CertificateService = Depends(
-        get_service,
+        get_certificate_service,
     ),
 ):
     """
@@ -118,7 +102,7 @@ def update_certificate(
     certificate_id: int,
     data: CertificateUpdate,
     service: CertificateService = Depends(
-        get_service,
+        get_certificate_service,
     ),
 ):
     """
@@ -139,7 +123,7 @@ def update_certificate(
 def delete_certificate(
     certificate_id: int,
     service: CertificateService = Depends(
-        get_service,
+        get_certificate_service,
     ),
 ):
     """

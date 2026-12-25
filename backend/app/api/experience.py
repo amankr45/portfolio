@@ -5,13 +5,9 @@ REST API endpoints for Experience.
 """
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_experience_service
 from app.core.security import require_admin
-from app.db.session import get_db
-from app.repositories.experience_repository import (
-    ExperienceRepository,
-)
 from app.schemas.experience import (
     ExperienceCreate,
     ExperienceResponse,
@@ -27,18 +23,6 @@ router = APIRouter(
 )
 
 
-def get_service(
-    db: Session = Depends(get_db),
-) -> ExperienceService:
-    """
-    Return ExperienceService instance.
-    """
-
-    repository = ExperienceRepository(db)
-
-    return ExperienceService(repository)
-
-
 @router.post(
     "",
     response_model=ExperienceResponse,
@@ -47,7 +31,7 @@ def get_service(
 )
 def create_experience(
     data: ExperienceCreate,
-    service: ExperienceService = Depends(get_service),
+    service: ExperienceService = Depends(get_experience_service),
 ):
     """
     Create a new experience.
@@ -61,7 +45,7 @@ def create_experience(
     response_model=list[ExperienceResponse],
 )
 def get_experiences(
-    service: ExperienceService = Depends(get_service),
+    service: ExperienceService = Depends(get_experience_service),
 ):
     """
     Return all experiences.
@@ -76,7 +60,7 @@ def get_experiences(
 )
 def get_experience(
     experience_id: int,
-    service: ExperienceService = Depends(get_service),
+    service: ExperienceService = Depends(get_experience_service),
 ):
     """
     Return experience by id.
@@ -95,7 +79,7 @@ def get_experience(
 def update_experience(
     experience_id: int,
     data: ExperienceUpdate,
-    service: ExperienceService = Depends(get_service),
+    service: ExperienceService = Depends(get_experience_service),
 ):
     """
     Update experience.
@@ -114,7 +98,7 @@ def update_experience(
 )
 def delete_experience(
     experience_id: int,
-    service: ExperienceService = Depends(get_service),
+    service: ExperienceService = Depends(get_experience_service),
 ):
     """
     Delete experience.
