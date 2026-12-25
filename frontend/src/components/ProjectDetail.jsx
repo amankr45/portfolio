@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "../utils/router";
+import { useParams } from "../utils/router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,6 +10,8 @@ import {
   Link2,
 } from "lucide-react";
 import { Header } from "./Header";
+import AccessibleLink from "./AccessibleLink";
+import DecorativeIcon from "./DecorativeIcon";
 import ProjectCover from "./ProjectCover";
 import { usePortfolio } from "../context/portfolioContext";
 import { getProjectById } from "../api";
@@ -156,26 +158,28 @@ const ProjectDetail = () => {
             <p className="project-not-found-desc">
               The project you requested ({id}) does not exist or may have been removed.
             </p>
-            <Link
+            <AccessibleLink
               to="/#projects"
               state={{ scrollTo: "projects" }}
+              icon={<ArrowLeft size={16} />}
               className="project-not-found-cta"
             >
-              <ArrowLeft size={16} />
               <span>BACK TO PROJECTS</span>
-            </Link>
+            </AccessibleLink>
           </div>
         </main>
         <footer className="project-detail-footer">
           <div className="project-detail-footer-inner">
             <span className="footer-brand">AMAN_KUMAR</span>
-            <Link
+            <AccessibleLink
               to="/#projects"
               state={{ scrollTo: "projects" }}
+              icon={<ArrowRight size={15} />}
+              iconPosition="end"
               className="project-nav-link"
             >
-              VIEW ALL PROJECTS <ArrowRight size={15} />
-            </Link>
+              <span>VIEW ALL PROJECTS</span>
+            </AccessibleLink>
           </div>
         </footer>
       </div>
@@ -193,14 +197,14 @@ const ProjectDetail = () => {
       <main className="project-detail-main">
         {/* 1. Top Action Strip */}
         <div className="project-detail-action-strip">
-          <Link
+          <AccessibleLink
             to="/#projects"
             state={{ scrollTo: "projects" }}
+            icon={<ArrowLeft size={15} />}
             className="back-to-projects-link"
           >
-            <ArrowLeft size={15} />
             <span>BACK TO PROJECTS</span>
-          </Link>
+          </AccessibleLink>
 
           <div className="project-detail-controls">
             <button
@@ -208,7 +212,7 @@ const ProjectDetail = () => {
               className={`copy-link-btn ${copied ? "copied" : ""}`}
               onClick={handleCopyLink}
             >
-              {copied ? <Check size={15} /> : <Link2 size={15} />}
+              {copied ? <DecorativeIcon icon={Check} size={15} /> : <DecorativeIcon icon={Link2} size={15} />}
               <span>{copied ? "COPIED!" : "COPY LINK"}</span>
             </button>
 
@@ -245,7 +249,7 @@ const ProjectDetail = () => {
                 <ul className="project-detail-highlights">
                   {project.highlights.map((highlight, idx) => (
                     <li key={idx}>
-                      <ChevronRight size={18} className="detail-hl-arrow" />
+                      <DecorativeIcon icon={ChevronRight} size={18} className="detail-hl-arrow" />
                       <span>{highlight}</span>
                     </li>
                   ))}
@@ -290,26 +294,24 @@ const ProjectDetail = () => {
             {(hasValidGithub || hasValidLive) && (
               <div className="sidebar-actions">
                 {hasValidGithub && (
-                  <a
+                  <AccessibleLink
                     href={project.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    external
+                    icon={<Code2 size={17} />}
                     className="sidebar-cta-primary"
                   >
-                    <Code2 size={17} />
                     <span>SOURCE CODE</span>
-                  </a>
+                  </AccessibleLink>
                 )}
                 {hasValidLive && (
-                  <a
+                  <AccessibleLink
                     href={project.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    external
+                    icon={<ExternalLink size={16} />}
                     className="sidebar-cta-secondary"
                   >
-                    <ExternalLink size={16} />
                     <span>LIVE DEMO</span>
-                  </a>
+                  </AccessibleLink>
                 )}
               </div>
             )}
@@ -323,34 +325,36 @@ const ProjectDetail = () => {
           <div className="project-footer-left">
             <span className="footer-brand">AMAN_KUMAR</span>
             {prevProject && (
-              <Link
+              <AccessibleLink
                 to={`/projects/${prevProject.id}`}
+                icon={<ArrowLeft size={14} />}
                 className="project-nav-link project-nav-prev"
               >
-                <ArrowLeft size={14} />
                 <span>PREVIOUS PROJECT: {prevProject.title}</span>
-              </Link>
+              </AccessibleLink>
             )}
           </div>
 
           <div className="project-footer-right">
             {nextProject ? (
-              <Link
+              <AccessibleLink
                 to={`/projects/${nextProject.id}`}
+                icon={<ArrowRight size={14} />}
+                iconPosition="end"
                 className="project-nav-link project-nav-next"
               >
                 <span>NEXT PROJECT: {nextProject.title}</span>
-                <ArrowRight size={14} />
-              </Link>
+              </AccessibleLink>
             ) : (
-              <Link
+              <AccessibleLink
                 to="/#projects"
                 state={{ scrollTo: "projects" }}
+                icon={<ArrowRight size={14} />}
+                iconPosition="end"
                 className="project-nav-link project-nav-next"
               >
                 <span>ALL PROJECTS</span>
-                <ArrowRight size={14} />
-              </Link>
+              </AccessibleLink>
             )}
           </div>
         </div>

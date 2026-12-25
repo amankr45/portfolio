@@ -1,6 +1,8 @@
 import React from "react";
-import { Link, useLocation } from "../utils/router";
+import { useLocation } from "../utils/router";
 import { ArrowLeft, Terminal } from "lucide-react";
+import AccessibleLink from "./AccessibleLink";
+import DecorativeIcon from "./DecorativeIcon";
 
 const NotFound = () => {
   const location = useLocation();
@@ -9,7 +11,7 @@ const NotFound = () => {
     <div className="portfolio-app not-found-page">
       <main className="not-found-card" role="main" aria-labelledby="not-found-title">
         <div className="not-found-tag">
-          <Terminal size={15} />
+          <DecorativeIcon icon={Terminal} size={15} />
           <span>ERROR_404 // ROUTE_NOT_FOUND</span>
         </div>
 
@@ -29,10 +31,9 @@ const NotFound = () => {
         </p>
 
         <div className="not-found-actions">
-          <Link to="/" className="cta-primary">
-            <ArrowLeft size={16} />
+          <AccessibleLink to="/" icon={<ArrowLeft size={16} />} className="cta-primary">
             RETURN_HOME
-          </Link>
+          </AccessibleLink>
         </div>
       </main>
     </div>

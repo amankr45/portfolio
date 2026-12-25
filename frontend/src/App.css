@@ -1496,6 +1496,10 @@ body {
   background: #060914;
 }
 
+.project-cover-card {
+  border-bottom: 1px solid var(--border-color);
+}
+
 .project-cover-hero {
   border-radius: 12px;
   border: 1px solid var(--border-color);
