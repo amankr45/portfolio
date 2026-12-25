@@ -254,9 +254,9 @@ const ProjectDetail = () => {
             )}
           </div>
 
-          <aside className="project-detail-sidebar">
+          <aside className="project-detail-sidebar" aria-label="Project metadata">
             <div className="sidebar-block">
-              <h3 className="sidebar-label">TECH STACK</h3>
+              <h2 className="sidebar-label">TECH STACK</h2>
               <div className="sidebar-tech-list">
                 {(project.techStack || []).map((tech, idx) => (
                   <span key={idx} className="sidebar-tech-pill">
@@ -267,7 +267,7 @@ const ProjectDetail = () => {
             </div>
 
             <div className="sidebar-block sidebar-block-bordered">
-              <h3 className="sidebar-label">PROJECT INFO</h3>
+              <h2 className="sidebar-label">PROJECT INFO</h2>
               <div className="sidebar-info-row">
                 <span className="sidebar-info-key">Classification</span>
                 <span
