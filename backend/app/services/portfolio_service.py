@@ -12,7 +12,6 @@ from app.services.experience_service import ExperienceService
 from app.services.personal_info_service import PersonalInfoService
 from app.services.project_service import ProjectService
 from app.services.skill_category_service import SkillCategoryService
-from app.services.social_link_service import SocialLinkService
 
 
 class PortfolioService:

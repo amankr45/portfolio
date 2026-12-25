@@ -279,7 +279,7 @@ class UploadService:
 
         contents = saved_path.read_bytes()
         validator = CONTENT_VALIDATORS[expected_content_type]
-        if not validator(saved_path.read_bytes()):
+        if not validator(contents):
             saved_path.unlink(missing_ok=True)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

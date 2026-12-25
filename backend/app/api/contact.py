@@ -4,7 +4,7 @@ Contact API
 REST API endpoints for Contact.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.core.auth import require_admin
 from app.core.dependencies import get_contact_service
