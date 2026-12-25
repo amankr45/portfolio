@@ -41,6 +41,89 @@ class TestPersonalInfoUpdate:
         response = client.put("/personal-info", json={"email": "not-an-email"})
         assert response.status_code == 422
 
+    def test_update_personal_info_about_and_hero_metrics(self, client):
+        client.post("/personal-info", json=personal_info_factory())
+
+        response = client.put(
+            "/personal-info",
+            json={
+                "about_bio": "Systems-minded full-stack engineer.",
+                "about_highlights": [
+                    {"label": "FOCUS", "value": "Full-Stack"},
+                    {"label": "STATUS", "value": "Open to work"},
+                ],
+                "hero_metrics": [
+                    {"label": "Problems Solved", "value": "250+"},
+                    {"label": "Projects Built", "value": "12+"},
+                ],
+                "resume_url": "/uploads/resumes/aman_kumar_resume.pdf",
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["about_bio"] == "Systems-minded full-stack engineer."
+        assert data["about_highlights"] == [
+            {"label": "FOCUS", "value": "Full-Stack"},
+            {"label": "STATUS", "value": "Open to work"},
+        ]
+        assert data["hero_metrics"] == [
+            {"label": "Problems Solved", "value": "250+"},
+            {"label": "Projects Built", "value": "12+"},
+        ]
+        assert data["resume_url"] == "/uploads/resumes/aman_kumar_resume.pdf"
+
+        # Explicitly clearing nullable CMS fields persists null
+        cleared = client.put(
+            "/personal-info",
+            json={
+                "about_bio": None,
+                "about_highlights": None,
+                "hero_metrics": None,
+            },
+        )
+        assert cleared.status_code == 200
+        cleared_data = cleared.json()
+        assert cleared_data["about_bio"] is None
+        assert cleared_data["about_highlights"] is None
+        assert cleared_data["hero_metrics"] is None
+
+    def test_update_personal_info_rejects_malformed_highlights_and_metrics(self, client):
+        client.post("/personal-info", json=personal_info_factory())
+
+        # Empty label/value strings
+        empty_label = client.put(
+            "/personal-info",
+            json={"about_highlights": [{"label": "   ", "value": "Valid"}]},
+        )
+        assert empty_label.status_code == 422
+
+        empty_value = client.put(
+            "/personal-info",
+            json={"hero_metrics": [{"label": "Stack", "value": ""}]},
+        )
+        assert empty_value.status_code == 422
+
+        # More than 6 items per list
+        too_many_highlights = client.put(
+            "/personal-info",
+            json={
+                "about_highlights": [
+                    {"label": f"L{i}", "value": f"V{i}"} for i in range(7)
+                ]
+            },
+        )
+        assert too_many_highlights.status_code == 422
+
+        too_many_metrics = client.put(
+            "/personal-info",
+            json={
+                "hero_metrics": [
+                    {"label": f"M{i}", "value": f"{i}+"} for i in range(7)
+                ]
+            },
+        )
+        assert too_many_metrics.status_code == 422
+
 
 class TestProjectUpdate:
     def test_patch_project_fields_and_relations(self, client):

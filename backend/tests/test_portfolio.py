@@ -35,9 +35,14 @@ class TestGetPortfolio:
         assert isinstance(data["experiences"], list)
         assert isinstance(data["educations"], list)
         assert isinstance(data["certificates"], list)
+        assert isinstance(data["social_links"], list)
         assert len(data["experiences"]) >= 1
         assert len(data["educations"]) >= 1
         assert len(data["certificates"]) >= 2
+        assert len(data["social_links"]) >= 1
+        assert [s["display_order"] for s in data["social_links"]] == sorted(
+            s["display_order"] for s in data["social_links"]
+        )
 
         # Verify seeded resume PDF is served statically
         pdf_response = client.get(data["personal_info"]["resume_url"])
@@ -159,4 +164,85 @@ class TestGetPortfolio:
         assert [c["title"] for c in data["certificates"]] == [
             "FastAPI Architecture",
             "Docker Mastery",
+        ]
+
+    def test_get_portfolio_returns_ordered_social_links_and_about_hero_cms_fields(
+        self,
+        client,
+    ):
+        profile_res = client.post(
+            "/personal-info",
+            json=personal_info_factory(
+                about_bio="Custom CMS biography for visitors.",
+                about_highlights=[
+                    {"label": "FOCUS", "value": "Distributed Systems"},
+                    {"label": "EDUCATION", "value": "B.Tech CSE"},
+                ],
+                hero_metrics=[
+                    {"label": "Problems Solved", "value": "500+"},
+                    {"label": "Stack", "value": "Python & React"},
+                ],
+            ),
+        )
+        assert profile_res.status_code == 201
+
+        link_second = client.post(
+            "/social-links",
+            json={
+                "platform": "LinkedIn",
+                "url": "https://linkedin.com/in/example",
+                "icon": "linkedin",
+                "username": "example",
+                "featured": True,
+                "display_order": 2,
+            },
+        )
+        link_first = client.post(
+            "/social-links",
+            json={
+                "platform": "GitHub",
+                "url": "https://github.com/example",
+                "icon": "github",
+                "username": "example",
+                "featured": True,
+                "display_order": 1,
+            },
+        )
+        link_hidden = client.post(
+            "/social-links",
+            json={
+                "platform": "X",
+                "url": "https://x.com/example",
+                "icon": "twitter",
+                "username": "example",
+                "featured": False,
+                "display_order": 3,
+            },
+        )
+        assert link_second.status_code == 201
+        assert link_first.status_code == 201
+        assert link_hidden.status_code == 201
+
+        response = client.get("/portfolio")
+        assert response.status_code == 200
+        data = response.json()
+
+        assert [s["platform"] for s in data["social_links"]] == [
+            "GitHub",
+            "LinkedIn",
+            "X",
+        ]
+        assert [s["featured"] for s in data["social_links"]] == [
+            True,
+            True,
+            False,
+        ]
+        assert data["personal_info"]["about_bio"] == "Custom CMS biography for visitors."
+        assert data["personal_info"]["about_highlights"] == [
+            {"label": "FOCUS", "value": "Distributed Systems"},
+            {"label": "EDUCATION", "value": "B.Tech CSE"},
+        ]
+        assert data["personal_info"]["hero_metrics"] == [
+            {"label": "Problems Solved", "value": "500+"},
+            {"label": "Stack", "value": "Python & React"},
         ]

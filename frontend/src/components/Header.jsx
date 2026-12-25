@@ -29,8 +29,6 @@ const Header = ({ personalInfo }) => {
   const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
-  const location = useLocation();
-  const navigate = useNavigate();
   const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
@@ -313,7 +311,9 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
     ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(" — ")
     : null;
   const validSocialLinks = Array.isArray(socialLinksData)
-    ? socialLinksData.filter((link) => isValidSocialUrl(link?.url))
+    ? socialLinksData.filter(
+        (link) => link?.featured !== false && isValidSocialUrl(link?.url)
+      )
     : [];
 
   useEffect(() => {

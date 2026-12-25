@@ -32,3 +32,5 @@ class PortfolioResponse(BaseModel):
     educations: list[EducationResponse]
 
     certificates: list[CertificateResponse]
+
+    social_links: list[SocialLinkResponse] = Field(default_factory=list)
