@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from '../../utils/router';
-import { AlertCircle, ArrowLeft, Lock, Terminal } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Lock } from 'lucide-react';
 import { loginAdmin } from '../../api';
 import '../../styles/Admin.css';
 
@@ -45,7 +45,7 @@ export default function LoginPage() {
             <span className="cms-brand-dot" />
             <span className="cms-brand-title">AMAN.DEV CMS</span>
           </div>
-          <div className="cms-login-subtitle">Owner Authentication // /login</div>
+          <div className="cms-login-subtitle">Portfolio Owner Sign In</div>
         </div>
 
         <form className="cms-login-form" onSubmit={handleSubmit}>
@@ -103,8 +103,8 @@ export default function LoginPage() {
               <span>Back to Portfolio</span>
             </Link>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Terminal size={13} />
-              JWT_AUTH
+              <Lock size={13} />
+              Secure Session
             </span>
           </div>
         </form>

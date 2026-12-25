@@ -36,6 +36,32 @@ class TestPersonalInfoUpdate:
         response = client.put("/personal-info", json={"tagline": "Nope"})
         assert response.status_code == 404
 
+    def test_update_personal_info_relative_resume_url(self, client):
+        client.post("/personal-info", json=personal_info_factory())
+
+        response = client.put(
+            "/personal-info",
+            json={
+                "resume_url": "/uploads/resumes/sample.pdf",
+            },
+        )
+        assert response.status_code == 200
+        assert response.json()["resume_url"] == "/uploads/resumes/sample.pdf"
+
+    def test_update_personal_info_invalid_resume_url_returns_422(self, client):
+        client.post("/personal-info", json=personal_info_factory())
+
+        for bad_url in (
+            "/uploads/resumes/../secret.pdf",
+            "/uploads/resumes/sample.txt",
+            "not-a-valid-url",
+        ):
+            response = client.put(
+                "/personal-info",
+                json={"resume_url": bad_url},
+            )
+            assert response.status_code == 422
+
     def test_update_personal_info_invalid_email_returns_422(self, client):
         client.post("/personal-info", json=personal_info_factory())
         response = client.put("/personal-info", json={"email": "not-an-email"})

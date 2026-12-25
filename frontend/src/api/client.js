@@ -23,6 +23,51 @@ const buildUrl = (url) => {
   return `${base}${path}`;
 };
 
+const LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
+const extractValidationItems = (errorResponse) => {
+  if (!errorResponse || typeof errorResponse !== 'object') {
+    return null;
+  }
+  if (Array.isArray(errorResponse.detail)) {
+    return errorResponse.detail;
+  }
+  if (Array.isArray(errorResponse.details)) {
+    return errorResponse.details;
+  }
+  return null;
+};
+
+const extractFieldErrorsMap = (errorResponse, validationItems) => {
+  const fieldErrors = {};
+
+  if (errorResponse && typeof errorResponse === 'object' && errorResponse.field_errors && typeof errorResponse.field_errors === 'object') {
+    for (const [key, value] of Object.entries(errorResponse.field_errors)) {
+      if (key && typeof value === 'string' && value) {
+        fieldErrors[key] = value;
+      }
+    }
+  }
+
+  if (Array.isArray(validationItems)) {
+    for (const item of validationItems) {
+      if (!item || typeof item !== 'object') continue;
+      const loc = Array.isArray(item.loc) ? [...item.loc] : [];
+      if (loc.length > 1 && LOCATION_PREFIXES.has(loc[0])) {
+        loc.shift();
+      } else if (loc.length === 1 && LOCATION_PREFIXES.has(loc[0])) {
+        continue;
+      }
+      const fieldName = loc.map(String).join('.');
+      if (fieldName && !fieldErrors[fieldName] && item.msg) {
+        fieldErrors[fieldName] = String(item.msg).replace(/^Value error,\s*/i, '');
+      }
+    }
+  }
+
+  return Object.keys(fieldErrors).length > 0 ? fieldErrors : null;
+};
+
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
   if (errorResponse && typeof errorResponse === 'object') {
     if (typeof errorResponse.error === 'string' && errorResponse.error) {
@@ -147,12 +192,18 @@ const request = async (method, url, data, config = {}) => {
         parsedData,
         response.statusText || `Request failed with status code ${response.status}`
       );
-      const details = parsedData && typeof parsedData === 'object' ? parsedData.details || null : null;
+      const validationItems = extractValidationItems(parsedData);
+      const details =
+        parsedData && typeof parsedData === 'object'
+          ? parsedData.details ?? parsedData.detail ?? null
+          : null;
+      const fieldErrors = extractFieldErrorsMap(parsedData, validationItems);
 
       console.error('[API] Response error:', {
         status: response.status,
         message: errorMessage,
-        details: parsedData && typeof parsedData === 'object' ? parsedData.details : undefined,
+        details,
+        fieldErrors,
       });
 
       // Handle 401 Unauthorized globally
@@ -181,6 +232,9 @@ const request = async (method, url, data, config = {}) => {
         status: response.status,
         message: errorMessage,
         details,
+        detail: parsedData && typeof parsedData === 'object' ? parsedData.detail ?? null : null,
+        validationErrors: validationItems,
+        fieldErrors,
         originalError,
       });
     }
@@ -202,15 +256,17 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details,
-      fieldErrors: errorResponse?.field_errors,
+      details: null,
+      fieldErrors: null,
     });
 
     return Promise.reject({
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details || null,
-      fieldErrors: errorResponse?.field_errors || null,
+      details: null,
+      detail: null,
+      validationErrors: null,
+      fieldErrors: null,
       originalError: error,
     });
   } finally {
