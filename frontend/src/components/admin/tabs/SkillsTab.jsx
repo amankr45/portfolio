@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Save, Search, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from "react";
+import { Plus, Save, Search, Trash2 } from "lucide-react";
 import {
   createSkill,
   createSkillCategory,
@@ -8,19 +8,19 @@ import {
   getSkillCategories,
   updateSkill,
   updateSkillCategory,
-} from '../../../api';
+} from "../../../api";
 
 export default function SkillsTab({ notify }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [isNewCat, setIsNewCat] = useState(false);
-  const [catForm, setCatForm] = useState({ name: '', display_order: 0 });
+  const [catForm, setCatForm] = useState({ name: "", display_order: 0 });
   const [newSkill, setNewSkill] = useState({
-    name: '',
+    name: "",
     proficiency: 80,
-    icon: '',
+    icon: "",
     display_order: 0,
   });
   const [editingSkills, setEditingSkills] = useState({});
@@ -37,13 +37,16 @@ export default function SkillsTab({ notify }) {
       const found = list.find((c) => c.id === targetId) || list[0];
       if (found && !isNewCat) {
         setSelectedId(found.id);
-        setCatForm({ name: found.name, display_order: found.display_order ?? 0 });
+        setCatForm({
+          name: found.name,
+          display_order: found.display_order ?? 0,
+        });
         const draftMap = {};
         (found.skills || []).forEach((s) => {
           draftMap[s.id] = {
             name: s.name,
             proficiency: s.proficiency,
-            icon: s.icon || '',
+            icon: s.icon || "",
             display_order: s.display_order ?? 0,
           };
         });
@@ -51,10 +54,10 @@ export default function SkillsTab({ notify }) {
       } else if (list.length === 0) {
         setIsNewCat(true);
         setSelectedId(null);
-        setCatForm({ name: '', display_order: 0 });
+        setCatForm({ name: "", display_order: 0 });
       }
     } catch (err) {
-      notify(err?.message || 'Failed to load skill categories.', 'error');
+      notify(err?.message || "Failed to load skill categories.", "error");
     } finally {
       setLoading(false);
     }
@@ -71,7 +74,7 @@ export default function SkillsTab({ notify }) {
     return categories.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        (c.skills || []).some((s) => s.name.toLowerCase().includes(q))
+        (c.skills || []).some((s) => s.name.toLowerCase().includes(q)),
     );
   }, [categories, search]);
 
@@ -86,7 +89,7 @@ export default function SkillsTab({ notify }) {
       draftMap[s.id] = {
         name: s.name,
         proficiency: s.proficiency,
-        icon: s.icon || '',
+        icon: s.icon || "",
         display_order: s.display_order ?? 0,
       };
     });
@@ -104,15 +107,15 @@ export default function SkillsTab({ notify }) {
       if (isNewCat) {
         const res = await createSkillCategory(payload);
         setIsNewCat(false);
-        notify('Skill category created.');
+        notify("Skill category created.");
         await loadCategories(res.data?.id);
       } else {
         await updateSkillCategory(selectedId, payload);
-        notify('Skill category updated.');
+        notify("Skill category updated.");
         await loadCategories(selectedId);
       }
     } catch (err) {
-      notify(err?.message || 'Failed to save skill category.', 'error');
+      notify(err?.message || "Failed to save skill category.", "error");
     } finally {
       setSaving(false);
     }
@@ -124,10 +127,10 @@ export default function SkillsTab({ notify }) {
     try {
       await deleteSkillCategory(selectedId);
       setSelectedId(null);
-      notify('Skill category deleted.');
+      notify("Skill category deleted.");
       await loadCategories();
     } catch (err) {
-      notify(err?.message || 'Failed to delete skill category.', 'error');
+      notify(err?.message || "Failed to delete skill category.", "error");
     } finally {
       setSaving(false);
     }
@@ -144,11 +147,11 @@ export default function SkillsTab({ notify }) {
         icon: newSkill.icon.trim() || null,
         display_order: Number(newSkill.display_order) || 0,
       });
-      setNewSkill({ name: '', proficiency: 80, icon: '', display_order: 0 });
-      notify('Skill added.');
+      setNewSkill({ name: "", proficiency: 80, icon: "", display_order: 0 });
+      notify("Skill added.");
       await loadCategories(selectedId);
     } catch (err) {
-      notify(err?.message || 'Failed to add skill.', 'error');
+      notify(err?.message || "Failed to add skill.", "error");
     } finally {
       setSaving(false);
     }
@@ -165,10 +168,10 @@ export default function SkillsTab({ notify }) {
         icon: draft.icon.trim() || null,
         display_order: Number(draft.display_order) || 0,
       });
-      notify('Skill updated.');
+      notify("Skill updated.");
       await loadCategories(selectedId);
     } catch (err) {
-      notify(err?.message || 'Failed to update skill.', 'error');
+      notify(err?.message || "Failed to update skill.", "error");
     } finally {
       setSaving(false);
     }
@@ -178,10 +181,10 @@ export default function SkillsTab({ notify }) {
     setSaving(true);
     try {
       await deleteSkill(skillId);
-      notify('Skill removed.');
+      notify("Skill removed.");
       await loadCategories(selectedId);
     } catch (err) {
-      notify(err?.message || 'Failed to delete skill.', 'error');
+      notify(err?.message || "Failed to delete skill.", "error");
     } finally {
       setSaving(false);
     }
@@ -199,7 +202,7 @@ export default function SkillsTab({ notify }) {
               onClick={() => {
                 setIsNewCat(true);
                 setSelectedId(null);
-                setCatForm({ name: '', display_order: categories.length });
+                setCatForm({ name: "", display_order: categories.length });
               }}
             >
               <Plus size={14} />
@@ -229,13 +232,15 @@ export default function SkillsTab({ notify }) {
                 key={cat.id}
                 type="button"
                 className={`cms-list-row ${
-                  !isNewCat && selectedId === cat.id ? 'selected' : ''
+                  !isNewCat && selectedId === cat.id ? "selected" : ""
                 }`}
                 onClick={() => selectCategory(cat)}
               >
                 <span className="cms-row-title">{cat.name}</span>
                 <div className="cms-row-meta">
-                  <span className="cms-row-code">ORDER_{cat.display_order}</span>
+                  <span className="cms-row-code">
+                    ORDER_{cat.display_order}
+                  </span>
                   <span className="cms-status-pill primary">
                     {(cat.skills || []).length} SKILLS
                   </span>
@@ -250,7 +255,7 @@ export default function SkillsTab({ notify }) {
         <div className="cms-editor-header">
           <div className="cms-editor-title-group">
             <h2 className="cms-pane-title">
-              {isNewCat ? 'New Skill Category' : 'Edit Skill Category'}
+              {isNewCat ? "New Skill Category" : "Edit Skill Category"}
             </h2>
             {!isNewCat && activeCategory && (
               <span className="cms-code-badge">
@@ -314,13 +319,24 @@ export default function SkillsTab({ notify }) {
             {!isNewCat && activeCategory && (
               <>
                 <div className="cms-field">
-                  <label className="cms-label">Skills in {activeCategory.name}</label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <label className="cms-label">
+                    Skills in {activeCategory.name}
+                  </label>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
                     {(activeCategory.skills || []).map((skill) => {
                       const draft = editingSkills[skill.id] || skill;
                       return (
                         <div key={skill.id} className="cms-skill-item-card">
-                          <div className="cms-grid-12" style={{ alignItems: 'end' }}>
+                          <div
+                            className="cms-grid-12"
+                            style={{ alignItems: "end" }}
+                          >
                             <div className="cms-col-5 cms-field">
                               <label className="cms-label">Skill Name</label>
                               <input
@@ -330,7 +346,10 @@ export default function SkillsTab({ notify }) {
                                 onChange={(e) =>
                                   setEditingSkills((prev) => ({
                                     ...prev,
-                                    [skill.id]: { ...draft, name: e.target.value },
+                                    [skill.id]: {
+                                      ...draft,
+                                      name: e.target.value,
+                                    },
                                   }))
                                 }
                               />
@@ -356,7 +375,11 @@ export default function SkillsTab({ notify }) {
                             </div>
                             <div
                               className="cms-col-4"
-                              style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}
+                              style={{
+                                display: "flex",
+                                gap: 6,
+                                justifyContent: "flex-end",
+                              }}
                             >
                               <button
                                 type="button"
@@ -395,10 +418,10 @@ export default function SkillsTab({ notify }) {
                 <form
                   onSubmit={handleAddSkill}
                   className="cms-skill-item-card"
-                  style={{ borderStyle: 'dashed' }}
+                  style={{ borderStyle: "dashed" }}
                 >
                   <span className="cms-label">Add New Skill</span>
-                  <div className="cms-grid-12" style={{ alignItems: 'end' }}>
+                  <div className="cms-grid-12" style={{ alignItems: "end" }}>
                     <div className="cms-col-5 cms-field">
                       <label className="cms-label" htmlFor="new-skill-name">
                         Name
@@ -438,7 +461,7 @@ export default function SkillsTab({ notify }) {
                       <button
                         type="submit"
                         className="cms-btn cms-btn-primary cms-btn-sm"
-                        style={{ width: '100%' }}
+                        style={{ width: "100%" }}
                         disabled={saving}
                       >
                         <Plus size={14} />
@@ -460,7 +483,7 @@ export default function SkillsTab({ notify }) {
               className="cms-btn cms-btn-primary"
               disabled={saving}
             >
-              {saving ? 'Saving...' : 'Save Category'}
+              {saving ? "Saving..." : "Save Category"}
             </button>
           </div>
         </footer>

@@ -32,11 +32,12 @@ const AccessibleLink = ({
   const hasText = hasVisibleText(children);
   const trimmedLabel = typeof label === "string" ? label.trim() : "";
   const trimmedSuffix = typeof srSuffix === "string" ? srSuffix.trim() : "";
-  const trimmedAriaLabel = typeof ariaLabel === "string" ? ariaLabel.trim() : "";
+  const trimmedAriaLabel =
+    typeof ariaLabel === "string" ? ariaLabel.trim() : "";
 
   if (!hasText && !trimmedLabel && !trimmedAriaLabel && import.meta.env?.DEV) {
     console.warn(
-      "AccessibleLink: Icon-only links must provide a non-empty `label` prop (or `aria-label`) for accessibility."
+      "AccessibleLink: Icon-only links must provide a non-empty `label` prop (or `aria-label`) for accessibility.",
     );
   }
 

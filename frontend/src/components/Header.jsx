@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-react";
+import {
+  Menu,
+  X,
+  ExternalLink,
+  ArrowRight,
+  Terminal,
+  FileText,
+} from "lucide-react";
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
 import AccessibleLink from "./AccessibleLink";
-import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
+import {
+  isValidExternalUrl,
+  isValidSocialUrl,
+} from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
 import { useLocation, useNavigate } from "../utils/router";
 
@@ -23,14 +33,14 @@ const Header = ({ personalInfo }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLink, setActiveLink] = useState(() =>
-    typeof window !== "undefined" ? resolveSectionHash(window.location.hash) : "#home"
+    typeof window !== "undefined"
+      ? resolveSectionHash(window.location.hash)
+      : "#home",
   );
   const location = useLocation();
   const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
-  const location = useLocation();
-  const navigate = useNavigate();
   const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
@@ -47,7 +57,7 @@ const Header = ({ personalInfo }) => {
       suppressSpyUntilRef.current = Date.now() + 600;
       scrollToSection(targetHash);
     },
-    [location.pathname, navigate]
+    [location.pathname, navigate],
   );
 
   useEffect(() => {
@@ -65,7 +75,9 @@ const Header = ({ personalInfo }) => {
       const scrollBottom = window.innerHeight + window.scrollY;
       const docHeight = document.documentElement.scrollHeight;
       if (docHeight > window.innerHeight && scrollBottom >= docHeight - 24) {
-        setActiveLink((prev) => (prev === LAST_SECTION_HASH ? prev : LAST_SECTION_HASH));
+        setActiveLink((prev) =>
+          prev === LAST_SECTION_HASH ? prev : LAST_SECTION_HASH,
+        );
       }
     };
 
@@ -86,9 +98,12 @@ const Header = ({ personalInfo }) => {
         }, []);
 
     let observer = null;
-    if (observedSections.length > 0 && typeof IntersectionObserver !== "undefined") {
+    if (
+      observedSections.length > 0 &&
+      typeof IntersectionObserver !== "undefined"
+    ) {
       const sectionIndexByHref = new Map(
-        observedSections.map((section, index) => [section.href, index])
+        observedSections.map((section, index) => [section.href, index]),
       );
       const visibleHrefs = new Set();
 
@@ -103,7 +118,10 @@ const Header = ({ personalInfo }) => {
             }
           }
 
-          if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
+          if (
+            isProjectDetailRoute ||
+            Date.now() < suppressSpyUntilRef.current
+          ) {
             return;
           }
 
@@ -134,7 +152,8 @@ const Header = ({ personalInfo }) => {
             if (highestAboveIndex !== -1) {
               nextActive = observedSections[highestAboveIndex].href;
             } else if (lowestBelowIndex !== Infinity) {
-              nextActive = observedSections[Math.max(0, lowestBelowIndex - 1)].href;
+              nextActive =
+                observedSections[Math.max(0, lowestBelowIndex - 1)].href;
             }
           }
 
@@ -145,7 +164,7 @@ const Header = ({ personalInfo }) => {
         {
           rootMargin: "-120px 0px -70% 0px",
           threshold: 0,
-        }
+        },
       );
 
       for (const { el } of observedSections) {
@@ -160,7 +179,10 @@ const Header = ({ personalInfo }) => {
       suppressSpyUntilRef.current = Date.now() + 600;
       const targetEl = document.getElementById(targetHash.slice(1));
       if (targetEl) {
-        targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
+        targetEl.scrollIntoView({
+          behavior: getScrollBehavior(),
+          block: "start",
+        });
       }
     };
 
@@ -229,7 +251,9 @@ const Header = ({ personalInfo }) => {
                 e.preventDefault();
                 scrollTo(link.href);
               }}
-              aria-current={effectiveActiveLink === link.href ? "location" : undefined}
+              aria-current={
+                effectiveActiveLink === link.href ? "location" : undefined
+              }
               className={`nav-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
             >
               {link.label}
@@ -254,7 +278,11 @@ const Header = ({ personalInfo }) => {
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
         >
-          {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+          {mobileOpen ? (
+            <X size={22} aria-hidden="true" />
+          ) : (
+            <Menu size={22} aria-hidden="true" />
+          )}
         </button>
       </div>
 
@@ -275,7 +303,9 @@ const Header = ({ personalInfo }) => {
                   e.preventDefault();
                   scrollTo(link.href);
                 }}
-                aria-current={effectiveActiveLink === link.href ? "location" : undefined}
+                aria-current={
+                  effectiveActiveLink === link.href ? "location" : undefined
+                }
                 className={`mobile-link ${effectiveActiveLink === link.href ? "nav-link-active" : ""}`}
               >
                 {link.label}
@@ -298,19 +328,27 @@ const Header = ({ personalInfo }) => {
   );
 };
 
-const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = [] }) => {
+const Hero = ({
+  personalInfo,
+  metrics,
+  educationsData = [],
+  socialLinksData = [],
+}) => {
   const prefersReducedMotion = getPrefersReducedMotion();
   const statusText = "Available for work";
   const [typedIndex, setTypedIndex] = useState(() =>
-    prefersReducedMotion ? statusText.length : 0
+    prefersReducedMotion ? statusText.length : 0,
   );
   const hasValidResume = isValidExternalUrl(personalInfo?.resumeUrl);
   const hasValidGithub = isValidExternalUrl(personalInfo?.github);
-  const primaryEducation = Array.isArray(educationsData) && educationsData.length > 0
-    ? educationsData[0]
-    : null;
+  const primaryEducation =
+    Array.isArray(educationsData) && educationsData.length > 0
+      ? educationsData[0]
+      : null;
   const educationSummary = primaryEducation
-    ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(" — ")
+    ? [primaryEducation.degree, primaryEducation.fieldOfStudy]
+        .filter(Boolean)
+        .join(" — ")
     : null;
   const validSocialLinks = Array.isArray(socialLinksData)
     ? socialLinksData.filter((link) => isValidSocialUrl(link?.url))
@@ -351,9 +389,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
             {personalInfo.heroTitle[2]}
           </h1>
 
-          <p className="hero-desc">
-            {personalInfo.heroDescription}
-          </p>
+          <p className="hero-desc">{personalInfo.heroDescription}</p>
 
           <div className="hero-ctas">
             <a
@@ -374,7 +410,8 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 iconPosition="end"
                 className="cta-resume"
               >
-                <FileText size={15} aria-hidden="true" focusable="false" /> View Resume
+                <FileText size={15} aria-hidden="true" focusable="false" /> View
+                Resume
               </AccessibleLink>
             )}
             {hasValidGithub && (
@@ -416,23 +453,39 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
               <span className="terminal-title">~/aman-kumar</span>
             </div>
             <div className="terminal-body">
-              <p><span className="t-prompt">$</span> cat profile.json</p>
-              <p className="t-output">{'{'}</p>
-              <p className="t-output">&nbsp;&nbsp;"name": "{personalInfo.name}",</p>
+              <p>
+                <span className="t-prompt">$</span> cat profile.json
+              </p>
+              <p className="t-output">{"{"}</p>
+              <p className="t-output">
+                &nbsp;&nbsp;"name": "{personalInfo.name}",
+              </p>
               {personalInfo.tagline && (
-                <p className="t-output">&nbsp;&nbsp;"role": "{personalInfo.tagline}",</p>
+                <p className="t-output">
+                  &nbsp;&nbsp;"role": "{personalInfo.tagline}",
+                </p>
               )}
               {personalInfo.location && (
-                <p className="t-output">&nbsp;&nbsp;"location": "{personalInfo.location}",</p>
+                <p className="t-output">
+                  &nbsp;&nbsp;"location": "{personalInfo.location}",
+                </p>
               )}
               {educationSummary && (
-                <p className="t-output">&nbsp;&nbsp;"education": "{educationSummary}",</p>
+                <p className="t-output">
+                  &nbsp;&nbsp;"education": "{educationSummary}",
+                </p>
               )}
               {personalInfo.status && (
-                <p className="t-output">&nbsp;&nbsp;"status": "<span className="t-active">{personalInfo.status}</span>"</p>
+                <p className="t-output">
+                  &nbsp;&nbsp;"status": "
+                  <span className="t-active">{personalInfo.status}</span>"
+                </p>
               )}
-              <p className="t-output">{'}'}</p>
-              <p><span className="t-prompt">$</span> <span className="cursor-blink">_</span></p>
+              <p className="t-output">{"}"}</p>
+              <p>
+                <span className="t-prompt">$</span>{" "}
+                <span className="cursor-blink">_</span>
+              </p>
             </div>
             {validSocialLinks.length > 0 && (
               <div className="hero-social-links">

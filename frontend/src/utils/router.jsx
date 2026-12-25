@@ -160,7 +160,13 @@ export const Routes = ({ children }) => {
   return null;
 };
 
-export const Link = ({ to, replace = false, state = null, onClick, ...rest }) => {
+export const Link = ({
+  to,
+  replace = false,
+  state = null,
+  onClick,
+  ...rest
+}) => {
   const navigate = useNavigate();
 
   const handleClick = (event) => {

@@ -90,9 +90,11 @@ const ProjectDetail = () => {
     };
   }, [id, numericId, isValidNumericId, contextProject]);
 
-  const project = contextProject || (fetched.id === id ? fetched.project : null);
+  const project =
+    contextProject || (fetched.id === id ? fetched.project : null);
   const isNotFound =
-    !contextProject && (!isValidNumericId || (fetched.id === id && fetched.notFound));
+    !contextProject &&
+    (!isValidNumericId || (fetched.id === id && fetched.notFound));
   const isLoading = !project && !isNotFound;
 
   const currentIndex = project
@@ -154,7 +156,8 @@ const ProjectDetail = () => {
             <span className="project-detail-codename">ERROR_404</span>
             <h1 className="project-not-found-title">Project Not Found</h1>
             <p className="project-not-found-desc">
-              The project you requested ({id}) does not exist or may have been removed.
+              The project you requested ({id}) does not exist or may have been
+              removed.
             </p>
             <Link
               to="/#projects"
@@ -212,7 +215,9 @@ const ProjectDetail = () => {
               <span>{copied ? "COPIED!" : "COPY LINK"}</span>
             </button>
 
-            <span className={`project-status project-detail-status ${statusClass}`}>
+            <span
+              className={`project-status project-detail-status ${statusClass}`}
+            >
               <span className="status-indicator" />
               <span>{project.status}</span>
             </span>

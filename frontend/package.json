@@ -8,7 +8,19 @@
     "build": "vite build && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle.mjs",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "cd .. && if [ -z \"$CI\" ] && [ -e .git ] && command -v git >/dev/null 2>&1; then husky frontend/.husky; fi",
     "preview": "vite preview"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs}": [
+      "eslint",
+      "prettier --check"
+    ],
+    "*.{css,html,json,md}": [
+      "prettier --check"
+    ]
   },
   "dependencies": {
     "lucide-react": "^1.7.0",
@@ -21,9 +33,13 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "eslint": "^9.39.1",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
     "vite": "^7.2.4"
   }
 }

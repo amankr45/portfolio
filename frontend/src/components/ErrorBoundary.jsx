@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 /**
  * Error Boundary Component
@@ -21,7 +21,7 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo);
+    console.error("Error caught by boundary:", error, errorInfo);
     this.setState((prevState) => ({
       ...prevState,
       errorInfo,
@@ -50,10 +50,18 @@ class ErrorBoundary extends React.Component {
               </pre>
             </details>
             <div className="error-boundary-actions">
-              <button type="button" onClick={this.handleReset} className="error-boundary-button">
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="error-boundary-button"
+              >
                 Try Again
               </button>
-              <button type="button" onClick={() => window.location.href = '/'} className="error-boundary-button secondary">
+              <button
+                type="button"
+                onClick={() => (window.location.href = "/")}
+                className="error-boundary-button secondary"
+              >
                 Go Home
               </button>
             </div>

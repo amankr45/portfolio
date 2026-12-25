@@ -175,7 +175,8 @@ export const achievementsData = [
   {
     id: 1,
     title: "100+ LeetCode Problems",
-    description: "Solved 100+ data structures and algorithms problems covering arrays, trees, graphs, and dynamic programming.",
+    description:
+      "Solved 100+ data structures and algorithms problems covering arrays, trees, graphs, and dynamic programming.",
     icon: "code",
     metric: "100+",
     metricLabel: "PROBLEMS",
@@ -183,7 +184,8 @@ export const achievementsData = [
   {
     id: 2,
     title: "Full-Stack Projects",
-    description: "Built and deployed multiple full-stack web applications using modern frameworks and best practices.",
+    description:
+      "Built and deployed multiple full-stack web applications using modern frameworks and best practices.",
     icon: "layers",
     metric: "5+",
     metricLabel: "PROJECTS",
@@ -191,7 +193,8 @@ export const achievementsData = [
   {
     id: 3,
     title: "B.Tech Computer Science",
-    description: "Pursuing Bachelor of Technology in Computer Science & Engineering with focus on software development.",
+    description:
+      "Pursuing Bachelor of Technology in Computer Science & Engineering with focus on software development.",
     icon: "graduation",
     metric: "2027",
     metricLabel: "Class of",
@@ -199,7 +202,8 @@ export const achievementsData = [
   {
     id: 4,
     title: "Open Source Contributor",
-    description: "Active contributor to open source projects on GitHub, collaborating with developers worldwide.",
+    description:
+      "Active contributor to open source projects on GitHub, collaborating with developers worldwide.",
     icon: "git",
     metric: "10+",
     metricLabel: "REPOS",
@@ -208,13 +212,32 @@ export const achievementsData = [
 
 export const contactData = {
   title: "Get in Touch",
-  description: "Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.",
+  description:
+    "Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.",
   formFields: [
-    { name: "name", label: "Your Name", type: "text", placeholder: "Enter your name..." },
-    { name: "email", label: "Your Email", type: "email", placeholder: "Enter your email..." },
-    { name: "subject", label: "Subject", type: "text", placeholder: "What's this about?" },
-    { name: "message", label: "Message", type: "textarea", placeholder: "Tell me about your project..." },
+    {
+      name: "name",
+      label: "Your Name",
+      type: "text",
+      placeholder: "Enter your name...",
+    },
+    {
+      name: "email",
+      label: "Your Email",
+      type: "email",
+      placeholder: "Enter your email...",
+    },
+    {
+      name: "subject",
+      label: "Subject",
+      type: "text",
+      placeholder: "What's this about?",
+    },
+    {
+      name: "message",
+      label: "Message",
+      type: "textarea",
+      placeholder: "Tell me about your project...",
+    },
   ],
 };
-
-

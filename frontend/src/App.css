@@ -19,16 +19,18 @@
   --accent-dim: #00b8d4;
   --accent-glow: rgba(0, 229, 255, 0.12);
   --accent-glow-strong: rgba(0, 229, 255, 0.25);
-  --font-heading: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-heading: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
   --radius-control: 8px;
   --radius-card: 12px;
   --max-width: 1200px;
 }
 
 /* -- Global Reset -- */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -117,7 +119,9 @@ body {
   -webkit-backdrop-filter: blur(12px);
   background: rgba(7, 7, 13, 0.7);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.3s ease, background 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease;
 }
 
 .header-nav.header-scrolled {
@@ -168,7 +172,7 @@ body {
 }
 
 .nav-link::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 0;
@@ -198,7 +202,10 @@ body {
   border: 1px solid var(--border-interactive);
   color: var(--text-secondary);
   text-decoration: none;
-  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  transition:
+    color 0.25s ease,
+    border-color 0.25s ease,
+    background 0.25s ease;
 }
 
 .header-github-btn:hover {
@@ -215,7 +222,9 @@ body {
   padding: 8px;
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
 
 .mobile-menu-btn:hover {
@@ -229,7 +238,10 @@ body {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: grid-template-rows 0.3s ease, opacity 0.25s ease, visibility 0.3s ease;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.25s ease,
+    visibility 0.3s ease;
 }
 
 .mobile-menu.mobile-menu-open {
@@ -258,7 +270,9 @@ body {
   padding: 12px 1rem;
   border-bottom: 1px solid var(--border-color);
   letter-spacing: 0.06em;
-  transition: color 0.2s, background 0.2s;
+  transition:
+    color 0.2s,
+    background 0.2s;
 }
 
 .mobile-link:hover,
@@ -302,20 +316,27 @@ body {
 .hero-bg-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.03) 1px, transparent 0);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 0
+  );
   background-size: 40px 40px;
   pointer-events: none;
 }
 
 .hero-bg-grid::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 10%;
   right: 5%;
   width: 450px;
   height: 450px;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.06) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(0, 229, 255, 0.06) 0%,
+    transparent 70%
+  );
   border-radius: 50%;
   filter: blur(80px);
   pointer-events: none;
@@ -360,8 +381,15 @@ body {
 }
 
 @keyframes blink {
-  0%, 50%, 100% { opacity: 1; }
-  51%, 99% { opacity: 0; }
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  51%,
+  99% {
+    opacity: 0;
+  }
 }
 
 .hero-title {
@@ -415,7 +443,10 @@ body {
   border: none;
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.2s ease;
 }
 
 .cta-primary:hover {
@@ -439,7 +470,10 @@ body {
   border: 1px solid var(--border-interactive);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background 0.25s ease;
 }
 
 .cta-secondary:hover {
@@ -462,7 +496,12 @@ body {
   text-decoration: none;
   border: 1px solid var(--accent);
   cursor: pointer;
-  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.2s ease;
 }
 
 .cta-resume:hover {
@@ -503,8 +542,13 @@ body {
 }
 
 @keyframes pulse-dot {
-  0%, 100% { box-shadow: 0 0 8px rgba(0, 229, 255, 0.25); }
-  50% { box-shadow: 0 0 16px rgba(0, 229, 255, 0.5); }
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(0, 229, 255, 0.5);
+  }
 }
 
 .metrics-label {
@@ -574,9 +618,15 @@ body {
   border-radius: 50%;
 }
 
-.terminal-dot.red { background: #ff5f57; }
-.terminal-dot.yellow { background: #ffbd2e; }
-.terminal-dot.green { background: #28c840; }
+.terminal-dot.red {
+  background: #ff5f57;
+}
+.terminal-dot.yellow {
+  background: #ffbd2e;
+}
+.terminal-dot.green {
+  background: #28c840;
+}
 
 .terminal-title {
   font-family: var(--font-mono);
@@ -628,7 +678,10 @@ body {
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   text-decoration: none;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .hero-social-pill:hover {
@@ -735,7 +788,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: border-color 0.3s ease, transform 0.2s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
 .highlight-card:hover {
@@ -794,7 +849,10 @@ body {
   font-weight: 500;
   letter-spacing: 0.08em;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .career-tab:hover {
@@ -837,7 +895,9 @@ body {
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px var(--bg-primary), 0 0 12px var(--accent-glow-strong);
+  box-shadow:
+    0 0 0 4px var(--bg-primary),
+    0 0 12px var(--accent-glow-strong);
 }
 
 .timeline-card {
@@ -845,12 +905,16 @@ body {
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.75rem 2rem;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .timeline-card:hover {
   border-color: rgba(0, 229, 255, 0.35);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), 0 0 16px rgba(0, 229, 255, 0.08);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.25),
+    0 0 16px rgba(0, 229, 255, 0.08);
 }
 
 .timeline-card-header {
@@ -909,7 +973,10 @@ body {
   border: 1px solid var(--border-color);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .career-preview-card:hover {
@@ -939,7 +1006,9 @@ body {
 .career-preview-arrow {
   color: var(--text-secondary);
   flex-shrink: 0;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .career-preview-card:hover .career-preview-arrow {
@@ -961,12 +1030,16 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .certificate-card:hover {
   border-color: rgba(0, 229, 255, 0.35);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25), 0 0 16px rgba(0, 229, 255, 0.08);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.25),
+    0 0 16px rgba(0, 229, 255, 0.08);
 }
 
 .certificate-card-top {
@@ -1094,11 +1167,13 @@ body {
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.5rem;
-  transition: border-color 0.3s ease, transform 0.2s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
 .timeline-card::before {
-  content: '';
+  content: "";
   position: absolute;
   left: calc(-1.25rem - 5px);
   top: 1.75rem;
@@ -1185,7 +1260,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  transition: border-color 0.3s ease, transform 0.2s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
 .certificate-card:hover {
@@ -1329,7 +1406,11 @@ body {
   border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .filter-chip:hover {
@@ -1366,7 +1447,10 @@ body {
   border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .featured-toggle-btn:hover {
@@ -1400,7 +1484,10 @@ body {
   border-radius: 6px;
   padding: 5px 10px;
   cursor: pointer;
-  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .filter-reset-btn:hover {
@@ -1451,7 +1538,10 @@ body {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
 .filter-reset-cta:hover {
@@ -1473,13 +1563,18 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease,
+    box-shadow 0.3s ease;
 }
 
 .project-card:hover {
   border-color: rgba(0, 229, 255, 0.25);
   transform: translateY(-4px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 229, 255, 0.05);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(0, 229, 255, 0.05);
 }
 
 .project-cover-link {
@@ -1522,7 +1617,11 @@ body {
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at 20% 20%, rgba(0, 229, 255, 0.12), transparent 55%),
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(0, 229, 255, 0.12),
+      transparent 55%
+    ),
     radial-gradient(circle at 80% 80%, rgba(0, 184, 212, 0.1), transparent 50%),
     linear-gradient(135deg, #070a14 0%, #0d1224 100%);
   padding: 1.5rem;
@@ -1543,7 +1642,11 @@ body {
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.16) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(0, 229, 255, 0.16) 0%,
+    transparent 70%
+  );
   filter: blur(28px);
   pointer-events: none;
 }
@@ -1927,7 +2030,9 @@ body {
   border-radius: var(--radius-card);
   padding: 1.5rem;
   text-align: center;
-  transition: border-color 0.3s ease, transform 0.2s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
 .achievement-card:hover {
@@ -2055,7 +2160,10 @@ body {
   border-radius: var(--radius-control);
   border: 1px solid var(--border-interactive);
   background: var(--bg-card);
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 a.contact-link-item:hover {
@@ -2119,7 +2227,10 @@ a.contact-link-item:hover {
   font-weight: 500;
   letter-spacing: 0.08em;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .copy-email-btn svg {
@@ -2213,7 +2324,9 @@ a.contact-link-item:hover {
   font-size: 0.72rem;
   letter-spacing: 0.06em;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .banner-copy-btn:hover {
@@ -2232,7 +2345,9 @@ a.contact-link-item:hover {
   color: currentColor;
   opacity: 0.8;
   cursor: pointer;
-  transition: opacity 0.2s ease, background 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    background 0.2s ease;
 }
 
 .banner-dismiss-btn:hover {
@@ -2290,7 +2405,9 @@ a.contact-link-item:hover {
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 0.9rem;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
   resize: vertical;
 }
 
@@ -2360,7 +2477,10 @@ a.contact-link-item:hover {
   border: none;
   cursor: pointer;
   border-radius: var(--radius-control);
-  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.2s ease;
 }
 
 .submit-btn:hover {
@@ -2430,7 +2550,10 @@ a.contact-link-item:hover {
   border: 1px solid var(--border-interactive);
   color: var(--text-secondary);
   text-decoration: none;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .footer-links a:hover {
@@ -2453,8 +2576,12 @@ a.contact-link-item:hover {
 }
 
 @keyframes footer-scan {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(0); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
 }
 
 @media (max-width: 600px) {
@@ -2504,8 +2631,12 @@ a.contact-link-item:hover {
 }
 
 @keyframes loader-move {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
 }
 
 /* ========================================
@@ -2561,7 +2692,9 @@ a.contact-link-item:hover {
   padding: 4px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .form-error-dismiss:hover {
@@ -2669,7 +2802,10 @@ a.contact-link-item:hover {
   letter-spacing: 0.05em;
   cursor: pointer;
   align-self: flex-start;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .error-boundary-button:hover,
@@ -2760,7 +2896,10 @@ a.contact-link-item:hover {
   font-weight: 500;
   letter-spacing: 0.08em;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .copy-link-btn:hover {
@@ -2971,7 +3110,10 @@ a.contact-link-item:hover {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-decoration: none;
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
 .sidebar-cta-primary:hover {
@@ -2996,7 +3138,9 @@ a.contact-link-item:hover {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-decoration: none;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .sidebar-cta-secondary:hover {
@@ -3088,7 +3232,9 @@ a.contact-link-item:hover {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-decoration: none;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .project-not-found-cta:hover {
@@ -3214,17 +3360,24 @@ a.contact-link-item:hover {
 .timeline-card.reveal-up.is-visible:hover,
 .certificate-card.reveal-up.is-visible:hover {
   transform: translateY(-2px);
-  transition: border-color 0.3s ease, transform 0.2s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
 .project-card.reveal-up.is-visible:hover {
   transform: translateY(-4px);
-  transition: border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease,
+    box-shadow 0.3s ease;
 }
 
 .achievement-card.reveal-up.is-visible:hover {
   transform: translateY(-3px);
-  transition: border-color 0.3s ease, transform 0.2s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
 /* ========================================
@@ -3440,4 +3593,3 @@ a.contact-link-item:hover {
     -webkit-print-color-adjust: exact;
   }
 }
-

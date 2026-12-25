@@ -7,7 +7,11 @@ const NotFound = () => {
 
   return (
     <div className="portfolio-app not-found-page">
-      <main className="not-found-card" role="main" aria-labelledby="not-found-title">
+      <main
+        className="not-found-card"
+        role="main"
+        aria-labelledby="not-found-title"
+      >
         <div className="not-found-tag">
           <Terminal size={15} />
           <span>ERROR_404 // ROUTE_NOT_FOUND</span>

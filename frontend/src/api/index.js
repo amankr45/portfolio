@@ -4,7 +4,7 @@
  * Central export for all API functions
  */
 
-export { default as apiClient, API_BASE_URL } from './client';
+export { default as apiClient, API_BASE_URL } from "./client";
 
 export {
   resolveAssetUrl,
@@ -60,4 +60,4 @@ export {
   getUploadedFiles,
   uploadFile,
   deleteUploadedFile,
-} from './portfolio';
+} from "./portfolio";

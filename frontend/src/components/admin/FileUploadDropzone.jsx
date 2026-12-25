@@ -1,13 +1,13 @@
-import React, { useRef, useState } from 'react';
-import { FileText, Image as ImageIcon, Upload } from 'lucide-react';
-import { resolveAssetUrl, uploadFile } from '../../api';
+import React, { useRef, useState } from "react";
+import { FileText, Image as ImageIcon, Upload } from "lucide-react";
+import { resolveAssetUrl, uploadFile } from "../../api";
 
 export default function FileUploadDropzone({
-  label = 'Upload Asset',
-  folder = 'projects',
-  accept = 'image/png,image/jpeg,image/webp',
-  buttonText = 'Upload Image',
-  currentUrl = '',
+  label = "Upload Asset",
+  folder = "projects",
+  accept = "image/png,image/jpeg,image/webp",
+  buttonText = "Upload Image",
+  currentUrl = "",
   isPdf = false,
   onUploaded,
   onError,
@@ -27,12 +27,12 @@ export default function FileUploadDropzone({
       }
     } catch (err) {
       if (onError) {
-        onError(err?.message || 'File upload failed.');
+        onError(err?.message || "File upload failed.");
       }
     } finally {
       setUploading(false);
       if (inputRef.current) {
-        inputRef.current.value = '';
+        inputRef.current.value = "";
       }
     }
   };
@@ -50,7 +50,7 @@ export default function FileUploadDropzone({
     <div className="cms-field">
       <label className="cms-label">{label}</label>
       <div
-        className={`cms-dropzone ${dragging ? 'dragging' : ''}`}
+        className={`cms-dropzone ${dragging ? "dragging" : ""}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -75,10 +75,10 @@ export default function FileUploadDropzone({
           <div className="cms-dropzone-text">
             <span className="cms-dropzone-title">
               {uploading
-                ? 'Uploading file...'
+                ? "Uploading file..."
                 : isPdf
-                  ? 'Drop PDF here or browse'
-                  : 'Drop image here or browse'}
+                  ? "Drop PDF here or browse"
+                  : "Drop image here or browse"}
             </span>
             <span className="cms-dropzone-folder">
               Target folder: <strong>{folder}</strong>
@@ -90,7 +90,7 @@ export default function FileUploadDropzone({
           ref={inputRef}
           type="file"
           accept={accept}
-          style={{ display: 'none' }}
+          style={{ display: "none" }}
           onChange={(e) => handleFile(e.target.files?.[0])}
         />
 
@@ -101,7 +101,7 @@ export default function FileUploadDropzone({
           onClick={() => inputRef.current?.click()}
         >
           <Upload size={14} />
-          <span>{uploading ? 'Uploading...' : buttonText}</span>
+          <span>{uploading ? "Uploading..." : buttonText}</span>
         </button>
       </div>
     </div>
