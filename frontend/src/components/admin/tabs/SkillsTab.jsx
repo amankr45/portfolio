@@ -9,6 +9,7 @@ import {
   updateSkill,
   updateSkillCategory,
 } from '../../../api';
+import CmsField from '../CmsField';
 
 export default function SkillsTab({ notify }) {
   const [categories, setCategories] = useState([]);
@@ -207,11 +208,12 @@ export default function SkillsTab({ notify }) {
             </button>
           </div>
           <div className="cms-search-wrap">
-            <Search size={15} className="cms-search-icon" />
+            <Search size={15} className="cms-search-icon" aria-hidden="true" />
             <input
               type="text"
               className="cms-search-input"
               placeholder="Search skills or categories..."
+              aria-label="Search skills or categories"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -278,12 +280,8 @@ export default function SkillsTab({ notify }) {
               onSubmit={handleSaveCategory}
               className="cms-grid-12"
             >
-              <div className="cms-col-7 cms-field">
-                <label className="cms-label" htmlFor="skill-cat-name">
-                  Category Name
-                </label>
+              <CmsField label="Category Name" className="cms-col-7">
                 <input
-                  id="skill-cat-name"
                   className="cms-input"
                   type="text"
                   value={catForm.name}
@@ -293,13 +291,9 @@ export default function SkillsTab({ notify }) {
                   placeholder="Backend Engineering"
                   required
                 />
-              </div>
-              <div className="cms-col-5 cms-field">
-                <label className="cms-label" htmlFor="skill-cat-order">
-                  Display Order
-                </label>
+              </CmsField>
+              <CmsField label="Display Order" className="cms-col-5">
                 <input
-                  id="skill-cat-order"
                   className="cms-input mono"
                   type="number"
                   min={0}
@@ -308,21 +302,22 @@ export default function SkillsTab({ notify }) {
                     setCatForm({ ...catForm, display_order: e.target.value })
                   }
                 />
-              </div>
+              </CmsField>
             </form>
 
             {!isNewCat && activeCategory && (
               <>
                 <div className="cms-field">
-                  <label className="cms-label">Skills in {activeCategory.name}</label>
+                  <h3 className="cms-label cms-section-label">
+                    Skills in {activeCategory.name}
+                  </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {(activeCategory.skills || []).map((skill) => {
                       const draft = editingSkills[skill.id] || skill;
                       return (
                         <div key={skill.id} className="cms-skill-item-card">
                           <div className="cms-grid-12" style={{ alignItems: 'end' }}>
-                            <div className="cms-col-5 cms-field">
-                              <label className="cms-label">Skill Name</label>
+                            <CmsField label="Skill Name" className="cms-col-5">
                               <input
                                 className="cms-input"
                                 type="text"
@@ -334,9 +329,8 @@ export default function SkillsTab({ notify }) {
                                   }))
                                 }
                               />
-                            </div>
-                            <div className="cms-col-3 cms-field">
-                              <label className="cms-label">Proficiency %</label>
+                            </CmsField>
+                            <CmsField label="Proficiency %" className="cms-col-3">
                               <input
                                 className="cms-input mono"
                                 type="number"
@@ -353,18 +347,15 @@ export default function SkillsTab({ notify }) {
                                   }))
                                 }
                               />
-                            </div>
-                            <div
-                              className="cms-col-4"
-                              style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}
-                            >
+                            </CmsField>
+                            <div className="cms-col-4 cms-skill-actions">
                               <button
                                 type="button"
                                 className="cms-btn cms-btn-secondary cms-btn-sm"
                                 onClick={() => handleUpdateSkill(skill.id)}
                                 disabled={saving}
                               >
-                                <Save size={13} />
+                                <Save size={13} aria-hidden="true" />
                                 <span>Save</span>
                               </button>
                               <button
@@ -374,7 +365,7 @@ export default function SkillsTab({ notify }) {
                                 disabled={saving}
                                 aria-label={`Delete ${skill.name}`}
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={14} aria-hidden="true" />
                               </button>
                             </div>
                           </div>
@@ -399,12 +390,8 @@ export default function SkillsTab({ notify }) {
                 >
                   <span className="cms-label">Add New Skill</span>
                   <div className="cms-grid-12" style={{ alignItems: 'end' }}>
-                    <div className="cms-col-5 cms-field">
-                      <label className="cms-label" htmlFor="new-skill-name">
-                        Name
-                      </label>
+                    <CmsField label="Name" className="cms-col-5">
                       <input
-                        id="new-skill-name"
                         className="cms-input"
                         type="text"
                         placeholder="FastAPI"
@@ -414,13 +401,9 @@ export default function SkillsTab({ notify }) {
                         }
                         required
                       />
-                    </div>
-                    <div className="cms-col-4 cms-field">
-                      <label className="cms-label" htmlFor="new-skill-prof">
-                        Proficiency (0-100)
-                      </label>
+                    </CmsField>
+                    <CmsField label="Proficiency (0-100)" className="cms-col-4">
                       <input
-                        id="new-skill-prof"
                         className="cms-input mono"
                         type="number"
                         min={0}
@@ -433,7 +416,7 @@ export default function SkillsTab({ notify }) {
                           })
                         }
                       />
-                    </div>
+                    </CmsField>
                     <div className="cms-col-3">
                       <button
                         type="submit"
@@ -441,7 +424,7 @@ export default function SkillsTab({ notify }) {
                         style={{ width: '100%' }}
                         disabled={saving}
                       >
-                        <Plus size={14} />
+                        <Plus size={14} aria-hidden="true" />
                         <span>Add Skill</span>
                       </button>
                     </div>

@@ -7,6 +7,7 @@ import {
   updateProject,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import CmsField from '../CmsField';
 
 const EMPTY_PROJECT = {
   title: '',
@@ -238,11 +239,12 @@ export default function ProjectsTab({ notify }) {
             </button>
           </div>
           <div className="cms-search-wrap">
-            <Search size={15} className="cms-search-icon" />
+            <Search size={15} className="cms-search-icon" aria-hidden="true" />
             <input
               type="text"
               className="cms-search-input"
               placeholder="Search projects..."
+              aria-label="Search projects"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -305,12 +307,8 @@ export default function ProjectsTab({ notify }) {
         <form className="cms-editor-scroll" id="project-editor-form" onSubmit={handleSave}>
           <div className="cms-form-container">
             <div className="cms-grid-12">
-              <div className="cms-col-7 cms-field">
-                <label className="cms-label" htmlFor="project-title">
-                  Title
-                </label>
+              <CmsField label="Title" className="cms-col-7">
                 <input
-                  id="project-title"
                   className="cms-input"
                   type="text"
                   value={form.title}
@@ -318,13 +316,9 @@ export default function ProjectsTab({ notify }) {
                   placeholder="Personal Portfolio Website"
                   required
                 />
-              </div>
-              <div className="cms-col-5 cms-field">
-                <label className="cms-label" htmlFor="project-codename">
-                  Code Name
-                </label>
+              </CmsField>
+              <CmsField label="Code Name" className="cms-col-5">
                 <input
-                  id="project-codename"
                   className="cms-input mono"
                   type="text"
                   value={form.code_name}
@@ -334,16 +328,12 @@ export default function ProjectsTab({ notify }) {
                   placeholder="PROJECT_FOLIO"
                   required
                 />
-              </div>
+              </CmsField>
             </div>
 
             <div className="cms-grid-12" style={{ alignItems: 'end' }}>
-              <div className="cms-col-6 cms-field">
-                <label className="cms-label" htmlFor="project-status">
-                  Status
-                </label>
+              <CmsField label="Status" className="cms-col-6">
                 <select
-                  id="project-status"
                   className="cms-select mono accent-text"
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -353,7 +343,7 @@ export default function ProjectsTab({ notify }) {
                   <option value="IN_DEV">IN_DEV</option>
                   <option value="ARCHIVED">ARCHIVED</option>
                 </select>
-              </div>
+              </CmsField>
               <div className="cms-col-6">
                 <div className="cms-toggle-card">
                   <div>
@@ -378,12 +368,8 @@ export default function ProjectsTab({ notify }) {
               </div>
             </div>
 
-            <div className="cms-field">
-              <label className="cms-label" htmlFor="project-description">
-                Description
-              </label>
+            <CmsField label="Description">
               <textarea
-                id="project-description"
                 className="cms-textarea"
                 rows={3}
                 value={form.description}
@@ -393,15 +379,11 @@ export default function ProjectsTab({ notify }) {
                 placeholder="Describe the project architecture and impact..."
                 required
               />
-            </div>
+            </CmsField>
 
             <div className="cms-grid-12">
-              <div className="cms-col-6 cms-field">
-                <label className="cms-label" htmlFor="project-github">
-                  GitHub URL
-                </label>
+              <CmsField label="GitHub URL" className="cms-col-6">
                 <input
-                  id="project-github"
                   className="cms-input"
                   type="url"
                   value={form.github_url}
@@ -411,13 +393,9 @@ export default function ProjectsTab({ notify }) {
                   placeholder="https://github.com/amankr45/portfolio"
                   required
                 />
-              </div>
-              <div className="cms-col-6 cms-field">
-                <label className="cms-label" htmlFor="project-live">
-                  Live URL
-                </label>
+              </CmsField>
+              <CmsField label="Live URL" className="cms-col-6">
                 <input
-                  id="project-live"
                   className="cms-input"
                   type="url"
                   value={form.live_url}
@@ -426,96 +404,95 @@ export default function ProjectsTab({ notify }) {
                   }
                   placeholder="https://aman.dev"
                 />
-              </div>
+              </CmsField>
             </div>
 
-            <div className="cms-field">
-              <label className="cms-label" htmlFor="tech-stack-input">
-                Tech Stack
-              </label>
-              <div className="cms-chips-box">
-                {form.technologies.map((tech) => (
-                  <span key={tech} className="cms-chip">
-                    <span>{tech}</span>
-                    <button
-                      type="button"
-                      className="cms-chip-remove"
-                      aria-label={`Remove ${tech}`}
-                      onClick={() => removeTech(tech)}
-                    >
-                      <X size={13} />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  id="tech-stack-input"
-                  type="text"
-                  className="cms-chip-input"
-                  placeholder="+ Add technology (press Enter)..."
-                  value={techInput}
-                  onChange={(e) => setTechInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addTech();
-                    }
-                  }}
-                />
-              </div>
-            </div>
+            <CmsField label="Tech Stack">
+              {({ id }) => (
+                <div className="cms-chips-box">
+                  {form.technologies.map((tech) => (
+                    <span key={tech} className="cms-chip">
+                      <span>{tech}</span>
+                      <button
+                        type="button"
+                        className="cms-chip-remove"
+                        aria-label={`Remove ${tech}`}
+                        onClick={() => removeTech(tech)}
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    id={id}
+                    type="text"
+                    className="cms-chip-input"
+                    placeholder="+ Add technology (press Enter)..."
+                    value={techInput}
+                    onChange={(e) => setTechInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addTech();
+                      }
+                    }}
+                  />
+                </div>
+              )}
+            </CmsField>
 
-            <div className="cms-field">
-              <label className="cms-label" htmlFor="project-highlight-input">
-                Key Highlights
-              </label>
-              <div className="cms-highlights-list">
-                {form.highlights.map((item, idx) => (
-                  <div key={`${item}-${idx}`} className="cms-highlight-row">
+            <CmsField label="Key Highlights">
+              {({ id }) => (
+                <div className="cms-highlights-list">
+                  {form.highlights.map((item, idx) => (
+                    <div key={`${item}-${idx}`} className="cms-highlight-row">
+                      <input
+                        className="cms-input"
+                        type="text"
+                        aria-label={`Key highlight ${idx + 1}`}
+                        value={item}
+                        onChange={(e) => {
+                          const updated = [...form.highlights];
+                          updated[idx] = e.target.value;
+                          setForm({ ...form, highlights: updated });
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-danger-ghost cms-btn-sm"
+                        onClick={() => removeHighlight(idx)}
+                        aria-label="Remove highlight"
+                      >
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="cms-highlight-row">
                     <input
+                      id={id}
                       className="cms-input"
                       type="text"
-                      value={item}
-                      onChange={(e) => {
-                        const updated = [...form.highlights];
-                        updated[idx] = e.target.value;
-                        setForm({ ...form, highlights: updated });
+                      placeholder="+ Add highlight..."
+                      value={highlightInput}
+                      onChange={(e) => setHighlightInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addHighlight();
+                        }
                       }}
                     />
                     <button
                       type="button"
-                      className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                      onClick={() => removeHighlight(idx)}
-                      aria-label="Remove highlight"
+                      className="cms-btn cms-btn-secondary cms-btn-sm"
+                      onClick={addHighlight}
                     >
-                      <X size={14} />
+                      Add
                     </button>
                   </div>
-                ))}
-                <div className="cms-highlight-row">
-                  <input
-                    id="project-highlight-input"
-                    className="cms-input"
-                    type="text"
-                    placeholder="+ Add highlight..."
-                    value={highlightInput}
-                    onChange={(e) => setHighlightInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        addHighlight();
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-secondary cms-btn-sm"
-                    onClick={addHighlight}
-                  >
-                    Add
-                  </button>
                 </div>
-              </div>
-            </div>
+              )}
+            </CmsField>
 
             <FileUploadDropzone
               label="Project Image"
@@ -531,12 +508,8 @@ export default function ProjectsTab({ notify }) {
             />
 
             <div className="cms-grid-12">
-              <div className="cms-col-7 cms-field">
-                <label className="cms-label" htmlFor="project-image-url">
-                  Image URL
-                </label>
+              <CmsField label="Image URL" className="cms-col-7">
                 <input
-                  id="project-image-url"
                   className="cms-input mono"
                   type="url"
                   value={form.image_url}
@@ -545,13 +518,9 @@ export default function ProjectsTab({ notify }) {
                   }
                   placeholder="https://..."
                 />
-              </div>
-              <div className="cms-col-5 cms-field">
-                <label className="cms-label" htmlFor="project-order">
-                  Display Order
-                </label>
+              </CmsField>
+              <CmsField label="Display Order" className="cms-col-5">
                 <input
-                  id="project-order"
                   className="cms-input mono"
                   type="number"
                   min={0}
@@ -560,7 +529,7 @@ export default function ProjectsTab({ notify }) {
                     setForm({ ...form, display_order: e.target.value })
                   }
                 />
-              </div>
+              </CmsField>
             </div>
           </div>
         </form>
