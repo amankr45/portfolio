@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "../utils/router";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -8,6 +9,7 @@ import {
   Code2,
   ExternalLink,
   Link2,
+  RotateCcw,
 } from "lucide-react";
 import { Header } from "./Header";
 import ProjectCover from "./ProjectCover";
@@ -16,13 +18,31 @@ import { getProjectById } from "../api";
 import * as mockData from "../data/mock";
 import {
   adaptProject,
+  getErrorMessage,
   getStatusClassName,
   isValidExternalUrl,
 } from "../utils/portfolioAdapter";
+import { scrollToSection } from "../utils/scrollToSection";
+
+const DEFAULT_DOCUMENT_TITLE = "Aman Kumar | Software Engineer";
+
+const SkipToMainLink = () => (
+  <a
+    href="#main-content"
+    className="skip-link"
+    onClick={(e) => {
+      e.preventDefault();
+      scrollToSection("#main-content");
+    }}
+  >
+    Skip to main content
+  </a>
+);
 
 const ProjectDetail = () => {
   const { id } = useParams();
   const portfolio = usePortfolio();
+  const personalInfo = portfolio?.data?.personalInfo;
   const projectsList = portfolio?.data?.projectsData?.length
     ? portfolio.data.projectsData
     : mockData.projectsData;
@@ -38,17 +58,41 @@ const ProjectDetail = () => {
     id: null,
     project: null,
     notFound: false,
+    error: null,
   });
-  const [copied, setCopied] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [copyStatus, setCopyStatus] = useState("idle");
   const copyTimerRef = useRef(null);
+  const defaultTitleRef = useRef(
+    typeof document !== "undefined" && document.title
+      ? document.title
+      : DEFAULT_DOCUMENT_TITLE
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [id]);
 
   useEffect(() => {
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopyStatus("idle");
+  }, [id]);
+
+  useEffect(() => {
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const originalTitle = defaultTitleRef.current;
+    return () => {
+      if (typeof document !== "undefined") {
+        document.title = originalTitle;
+      }
     };
   }, []);
 
@@ -65,21 +109,32 @@ const ProjectDetail = () => {
             id,
             project: adaptProject(response.data),
             notFound: false,
+            error: null,
           });
         }
       } catch (err) {
         if (cancelled) return;
         if (err?.status === 404) {
-          setFetched({ id, project: null, notFound: true });
+          setFetched({ id, project: null, notFound: true, error: null });
         } else {
           const fallback =
             mockData.projectsData.find((p) => String(p.id) === String(id)) ||
             null;
-          setFetched({
-            id,
-            project: fallback,
-            notFound: !fallback,
-          });
+          if (fallback) {
+            setFetched({
+              id,
+              project: fallback,
+              notFound: false,
+              error: null,
+            });
+          } else {
+            setFetched({
+              id,
+              project: null,
+              notFound: false,
+              error: getErrorMessage(err),
+            });
+          }
         }
       }
     };
@@ -88,12 +143,32 @@ const ProjectDetail = () => {
     return () => {
       cancelled = true;
     };
-  }, [id, numericId, isValidNumericId, contextProject]);
+  }, [id, numericId, isValidNumericId, contextProject, retryNonce]);
+
+  const handleRetry = useCallback(() => {
+    setFetched({ id: null, project: null, notFound: false, error: null });
+    setRetryNonce((prev) => prev + 1);
+  }, []);
 
   const project = contextProject || (fetched.id === id ? fetched.project : null);
   const isNotFound =
     !contextProject && (!isValidNumericId || (fetched.id === id && fetched.notFound));
-  const isLoading = !project && !isNotFound;
+  const fetchError =
+    !contextProject && isValidNumericId && fetched.id === id ? fetched.error : null;
+  const isLoading = !project && !isNotFound && !fetchError;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (project?.title) {
+      document.title = `${project.title} | Aman Kumar`;
+    } else if (isNotFound) {
+      document.title = "Project Not Found | Aman Kumar";
+    } else if (fetchError) {
+      document.title = "Unable to Load Project | Aman Kumar";
+    } else {
+      document.title = "Loading Project | Aman Kumar";
+    }
+  }, [project?.title, isNotFound, fetchError]);
 
   const currentIndex = project
     ? projectsList.findIndex((p) => String(p.id) === String(project.id))
@@ -104,39 +179,66 @@ const ProjectDetail = () => {
       ? projectsList[currentIndex + 1]
       : null;
 
+  const setTransientCopyStatus = useCallback((status, durationMs) => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    setCopyStatus(status);
+    copyTimerRef.current = setTimeout(() => {
+      setCopyStatus("idle");
+      copyTimerRef.current = null;
+    }, durationMs);
+  }, []);
+
   const handleCopyLink = async () => {
     const shareUrl = window.location.href;
-    try {
-      if (navigator.clipboard?.writeText) {
+    let succeeded = false;
+
+    if (navigator.clipboard?.writeText) {
+      try {
         await navigator.clipboard.writeText(shareUrl);
-      } else {
-        const textarea = document.createElement("textarea");
+        succeeded = true;
+      } catch {
+        succeeded = false;
+      }
+    } else {
+      let textarea = null;
+      try {
+        textarea = document.createElement("textarea");
         textarea.value = shareUrl;
         textarea.setAttribute("readonly", "");
         textarea.style.position = "absolute";
         textarea.style.left = "-9999px";
         document.body.appendChild(textarea);
         textarea.select();
-        document.execCommand("copy");
-        document.body.removeChild(textarea);
+        succeeded = Boolean(document.execCommand?.("copy"));
+      } catch {
+        succeeded = false;
+      } finally {
+        if (textarea?.parentNode) {
+          textarea.parentNode.removeChild(textarea);
+        }
       }
-    } catch {
-      // Clipboard may be blocked in restricted browser contexts; still show feedback
     }
 
-    setCopied(true);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    if (succeeded) {
+      setTransientCopyStatus("copied", 2000);
+    } else {
+      setTransientCopyStatus("unavailable", 4000);
+    }
   };
 
   if (isLoading) {
     return (
       <div className="portfolio-app project-detail-page">
-        <Header />
-        <main className="project-detail-main project-detail-centered">
-          <div className="loader">
+        <SkipToMainLink />
+        <Header personalInfo={personalInfo} />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="project-detail-main project-detail-centered"
+        >
+          <div className="loader" role="status" aria-live="polite" aria-busy="true">
             <span className="loader-text">LOADING_PROJECT_DATA</span>
-            <div className="loader-bar">
+            <div className="loader-bar" aria-hidden="true">
               <div className="loader-bar-fill" />
             </div>
           </div>
@@ -145,11 +247,68 @@ const ProjectDetail = () => {
     );
   }
 
+  if (fetchError) {
+    return (
+      <div className="portfolio-app project-detail-page">
+        <SkipToMainLink />
+        <Header personalInfo={personalInfo} />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="project-detail-main project-detail-centered"
+        >
+          <div className="project-not-found-card project-error-card" role="alert">
+            <span className="project-detail-codename">LOAD_ERROR</span>
+            <h1 className="project-not-found-title">Unable to Load Project</h1>
+            <p className="project-not-found-desc">
+              {fetchError || "A temporary error occurred while loading this project. Please try again."}
+            </p>
+            <div className="project-error-actions">
+              <button
+                type="button"
+                className="project-not-found-cta project-retry-btn"
+                onClick={handleRetry}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+              <Link
+                to="/#projects"
+                state={{ scrollTo: "projects" }}
+                className="project-error-back-link"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>BACK TO PROJECTS</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+        <footer className="project-detail-footer">
+          <div className="project-detail-footer-inner">
+            <span className="footer-brand">AMAN_KUMAR</span>
+            <Link
+              to="/#projects"
+              state={{ scrollTo: "projects" }}
+              className="project-nav-link"
+            >
+              VIEW ALL PROJECTS <ArrowRight size={15} />
+            </Link>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   if (isNotFound || !project) {
     return (
       <div className="portfolio-app project-detail-page">
-        <Header />
-        <main className="project-detail-main project-detail-centered">
+        <SkipToMainLink />
+        <Header personalInfo={personalInfo} />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="project-detail-main project-detail-centered"
+        >
           <div className="project-not-found-card">
             <span className="project-detail-codename">ERROR_404</span>
             <h1 className="project-not-found-title">Project Not Found</h1>
@@ -185,12 +344,19 @@ const ProjectDetail = () => {
   const hasValidGithub = isValidExternalUrl(project.github);
   const hasValidLive = isValidExternalUrl(project.live);
   const statusClass = getStatusClassName(project.status);
+  const copyLiveMessage =
+    copyStatus === "copied"
+      ? "Project link copied to clipboard."
+      : copyStatus === "unavailable"
+        ? "Clipboard unavailable. Copy the URL from your browser address bar."
+        : "";
 
   return (
     <div className="portfolio-app project-detail-page">
-      <Header />
+      <SkipToMainLink />
+      <Header personalInfo={personalInfo} />
 
-      <main className="project-detail-main">
+      <main id="main-content" tabIndex={-1} className="project-detail-main">
         {/* 1. Top Action Strip */}
         <div className="project-detail-action-strip">
           <Link
@@ -203,20 +369,44 @@ const ProjectDetail = () => {
           </Link>
 
           <div className="project-detail-controls">
-            <button
-              type="button"
-              className={`copy-link-btn ${copied ? "copied" : ""}`}
-              onClick={handleCopyLink}
-            >
-              {copied ? <Check size={15} /> : <Link2 size={15} />}
-              <span>{copied ? "COPIED!" : "COPY LINK"}</span>
-            </button>
+            <div className="project-detail-copy-wrap">
+              <button
+                type="button"
+                className={`copy-link-btn ${copyStatus === "copied" ? "copied" : ""} ${
+                  copyStatus === "unavailable" ? "unavailable" : ""
+                }`.trim()}
+                onClick={handleCopyLink}
+              >
+                {copyStatus === "copied" ? (
+                  <Check size={15} aria-hidden="true" />
+                ) : copyStatus === "unavailable" ? (
+                  <AlertCircle size={15} aria-hidden="true" />
+                ) : (
+                  <Link2 size={15} aria-hidden="true" />
+                )}
+                <span>
+                  {copyStatus === "copied"
+                    ? "COPIED!"
+                    : copyStatus === "unavailable"
+                      ? "COPY UNAVAILABLE"
+                      : "COPY LINK"}
+                </span>
+              </button>
+              <span className="sr-only" role="status" aria-live="polite">
+                {copyLiveMessage}
+              </span>
+            </div>
 
             <span className={`project-status project-detail-status ${statusClass}`}>
               <span className="status-indicator" />
               <span>{project.status}</span>
             </span>
           </div>
+          {copyStatus === "unavailable" && (
+            <p className="copy-fallback-hint project-copy-fallback-hint" role="status">
+              Clipboard unavailable — copy the link directly from your browser address bar.
+            </p>
+          )}
         </div>
 
         {/* 2. Case-Study Header */}

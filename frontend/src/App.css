@@ -2775,6 +2775,23 @@ a.contact-link-item:hover {
   background: rgba(40, 200, 64, 0.1);
 }
 
+.copy-link-btn.unavailable {
+  border-color: rgba(255, 189, 46, 0.55);
+  color: #ffbd2e;
+  background: rgba(255, 189, 46, 0.1);
+}
+
+.project-detail-copy-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.project-copy-fallback-hint {
+  flex-basis: 100%;
+  text-align: right;
+  margin-top: -0.25rem;
+}
+
 .project-detail-status {
   padding: 7px 14px;
   font-size: 0.72rem;
@@ -3094,6 +3111,42 @@ a.contact-link-item:hover {
 .project-not-found-cta:hover {
   background: #33ecff;
   box-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
+}
+
+.project-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.project-retry-btn {
+  border: none;
+  cursor: pointer;
+}
+
+.project-error-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  border: 1px solid var(--border-interactive);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.project-error-back-link:hover {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+  background: var(--accent-glow);
 }
 
 @media (max-width: 960px) {

@@ -26,9 +26,10 @@ const RouteFallback = () => (
   </main>
 );
 
-const PortfolioContext = createContext(null);
-
-const usePortfolio = () => useContext(PortfolioContext);
+const getFallbackPortfolioData = () => ({
+  ...adaptPortfolioResponse(null),
+  socialLinksData: mockData.socialLinksData,
+});
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -91,16 +92,7 @@ const Portfolio = () => {
     if (!targetId) return;
 
     const timer = setTimeout(() => {
-      const el = document.getElementById(targetId);
-      if (el) {
-        const prefersReducedMotion =
-          typeof window !== "undefined" &&
-          window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-        el.scrollIntoView({
-          behavior: prefersReducedMotion ? "auto" : "smooth",
-          block: "start",
-        });
-      }
+      scrollToSection(`#${targetId}`);
     }, 60);
 
     return () => clearTimeout(timer);
@@ -205,40 +197,48 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
+const isPublicPortfolioPath = (pathname) => {
+  const normalized = !pathname || pathname === "/" ? "/" : pathname.replace(/\/+$/, "") || "/";
+  return normalized === "/" || /^\/projects\/[^/]+$/.test(normalized);
+};
+
+const AppRoutes = () => {
+  const location = useLocation();
+
+  if (isPublicPortfolioPath(location.pathname)) {
+    return (
+      <PortfolioProvider>
+        <Routes>
+          <Route path="/projects/:id" element={<ProjectDetail />} />
+          <Route path="/" element={<Portfolio />} />
+        </Routes>
+      </PortfolioProvider>
+    );
+  }
+
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
+  );
+};
+
 function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/admin/*"
-              element={
-                <ProtectedRoute>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/projects/:id"
-              element={
-                <PortfolioProvider>
-                  <ProjectDetail />
-                </PortfolioProvider>
-              }
-            />
-            <Route
-              path="/"
-              element={
-                <PortfolioProvider>
-                  <Portfolio />
-                </PortfolioProvider>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        <AppRoutes />
       </BrowserRouter>
     </ErrorBoundary>
   );

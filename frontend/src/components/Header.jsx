@@ -29,8 +29,6 @@ const Header = ({ personalInfo }) => {
   const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
-  const location = useLocation();
-  const navigate = useNavigate();
   const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
@@ -163,18 +161,6 @@ const Header = ({ personalInfo }) => {
         targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: "start" });
       }
     };
-
-    // Handle initial URL hash on mount
-    if (!isProjectDetailRoute && window.location.hash) {
-      const initialHash = resolveSectionHash(window.location.hash);
-      if (initialHash !== "#home") {
-        suppressSpyUntilRef.current = Date.now() + 600;
-        const targetEl = document.getElementById(initialHash.slice(1));
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
-        }
-      }
-    }
 
     handleScrollFrame();
     window.addEventListener("scroll", handleScroll, { passive: true });
