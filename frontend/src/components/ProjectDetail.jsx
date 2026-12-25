@@ -16,6 +16,7 @@ import { getProjectById } from "../api";
 import * as mockData from "../data/mock";
 import {
   adaptProject,
+  formatProjectStatus,
   getStatusClassName,
   isValidExternalUrl,
 } from "../utils/portfolioAdapter";
@@ -135,7 +136,7 @@ const ProjectDetail = () => {
         <Header />
         <main className="project-detail-main project-detail-centered">
           <div className="loader">
-            <span className="loader-text">LOADING_PROJECT_DATA</span>
+            <span className="loader-text">Loading project details</span>
             <div className="loader-bar">
               <div className="loader-bar-fill" />
             </div>
@@ -151,7 +152,7 @@ const ProjectDetail = () => {
         <Header />
         <main className="project-detail-main project-detail-centered">
           <div className="project-not-found-card">
-            <span className="project-detail-codename">ERROR_404</span>
+            <span className="project-detail-codename">Error 404</span>
             <h1 className="project-not-found-title">Project Not Found</h1>
             <p className="project-not-found-desc">
               The project you requested ({id}) does not exist or may have been removed.
@@ -168,7 +169,7 @@ const ProjectDetail = () => {
         </main>
         <footer className="project-detail-footer">
           <div className="project-detail-footer-inner">
-            <span className="footer-brand">AMAN_KUMAR</span>
+            <span className="footer-brand">Aman Kumar</span>
             <Link
               to="/#projects"
               state={{ scrollTo: "projects" }}
@@ -211,11 +212,6 @@ const ProjectDetail = () => {
               {copied ? <Check size={15} /> : <Link2 size={15} />}
               <span>{copied ? "COPIED!" : "COPY LINK"}</span>
             </button>
-
-            <span className={`project-status project-detail-status ${statusClass}`}>
-              <span className="status-indicator" />
-              <span>{project.status}</span>
-            </span>
           </div>
         </div>
 
@@ -282,7 +278,7 @@ const ProjectDetail = () => {
                 <span className="sidebar-info-key">Status</span>
                 <span className={`sidebar-status-value ${statusClass}`}>
                   <span className="status-indicator" />
-                  <span>{project.status}</span>
+                  <span>{formatProjectStatus(project.status)}</span>
                 </span>
               </div>
             </div>
@@ -321,7 +317,7 @@ const ProjectDetail = () => {
       <footer className="project-detail-footer">
         <div className="project-detail-footer-inner">
           <div className="project-footer-left">
-            <span className="footer-brand">AMAN_KUMAR</span>
+            <span className="footer-brand">Aman Kumar</span>
             {prevProject && (
               <Link
                 to={`/projects/${prevProject.id}`}

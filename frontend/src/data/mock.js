@@ -21,12 +21,13 @@ export const metrics = [
 ];
 
 export const navLinks = [
-  { label: "HOME", href: "#home" },
-  { label: "CAREER", href: "#career" },
-  { label: "PROJECTS", href: "#projects" },
-  { label: "SKILLS", href: "#skills" },
-  { label: "ACHIEVEMENTS", href: "#achievements" },
-  { label: "CONTACT", href: "#contact" },
+  { label: "Home", href: "#home" },
+  { label: "About", href: "#about" },
+  { label: "Background", href: "#career" },
+  { label: "Projects", href: "#projects" },
+  { label: "Tech Stack", href: "#skills" },
+  { label: "Achievements", href: "#achievements" },
+  { label: "Contact", href: "#contact" },
 ];
 
 export const aboutData = {
