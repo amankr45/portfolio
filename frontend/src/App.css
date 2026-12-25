@@ -2252,24 +2252,39 @@ a.contact-link-item:hover {
   gap: 6px;
 }
 
+.form-required-note {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.required-indicator {
+  color: var(--accent);
+  margin-left: 3px;
+  font-weight: 600;
+}
+
 .form-label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .form-group label {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   letter-spacing: 0.1em;
 }
 
 .form-field-hint {
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   letter-spacing: 0.04em;
 }
 
