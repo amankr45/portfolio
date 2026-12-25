@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from '../../utils/router';
+import SkipLink from '../SkipLink';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   Award,
   Briefcase,
@@ -270,6 +272,7 @@ const COLLECTION_CONFIGS = {
 };
 
 export default function AdminDashboard() {
+  useDocumentTitle('Admin Dashboard | Aman Kumar');
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('projects');
   const [unreadCount, setUnreadCount] = useState(0);
@@ -335,6 +338,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="cms-shell">
+      <SkipLink />
       <header className="cms-topbar">
         <div className="cms-brand-row">
           <span className="cms-brand-dot" />
@@ -402,7 +406,9 @@ export default function AdminDashboard() {
           </div>
         </aside>
 
-        {renderActiveTab()}
+        <main id="main-content" tabIndex={-1} className="cms-workspace-main">
+          {renderActiveTab()}
+        </main>
       </div>
 
       {toast && (

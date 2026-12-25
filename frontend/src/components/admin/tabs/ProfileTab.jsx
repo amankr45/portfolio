@@ -85,14 +85,14 @@ export default function ProfileTab({ notify }) {
 
   if (loading) {
     return (
-      <main className="cms-editor-pane">
+      <section className="cms-editor-pane">
         <div className="cms-empty-state">Loading personal profile...</div>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main className="cms-editor-pane">
+    <section className="cms-editor-pane">
       <div className="cms-editor-header">
         <div className="cms-editor-title-group">
           <h2 className="cms-pane-title">Personal Profile</h2>
@@ -294,6 +294,6 @@ export default function ProfileTab({ notify }) {
           </button>
         </div>
       </footer>
-    </main>
+    </section>
   );
 }

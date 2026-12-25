@@ -7,6 +7,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -113,8 +114,92 @@ export const BrowserRouter = ({ children }) => {
   const value = useMemo(() => ({ location, navigate }), [location, navigate]);
 
   return (
-    <RouterContext.Provider value={value}>{children}</RouterContext.Provider>
+    <RouterContext.Provider value={value}>
+      <RouteFocusManager />
+      {children}
+    </RouterContext.Provider>
   );
+};
+
+const focusElementSafely = (el) => {
+  if (!el || typeof el.focus !== "function") return;
+  try {
+    el.focus({ preventScroll: true });
+  } catch {
+    el.focus();
+  }
+};
+
+export const RouteFocusManager = ({ mainId = "main-content" }) => {
+  const location = useLocation();
+  const previousPathnameRef = useRef(location.pathname);
+
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof window === "undefined") {
+      return undefined;
+    }
+
+    const prevPathname = previousPathnameRef.current;
+    previousPathnameRef.current = location.pathname;
+
+    // Skip focus transfer on initial full-page load
+    if (prevPathname === location.pathname) {
+      return undefined;
+    }
+
+    // Defer to hash or location.state.scrollTo targets when present
+    if (location.state?.scrollTo || location.hash) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let observer = null;
+    let timeoutId = null;
+
+    const tryFocusMain = () => {
+      if (cancelled) return false;
+      const target = document.getElementById(mainId);
+      if (!target || !target.isConnected) return false;
+      if (window.getComputedStyle(target).display === "none") return false;
+      focusElementSafely(target);
+      return document.activeElement === target;
+    };
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (tryFocusMain()) return;
+
+      // Lazy-loaded or loading routes may mount #main-content asynchronously
+      if (typeof MutationObserver !== "undefined" && document.body) {
+        observer = new MutationObserver(() => {
+          if (tryFocusMain() && observer) {
+            observer.disconnect();
+            observer = null;
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        timeoutId = window.setTimeout(() => {
+          if (observer) {
+            observer.disconnect();
+            observer = null;
+          }
+        }, 5000);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      if (observer) {
+        observer.disconnect();
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [location.pathname, location.hash, location.state, mainId]);
+
+  return null;
 };
 
 export const useLocation = () => {

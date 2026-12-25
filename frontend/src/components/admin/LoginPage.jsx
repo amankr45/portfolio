@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from '../../utils/router';
 import { AlertCircle, ArrowLeft, Lock, Terminal } from 'lucide-react';
 import { loginAdmin } from '../../api';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import '../../styles/Admin.css';
 
 export default function LoginPage() {
+  useDocumentTitle('Admin Login | Aman Kumar');
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/admin';
@@ -39,7 +41,7 @@ export default function LoginPage() {
 
   return (
     <div className="cms-login-page">
-      <div className="cms-login-card">
+      <main id="main-content" tabIndex={-1} className="cms-login-card">
         <div className="cms-login-header">
           <div className="cms-brand-row">
             <span className="cms-brand-dot" />
@@ -108,7 +110,7 @@ export default function LoginPage() {
             </span>
           </div>
         </form>
-      </div>
+      </main>
     </div>
   );
 }

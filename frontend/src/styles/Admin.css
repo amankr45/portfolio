@@ -243,6 +243,14 @@
   overflow: hidden;
 }
 
+.cms-workspace-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
 /* 1. Left Navigation Rail */
 .cms-sidebar {
   width: 224px;
