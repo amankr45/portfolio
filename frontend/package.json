@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && npm run check:bundle",
+    "build": "vite build && npm run check:bundle && npm run check:contrast",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

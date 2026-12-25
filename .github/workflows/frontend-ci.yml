@@ -34,6 +34,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Check contrast tokens
+        working-directory: frontend
+        run: npm run check:contrast
+
       - name: Lint frontend
         working-directory: frontend
         run: npm run lint
