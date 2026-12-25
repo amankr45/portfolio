@@ -6,6 +6,7 @@ import {
   updatePersonalInfo,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 
 const EMPTY_PROFILE = {
   name: '',
@@ -20,12 +21,17 @@ const EMPTY_PROFILE = {
   status: 'AVAILABLE_FOR_OPPORTUNITIES',
 };
 
-export default function ProfileTab({ notify }) {
+export default function ProfileTab({ notify, onDirtyChange }) {
   const [form, setForm] = useState(EMPTY_PROFILE);
   const [initial, setInitial] = useState(EMPTY_PROFILE);
   const [exists, setExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const isDirty = useUnsavedChanges(form, initial, {
+    enabled: !loading,
+    onDirtyChange,
+  });
 
   const loadProfile = async () => {
     setLoading(true);
@@ -97,6 +103,12 @@ export default function ProfileTab({ notify }) {
         <div className="cms-editor-title-group">
           <h2 className="cms-pane-title">Personal Profile</h2>
           <span className="cms-code-badge">PUT /personal-info</span>
+          {isDirty && (
+            <span className="cms-unsaved-badge">
+              <span className="cms-unsaved-dot" aria-hidden="true" />
+              <span>Unsaved changes</span>
+            </span>
+          )}
         </div>
         {form.resume_url && (
           <a
@@ -280,7 +292,7 @@ export default function ProfileTab({ notify }) {
             type="button"
             className="cms-btn cms-btn-secondary"
             onClick={() => setForm(initial)}
-            disabled={saving}
+            disabled={saving || !isDirty}
           >
             Discard
           </button>

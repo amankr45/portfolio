@@ -9,22 +9,63 @@ import {
   updateSkill,
   updateSkillCategory,
 } from '../../../api';
+import ConfirmDialog from '../ConfirmDialog';
+import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 
-export default function SkillsTab({ notify }) {
+const EMPTY_NEW_SKILL = {
+  name: '',
+  proficiency: 80,
+  icon: '',
+  display_order: 0,
+};
+
+const buildSkillDraftMap = (skills = []) => {
+  const draftMap = {};
+  skills.forEach((s) => {
+    draftMap[s.id] = {
+      name: s.name,
+      proficiency: s.proficiency,
+      icon: s.icon || '',
+      display_order: s.display_order ?? 0,
+    };
+  });
+  return draftMap;
+};
+
+export default function SkillsTab({ notify, onDirtyChange }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isNewCat, setIsNewCat] = useState(false);
   const [catForm, setCatForm] = useState({ name: '', display_order: 0 });
-  const [newSkill, setNewSkill] = useState({
+  const [baselineCatForm, setBaselineCatForm] = useState({
     name: '',
-    proficiency: 80,
-    icon: '',
     display_order: 0,
   });
+  const [newSkill, setNewSkill] = useState(EMPTY_NEW_SKILL);
   const [editingSkills, setEditingSkills] = useState({});
+  const [baselineEditingSkills, setBaselineEditingSkills] = useState({});
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  const currentSnapshot = useMemo(
+    () => ({ catForm, editingSkills, newSkill }),
+    [catForm, editingSkills, newSkill]
+  );
+  const baselineSnapshot = useMemo(
+    () => ({
+      catForm: baselineCatForm,
+      editingSkills: baselineEditingSkills,
+      newSkill: EMPTY_NEW_SKILL,
+    }),
+    [baselineCatForm, baselineEditingSkills]
+  );
+  const isDirty = useUnsavedChanges(currentSnapshot, baselineSnapshot, {
+    enabled: !loading,
+    onDirtyChange,
+  });
 
   const loadCategories = async (selectIdAfter) => {
     setLoading(true);
@@ -33,25 +74,45 @@ export default function SkillsTab({ notify }) {
       const list = res.data || [];
       setCategories(list);
 
-      const targetId = selectIdAfter || selectedId;
-      const found = list.find((c) => c.id === targetId) || list[0];
-      if (found && !isNewCat) {
-        setSelectedId(found.id);
-        setCatForm({ name: found.name, display_order: found.display_order ?? 0 });
-        const draftMap = {};
-        (found.skills || []).forEach((s) => {
-          draftMap[s.id] = {
-            name: s.name,
-            proficiency: s.proficiency,
-            icon: s.icon || '',
-            display_order: s.display_order ?? 0,
+      if (selectIdAfter) {
+        const found = list.find((c) => c.id === selectIdAfter);
+        if (found) {
+          const nextCat = {
+            name: found.name,
+            display_order: found.display_order ?? 0,
           };
-        });
+          const draftMap = buildSkillDraftMap(found.skills);
+          setIsNewCat(false);
+          setSelectedId(found.id);
+          setCatForm(nextCat);
+          setBaselineCatForm(nextCat);
+          setEditingSkills(draftMap);
+          setBaselineEditingSkills(draftMap);
+          return;
+        }
+      }
+
+      const found = list.find((c) => c.id === selectedId) || list[0];
+      if (found && !isNewCat) {
+        const nextCat = {
+          name: found.name,
+          display_order: found.display_order ?? 0,
+        };
+        const draftMap = buildSkillDraftMap(found.skills);
+        setSelectedId(found.id);
+        setCatForm(nextCat);
+        setBaselineCatForm(nextCat);
         setEditingSkills(draftMap);
+        setBaselineEditingSkills(draftMap);
       } else if (list.length === 0) {
+        const emptyCat = { name: '', display_order: 0 };
         setIsNewCat(true);
         setSelectedId(null);
-        setCatForm({ name: '', display_order: 0 });
+        setCatForm(emptyCat);
+        setBaselineCatForm(emptyCat);
+        setEditingSkills({});
+        setBaselineEditingSkills({});
+        setNewSkill(EMPTY_NEW_SKILL);
       }
     } catch (err) {
       notify(err?.message || 'Failed to load skill categories.', 'error');
@@ -77,20 +138,56 @@ export default function SkillsTab({ notify }) {
 
   const activeCategory = categories.find((c) => c.id === selectedId);
 
-  const selectCategory = (cat) => {
+  const applySelectCategory = (cat) => {
+    const nextCat = { name: cat.name, display_order: cat.display_order ?? 0 };
+    const draftMap = buildSkillDraftMap(cat.skills);
     setIsNewCat(false);
     setSelectedId(cat.id);
-    setCatForm({ name: cat.name, display_order: cat.display_order ?? 0 });
-    const draftMap = {};
-    (cat.skills || []).forEach((s) => {
-      draftMap[s.id] = {
-        name: s.name,
-        proficiency: s.proficiency,
-        icon: s.icon || '',
-        display_order: s.display_order ?? 0,
-      };
-    });
+    setCatForm(nextCat);
+    setBaselineCatForm(nextCat);
     setEditingSkills(draftMap);
+    setBaselineEditingSkills(draftMap);
+    setNewSkill(EMPTY_NEW_SKILL);
+  };
+
+  const selectCategory = (cat) => {
+    if (!isNewCat && selectedId === cat.id) return;
+    if (isDirty) {
+      setPendingAction({
+        title: 'Discard unsaved skill changes?',
+        description: `Switching to "${cat.name}" will discard your unsaved category or skill edits.`,
+        confirmLabel: 'Discard & Switch',
+        action: () => applySelectCategory(cat),
+      });
+      return;
+    }
+    applySelectCategory(cat);
+  };
+
+  const applyNewCategory = () => {
+    const nextCat = { name: '', display_order: categories.length };
+    setIsNewCat(true);
+    setSelectedId(null);
+    setCatForm(nextCat);
+    setBaselineCatForm(nextCat);
+    setEditingSkills({});
+    setBaselineEditingSkills({});
+    setNewSkill(EMPTY_NEW_SKILL);
+  };
+
+  const handleNewCategory = () => {
+    if (isNewCat && !isDirty) return;
+    if (isDirty) {
+      setPendingAction({
+        title: 'Discard unsaved skill changes?',
+        description:
+          'Creating a new category will discard your current unsaved category or skill edits.',
+        confirmLabel: 'Discard & Create New',
+        action: applyNewCategory,
+      });
+      return;
+    }
+    applyNewCategory();
   };
 
   const handleSaveCategory = async (event) => {
@@ -123,11 +220,13 @@ export default function SkillsTab({ notify }) {
     setSaving(true);
     try {
       await deleteSkillCategory(selectedId);
+      setDeleteTarget(null);
       setSelectedId(null);
       notify('Skill category deleted.');
       await loadCategories();
     } catch (err) {
       notify(err?.message || 'Failed to delete skill category.', 'error');
+      setDeleteTarget(null);
     } finally {
       setSaving(false);
     }
@@ -144,7 +243,7 @@ export default function SkillsTab({ notify }) {
         icon: newSkill.icon.trim() || null,
         display_order: Number(newSkill.display_order) || 0,
       });
-      setNewSkill({ name: '', proficiency: 80, icon: '', display_order: 0 });
+      setNewSkill(EMPTY_NEW_SKILL);
       notify('Skill added.');
       await loadCategories(selectedId);
     } catch (err) {
@@ -178,12 +277,23 @@ export default function SkillsTab({ notify }) {
     setSaving(true);
     try {
       await deleteSkill(skillId);
+      setDeleteTarget(null);
       notify('Skill removed.');
       await loadCategories(selectedId);
     } catch (err) {
       notify(err?.message || 'Failed to delete skill.', 'error');
+      setDeleteTarget(null);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.type === 'category') {
+      handleDeleteCategory();
+    } else if (deleteTarget.type === 'skill' && deleteTarget.skill) {
+      handleDeleteSkill(deleteTarget.skill.id);
     }
   };
 
@@ -196,11 +306,7 @@ export default function SkillsTab({ notify }) {
             <button
               type="button"
               className="cms-btn cms-btn-primary cms-btn-sm"
-              onClick={() => {
-                setIsNewCat(true);
-                setSelectedId(null);
-                setCatForm({ name: '', display_order: categories.length });
-              }}
+              onClick={handleNewCategory}
             >
               <Plus size={14} />
               <span>New Category</span>
@@ -257,12 +363,20 @@ export default function SkillsTab({ notify }) {
                 {(activeCategory.skills || []).length} ITEMS
               </span>
             )}
+            {isDirty && (
+              <span className="cms-unsaved-badge">
+                <span className="cms-unsaved-dot" aria-hidden="true" />
+                <span>Unsaved changes</span>
+              </span>
+            )}
           </div>
           {!isNewCat && selectedId && (
             <button
               type="button"
               className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-              onClick={handleDeleteCategory}
+              onClick={() =>
+                setDeleteTarget({ type: 'category', category: activeCategory })
+              }
               disabled={saving}
             >
               <Trash2 size={15} />
@@ -370,7 +484,9 @@ export default function SkillsTab({ notify }) {
                               <button
                                 type="button"
                                 className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                                onClick={() => handleDeleteSkill(skill.id)}
+                                onClick={() =>
+                                  setDeleteTarget({ type: 'skill', skill })
+                                }
                                 disabled={saving}
                                 aria-label={`Delete ${skill.name}`}
                               >
@@ -465,6 +581,54 @@ export default function SkillsTab({ notify }) {
           </div>
         </footer>
       </main>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        variant="danger"
+        title={
+          deleteTarget?.type === 'category'
+            ? `Delete category "${deleteTarget.category?.name || catForm.name}"?`
+            : `Delete skill "${deleteTarget?.skill?.name || ''}"?`
+        }
+        description={
+          deleteTarget?.type === 'category'
+            ? `This will permanently delete the "${deleteTarget.category?.name || catForm.name}" category. This action cannot be undone.`
+            : `This will permanently remove "${deleteTarget?.skill?.name || ''}" from "${activeCategory?.name || 'this category'}". This action cannot be undone.`
+        }
+        details={
+          deleteTarget?.type === 'category'
+            ? (() => {
+                const count = (deleteTarget.category?.skills || []).length;
+                return `Cascade impact: ${count} nested ${
+                  count === 1 ? 'skill' : 'skills'
+                } in this category will also be permanently deleted.`;
+              })()
+            : undefined
+        }
+        confirmLabel={
+          deleteTarget?.type === 'category' ? 'Delete Category' : 'Delete Skill'
+        }
+        cancelLabel="Cancel"
+        loading={saving}
+        loadingLabel="Deleting..."
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        variant="warning"
+        title={pendingAction?.title}
+        description={pendingAction?.description}
+        confirmLabel={pendingAction?.confirmLabel}
+        cancelLabel="Stay Here"
+        onConfirm={() => {
+          const action = pendingAction?.action;
+          setPendingAction(null);
+          action?.();
+        }}
+        onCancel={() => setPendingAction(null)}
+      />
     </>
   );
 }

@@ -923,6 +923,202 @@
   background: var(--cms-error-bg);
 }
 
+.cms-btn-danger {
+  background: rgba(186, 26, 26, 0.85);
+  border-color: rgba(255, 180, 171, 0.45);
+  color: #fff5f4;
+}
+
+.cms-btn-danger:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: var(--cms-error);
+}
+
+.cms-btn-warning {
+  background: rgba(255, 184, 115, 0.16);
+  border-color: rgba(255, 184, 115, 0.55);
+  color: var(--cms-tertiary);
+}
+
+.cms-btn-warning:hover:not(:disabled) {
+  background: rgba(255, 184, 115, 0.26);
+  border-color: var(--cms-tertiary);
+}
+
+/* Unsaved Changes Indicator */
+.cms-unsaved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(255, 184, 115, 0.12);
+  border: 1px solid rgba(255, 184, 115, 0.4);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cms-tertiary);
+  white-space: nowrap;
+}
+
+.cms-unsaved-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cms-tertiary);
+  box-shadow: 0 0 6px rgba(255, 184, 115, 0.7);
+  flex-shrink: 0;
+}
+
+/* Confirmation Modal */
+.cms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(10, 14, 19, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.cms-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--cms-surface-low);
+  border: 1px solid var(--cms-border-strong);
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cms-modal-header {
+  padding: 16px 20px;
+  background: var(--cms-surface);
+  border-bottom: 1px solid var(--cms-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cms-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cms-modal-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cms-modal-icon.danger {
+  background: var(--cms-error-bg);
+  border: 1px solid rgba(255, 180, 171, 0.35);
+  color: var(--cms-error);
+}
+
+.cms-modal-icon.warning {
+  background: rgba(255, 184, 115, 0.14);
+  border: 1px solid rgba(255, 184, 115, 0.4);
+  color: var(--cms-tertiary);
+}
+
+.cms-modal-title {
+  margin: 0;
+  font-family: var(--font-heading, 'Space Grotesk', sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--cms-text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.cms-modal-close {
+  border: none;
+  background: transparent;
+  color: var(--cms-outline);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cms-modal-close:hover:not(:disabled) {
+  background: var(--cms-surface-high);
+  color: var(--cms-text);
+}
+
+.cms-modal-close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cms-modal-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cms-modal-description {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--cms-text-variant);
+  word-break: break-word;
+}
+
+.cms-modal-callout {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.cms-modal-callout.danger {
+  background: var(--cms-error-bg);
+  border: 1px solid rgba(255, 180, 171, 0.35);
+  color: var(--cms-error);
+}
+
+.cms-modal-callout.warning {
+  background: rgba(255, 184, 115, 0.1);
+  border: 1px solid rgba(255, 184, 115, 0.35);
+  color: var(--cms-tertiary);
+}
+
+.cms-modal-footer {
+  padding: 14px 20px;
+  background: var(--cms-surface);
+  border-top: 1px solid var(--cms-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cms-modal-card button:focus-visible {
+  outline: 2px solid var(--cms-primary);
+  outline-offset: 2px;
+}
+
 /* Sticky Footer */
 .cms-editor-footer {
   padding: 14px 24px;

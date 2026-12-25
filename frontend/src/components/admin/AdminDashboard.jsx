@@ -45,6 +45,7 @@ import SkillsTab from './tabs/SkillsTab';
 import CollectionCrudTab from './tabs/CollectionCrudTab';
 import MediaUploadsTab from './tabs/MediaUploadsTab';
 import ContactInboxTab from './tabs/ContactInboxTab';
+import ConfirmDialog from './ConfirmDialog';
 import '../../styles/Admin.css';
 
 const NAV_ITEMS = [
@@ -274,6 +275,8 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('projects');
   const [unreadCount, setUnreadCount] = useState(0);
   const [toast, setToast] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [pendingNav, setPendingNav] = useState(null);
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -300,20 +303,85 @@ export default function AdminDashboard() {
     init();
   }, []);
 
+  const guardNavigation = useCallback(
+    (action, dialogConfig = {}) => {
+      if (!hasUnsavedChanges) {
+        action();
+        return;
+      }
+      setPendingNav({
+        title: dialogConfig.title || 'Discard unsaved changes?',
+        description:
+          dialogConfig.description ||
+          'You have unsaved edits in this editor. Leaving now will discard your changes.',
+        confirmLabel: dialogConfig.confirmLabel || 'Discard & Leave',
+        action,
+      });
+    },
+    [hasUnsavedChanges]
+  );
+
+  const handleConfirmNav = () => {
+    const action = pendingNav?.action;
+    setPendingNav(null);
+    setHasUnsavedChanges(false);
+    action?.();
+  };
+
+  const handleTabSelect = (tabId) => {
+    if (tabId === activeTab) return;
+    guardNavigation(() => setActiveTab(tabId), {
+      title: 'Discard unsaved changes?',
+      description:
+        'Switching sections will discard your unsaved edits on the current tab.',
+      confirmLabel: 'Discard & Switch',
+    });
+  };
+
+  const handleViewPortfolioClick = (event) => {
+    if (
+      !hasUnsavedChanges ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    guardNavigation(() => navigate('/'), {
+      title: 'Leave Admin CMS with unsaved changes?',
+      description:
+        'Opening the live portfolio in this tab will discard your unsaved edits.',
+      confirmLabel: 'Discard & Leave',
+    });
+  };
+
   const handleSignOut = () => {
-    localStorage.removeItem('auth_token');
-    navigate('/login', { replace: true });
+    guardNavigation(
+      () => {
+        localStorage.removeItem('auth_token');
+        navigate('/login', { replace: true });
+      },
+      {
+        title: 'Sign out with unsaved changes?',
+        description:
+          'You have unsaved edits that will be lost if you sign out now.',
+        confirmLabel: 'Discard & Sign Out',
+      }
+    );
   };
 
   const renderActiveTab = () => {
     if (activeTab === 'profile') {
-      return <ProfileTab notify={notify} />;
+      return <ProfileTab notify={notify} onDirtyChange={setHasUnsavedChanges} />;
     }
     if (activeTab === 'projects') {
-      return <ProjectsTab notify={notify} />;
+      return <ProjectsTab notify={notify} onDirtyChange={setHasUnsavedChanges} />;
     }
     if (activeTab === 'skills') {
-      return <SkillsTab notify={notify} />;
+      return <SkillsTab notify={notify} onDirtyChange={setHasUnsavedChanges} />;
     }
     if (activeTab === 'media') {
       return <MediaUploadsTab notify={notify} />;
@@ -328,7 +396,14 @@ export default function AdminDashboard() {
     }
     const config = COLLECTION_CONFIGS[activeTab];
     if (config) {
-      return <CollectionCrudTab key={activeTab} config={config} notify={notify} />;
+      return (
+        <CollectionCrudTab
+          key={activeTab}
+          config={config}
+          notify={notify}
+          onDirtyChange={setHasUnsavedChanges}
+        />
+      );
     }
     return null;
   };
@@ -342,7 +417,11 @@ export default function AdminDashboard() {
         </div>
 
         <div className="cms-topbar-actions">
-          <Link to="/" className="cms-topbar-link">
+          <Link
+            to="/"
+            className="cms-topbar-link"
+            onClick={handleViewPortfolioClick}
+          >
             <span>View Live Portfolio</span>
             <ExternalLink size={14} />
           </Link>
@@ -380,7 +459,7 @@ export default function AdminDashboard() {
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       className={`cms-nav-item ${isActive ? 'active' : ''}`}
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => handleTabSelect(item.id)}
                     >
                       <span className="cms-nav-item-left">
                         <Icon size={17} />
@@ -404,6 +483,17 @@ export default function AdminDashboard() {
 
         {renderActiveTab()}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingNav)}
+        variant="warning"
+        title={pendingNav?.title}
+        description={pendingNav?.description}
+        confirmLabel={pendingNav?.confirmLabel}
+        cancelLabel="Stay Here"
+        onConfirm={handleConfirmNav}
+        onCancel={() => setPendingNav(null)}
+      />
 
       {toast && (
         <div className={`cms-toast ${toast.type}`} role="status">

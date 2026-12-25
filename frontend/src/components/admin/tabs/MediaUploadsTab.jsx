@@ -6,6 +6,7 @@ import {
   resolveAssetUrl,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import ConfirmDialog from '../ConfirmDialog';
 
 const FOLDERS = [
   'projects',
@@ -22,6 +23,8 @@ export default function MediaUploadsTab({ notify }) {
   const [folder, setFolder] = useState('projects');
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadFiles = async (targetFolder = folder) => {
     setLoading(true);
@@ -50,13 +53,19 @@ export default function MediaUploadsTab({ notify }) {
     }
   };
 
-  const handleDelete = async (filePath) => {
+  const handleDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await deleteUploadedFile(filePath);
+      await deleteUploadedFile(pendingDelete.file_path);
       notify('File deleted.');
+      setPendingDelete(null);
       await loadFiles(folder);
     } catch (err) {
       notify(err?.message || 'Failed to delete file.', 'error');
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -138,7 +147,8 @@ export default function MediaUploadsTab({ notify }) {
                         <button
                           type="button"
                           className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                          onClick={() => handleDelete(item.file_path)}
+                          onClick={() => setPendingDelete(item)}
+                          disabled={deleting}
                           aria-label={`Delete ${item.filename}`}
                         >
                           <Trash2 size={14} />
@@ -152,6 +162,20 @@ export default function MediaUploadsTab({ notify }) {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        variant="danger"
+        title={`Delete "${pendingDelete?.filename || 'file'}"?`}
+        description={`This will permanently remove "${pendingDelete?.filename}" from the "${pendingDelete?.folder || folder}" folder on disk.`}
+        details="Deleting this file removes it from disk permanently and may break live portfolio images, logos, or resume links if it is still referenced."
+        confirmLabel="Delete File"
+        cancelLabel="Cancel"
+        loading={deleting}
+        loadingLabel="Deleting..."
+        onConfirm={handleDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </main>
   );
 }
