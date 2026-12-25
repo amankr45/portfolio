@@ -3,7 +3,6 @@ import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
-import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NotFound from "./components/NotFound";
 import * as mockData from "./data/mock";
@@ -14,6 +13,7 @@ import { scrollToSection } from "./utils/scrollToSection";
 
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
+const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 
 const RouteFallback = () => (
   <main className="portfolio-app loading-screen">
@@ -26,9 +26,18 @@ const RouteFallback = () => (
   </main>
 );
 
-const PortfolioContext = createContext(null);
-
-const usePortfolio = () => useContext(PortfolioContext);
+const getFallbackPortfolioData = () => ({
+  personalInfo: mockData.personalInfo,
+  metrics: mockData.metrics,
+  aboutData: mockData.aboutData,
+  projectsData: mockData.projectsData,
+  skillsData: mockData.skillsData,
+  achievementsData: mockData.achievementsData,
+  experiencesData: mockData.experiencesData,
+  educationsData: mockData.educationsData,
+  certificatesData: mockData.certificatesData,
+  socialLinksData: mockData.socialLinksData,
+});
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
