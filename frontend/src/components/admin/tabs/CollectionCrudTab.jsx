@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import FileUploadDropzone from '../FileUploadDropzone';
+import ConfirmDialog from '../ConfirmDialog';
 
-export default function CollectionCrudTab({ config, notify }) {
+export default function CollectionCrudTab({ config, notify, onDirtyChange }) {
   const {
     title,
     singular,
@@ -21,7 +22,10 @@ export default function CollectionCrudTab({ config, notify }) {
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState(emptyItem);
+  const [initialForm, setInitialForm] = useState(emptyItem);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
 
   const normalizeForForm = (item) => {
     const next = { ...emptyItem };
@@ -38,6 +42,35 @@ export default function CollectionCrudTab({ config, notify }) {
     return next;
   };
 
+  const serializeForm = (data) => {
+    const normalized = {};
+    fields.forEach((f) => {
+      const val = data?.[f.name];
+      if (f.type === 'boolean') {
+        normalized[f.name] = Boolean(val);
+      } else if (f.type === 'number') {
+        normalized[f.name] = Number(val) || 0;
+      } else {
+        normalized[f.name] = val ?? '';
+      }
+    });
+    return JSON.stringify(normalized);
+  };
+
+  const isDirty = useMemo(
+    () => serializeForm(form) !== serializeForm(initialForm),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [form, initialForm, fields]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange]);
+
   const loadItems = async (selectIdAfter) => {
     setLoading(true);
     try {
@@ -48,21 +81,26 @@ export default function CollectionCrudTab({ config, notify }) {
       if (selectIdAfter) {
         const found = list.find((i) => i.id === selectIdAfter);
         if (found) {
+          const normalized = normalizeForForm(found);
           setIsNew(false);
           setSelectedId(found.id);
-          setForm(normalizeForForm(found));
+          setForm(normalized);
+          setInitialForm(normalized);
           return;
         }
       }
 
       if (list.length > 0 && !isNew) {
         const current = list.find((i) => i.id === selectedId) || list[0];
+        const normalized = normalizeForForm(current);
         setSelectedId(current.id);
-        setForm(normalizeForForm(current));
+        setForm(normalized);
+        setInitialForm(normalized);
       } else if (list.length === 0) {
         setIsNew(true);
         setSelectedId(null);
         setForm(emptyItem);
+        setInitialForm(emptyItem);
       }
     } catch (err) {
       notify(err?.message || `Failed to load ${title.toLowerCase()}.`, 'error');
@@ -89,25 +127,65 @@ export default function CollectionCrudTab({ config, notify }) {
     );
   }, [items, search, getRowTitle, getRowCode]);
 
-  const handleSelect = (item) => {
+  const applySelect = (item) => {
+    const normalized = normalizeForForm(item);
     setIsNew(false);
     setSelectedId(item.id);
-    setForm(normalizeForForm(item));
+    setForm(normalized);
+    setInitialForm(normalized);
+  };
+
+  const applyNew = () => {
+    const nextForm = { ...emptyItem, display_order: items.length };
+    setIsNew(true);
+    setSelectedId(null);
+    setForm(nextForm);
+    setInitialForm(nextForm);
+  };
+
+  const handleSelect = (item) => {
+    if (!isNew && selectedId === item.id) return;
+    if (isDirty) {
+      setPendingAction({ type: 'select', item });
+      return;
+    }
+    applySelect(item);
   };
 
   const handleNew = () => {
-    setIsNew(true);
-    setSelectedId(null);
-    setForm({ ...emptyItem, display_order: items.length });
+    if (isNew && !isDirty) return;
+    if (isDirty) {
+      setPendingAction({ type: 'new' });
+      return;
+    }
+    applyNew();
+  };
+
+  const handleConfirmPendingAction = () => {
+    const action = pendingAction;
+    setPendingAction(null);
+    if (!action) return;
+    if (action.type === 'select') {
+      applySelect(action.item);
+    } else if (action.type === 'new') {
+      applyNew();
+    }
   };
 
   const handleDiscard = () => {
     if (isNew) {
-      if (items.length > 0) handleSelect(items[0]);
-      else setForm(emptyItem);
+      if (items.length > 0) applySelect(items[0]);
+      else {
+        setForm(emptyItem);
+        setInitialForm(emptyItem);
+      }
     } else {
       const existing = items.find((i) => i.id === selectedId);
-      if (existing) setForm(normalizeForForm(existing));
+      if (existing) {
+        const normalized = normalizeForForm(existing);
+        setForm(normalized);
+        setInitialForm(normalized);
+      }
     }
   };
 
@@ -153,6 +231,7 @@ export default function CollectionCrudTab({ config, notify }) {
     setSaving(true);
     try {
       await api.remove(selectedId);
+      setConfirmDeleteOpen(false);
       notify(`${singular} deleted.`);
       setSelectedId(null);
       await loadItems();
@@ -162,6 +241,8 @@ export default function CollectionCrudTab({ config, notify }) {
       setSaving(false);
     }
   };
+
+  const activeItem = items.find((i) => i.id === selectedId);
 
   const formId = `crud-form-${title.toLowerCase().replace(/\s+/g, '-')}`;
 
@@ -200,22 +281,26 @@ export default function CollectionCrudTab({ config, notify }) {
           ) : (
             filtered.map((item) => {
               const badge = getRowBadge ? getRowBadge(item) : null;
+              const isSelected = !isNew && selectedId === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  className={`cms-list-row ${
-                    !isNew && selectedId === item.id ? 'selected' : ''
-                  }`}
+                  className={`cms-list-row ${isSelected ? 'selected' : ''}`}
                   onClick={() => handleSelect(item)}
                 >
-                  <span className="cms-row-title">{getRowTitle(item)}</span>
-                  <div className="cms-row-meta">
-                    <span className="cms-row-code">{getRowCode(item)}</span>
+                  <div className="cms-row-header">
+                    <span className="cms-row-title">{getRowTitle(item)}</span>
                     {badge && (
                       <span className={`cms-status-pill ${badge.variant || 'primary'}`}>
                         {badge.label}
                       </span>
+                    )}
+                  </div>
+                  <div className="cms-row-meta">
+                    <span className="cms-row-code">{getRowCode(item)}</span>
+                    {isSelected && isDirty && (
+                      <span className="cms-row-unsaved">● UNSAVED</span>
                     )}
                   </div>
                 </button>
@@ -234,12 +319,18 @@ export default function CollectionCrudTab({ config, notify }) {
             {!isNew && selectedId && (
               <span className="cms-code-badge">ID_{selectedId}</span>
             )}
+            {isDirty && (
+              <span className="cms-unsaved-badge">
+                <span className="cms-unsaved-dot" aria-hidden="true" />
+                Unsaved changes
+              </span>
+            )}
           </div>
           {!isNew && selectedId && (
             <button
               type="button"
               className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-              onClick={handleDelete}
+              onClick={() => setConfirmDeleteOpen(true)}
               disabled={saving}
             >
               <Trash2 size={15} />
@@ -343,6 +434,12 @@ export default function CollectionCrudTab({ config, notify }) {
         </form>
 
         <footer className="cms-editor-footer">
+          {isDirty && (
+            <div className="cms-footer-status">
+              <span className="cms-unsaved-dot" aria-hidden="true" />
+              <span>Unsaved changes</span>
+            </div>
+          )}
           <div className="cms-footer-actions">
             <button
               type="button"
@@ -363,6 +460,36 @@ export default function CollectionCrudTab({ config, notify }) {
           </div>
         </footer>
       </main>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen && Boolean(activeItem)}
+        variant="danger"
+        title={`Delete ${singular.toLowerCase()}?`}
+        description={
+          activeItem ? (
+            <>
+              Permanently delete <strong>{getRowTitle(activeItem)}</strong>?
+              This action cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        busy={saving}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        variant="warning"
+        title="Discard unsaved changes?"
+        description={`You have unsaved edits to this ${singular.toLowerCase()}. Switching items will permanently discard those changes.`}
+        confirmLabel="Discard changes"
+        cancelLabel="Stay here"
+        onConfirm={handleConfirmPendingAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </>
   );
 }

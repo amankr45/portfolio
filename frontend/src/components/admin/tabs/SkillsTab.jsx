@@ -9,14 +9,38 @@ import {
   updateSkill,
   updateSkillCategory,
 } from '../../../api';
+import ConfirmDialog from '../ConfirmDialog';
 
-export default function SkillsTab({ notify }) {
+const serializeCatForm = (data) =>
+  JSON.stringify({
+    name: data?.name ?? '',
+    display_order: Number(data?.display_order) || 0,
+  });
+
+const serializeSkillsMap = (map) => {
+  const normalized = {};
+  Object.keys(map || {})
+    .sort()
+    .forEach((key) => {
+      const s = map[key] || {};
+      normalized[key] = {
+        name: s.name ?? '',
+        proficiency: Number(s.proficiency) || 0,
+        icon: s.icon ?? '',
+        display_order: Number(s.display_order) || 0,
+      };
+    });
+  return JSON.stringify(normalized);
+};
+
+export default function SkillsTab({ notify, onDirtyChange }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isNewCat, setIsNewCat] = useState(false);
   const [catForm, setCatForm] = useState({ name: '', display_order: 0 });
+  const [initialCatForm, setInitialCatForm] = useState({ name: '', display_order: 0 });
   const [newSkill, setNewSkill] = useState({
     name: '',
     proficiency: 80,
@@ -24,7 +48,27 @@ export default function SkillsTab({ notify }) {
     display_order: 0,
   });
   const [editingSkills, setEditingSkills] = useState({});
+  const [initialEditingSkills, setInitialEditingSkills] = useState({});
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteCatOpen, setConfirmDeleteCatOpen] = useState(false);
+  const [skillToDelete, setSkillToDelete] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  const isDirty = useMemo(
+    () =>
+      serializeCatForm(catForm) !== serializeCatForm(initialCatForm) ||
+      serializeSkillsMap(editingSkills) !== serializeSkillsMap(initialEditingSkills) ||
+      newSkill.name.trim() !== '',
+    [catForm, initialCatForm, editingSkills, initialEditingSkills, newSkill.name]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange]);
 
   const loadCategories = async (selectIdAfter) => {
     setLoading(true);
@@ -36,8 +80,10 @@ export default function SkillsTab({ notify }) {
       const targetId = selectIdAfter || selectedId;
       const found = list.find((c) => c.id === targetId) || list[0];
       if (found && !isNewCat) {
+        const nextCatForm = { name: found.name, display_order: found.display_order ?? 0 };
         setSelectedId(found.id);
-        setCatForm({ name: found.name, display_order: found.display_order ?? 0 });
+        setCatForm(nextCatForm);
+        setInitialCatForm(nextCatForm);
         const draftMap = {};
         (found.skills || []).forEach((s) => {
           draftMap[s.id] = {
@@ -48,10 +94,15 @@ export default function SkillsTab({ notify }) {
           };
         });
         setEditingSkills(draftMap);
+        setInitialEditingSkills(draftMap);
       } else if (list.length === 0) {
+        const emptyCat = { name: '', display_order: 0 };
         setIsNewCat(true);
         setSelectedId(null);
-        setCatForm({ name: '', display_order: 0 });
+        setCatForm(emptyCat);
+        setInitialCatForm(emptyCat);
+        setEditingSkills({});
+        setInitialEditingSkills({});
       }
     } catch (err) {
       notify(err?.message || 'Failed to load skill categories.', 'error');
@@ -77,10 +128,12 @@ export default function SkillsTab({ notify }) {
 
   const activeCategory = categories.find((c) => c.id === selectedId);
 
-  const selectCategory = (cat) => {
+  const applySelectCategory = (cat) => {
+    const nextCatForm = { name: cat.name, display_order: cat.display_order ?? 0 };
     setIsNewCat(false);
     setSelectedId(cat.id);
-    setCatForm({ name: cat.name, display_order: cat.display_order ?? 0 });
+    setCatForm(nextCatForm);
+    setInitialCatForm(nextCatForm);
     const draftMap = {};
     (cat.skills || []).forEach((s) => {
       draftMap[s.id] = {
@@ -91,6 +144,48 @@ export default function SkillsTab({ notify }) {
       };
     });
     setEditingSkills(draftMap);
+    setInitialEditingSkills(draftMap);
+    setNewSkill({ name: '', proficiency: 80, icon: '', display_order: 0 });
+  };
+
+  const applyNewCategory = () => {
+    const emptyCat = { name: '', display_order: categories.length };
+    setIsNewCat(true);
+    setSelectedId(null);
+    setCatForm(emptyCat);
+    setInitialCatForm(emptyCat);
+    setEditingSkills({});
+    setInitialEditingSkills({});
+    setNewSkill({ name: '', proficiency: 80, icon: '', display_order: 0 });
+  };
+
+  const selectCategory = (cat) => {
+    if (!isNewCat && selectedId === cat.id) return;
+    if (isDirty) {
+      setPendingAction({ type: 'select', cat });
+      return;
+    }
+    applySelectCategory(cat);
+  };
+
+  const handleNewCategory = () => {
+    if (isNewCat && !isDirty) return;
+    if (isDirty) {
+      setPendingAction({ type: 'new' });
+      return;
+    }
+    applyNewCategory();
+  };
+
+  const handleConfirmPendingAction = () => {
+    const action = pendingAction;
+    setPendingAction(null);
+    if (!action) return;
+    if (action.type === 'select') {
+      applySelectCategory(action.cat);
+    } else if (action.type === 'new') {
+      applyNewCategory();
+    }
   };
 
   const handleSaveCategory = async (event) => {
@@ -123,6 +218,7 @@ export default function SkillsTab({ notify }) {
     setSaving(true);
     try {
       await deleteSkillCategory(selectedId);
+      setConfirmDeleteCatOpen(false);
       setSelectedId(null);
       notify('Skill category deleted.');
       await loadCategories();
@@ -174,10 +270,12 @@ export default function SkillsTab({ notify }) {
     }
   };
 
-  const handleDeleteSkill = async (skillId) => {
+  const handleDeleteSkill = async () => {
+    if (!skillToDelete) return;
     setSaving(true);
     try {
-      await deleteSkill(skillId);
+      await deleteSkill(skillToDelete.id);
+      setSkillToDelete(null);
       notify('Skill removed.');
       await loadCategories(selectedId);
     } catch (err) {
@@ -196,11 +294,7 @@ export default function SkillsTab({ notify }) {
             <button
               type="button"
               className="cms-btn cms-btn-primary cms-btn-sm"
-              onClick={() => {
-                setIsNewCat(true);
-                setSelectedId(null);
-                setCatForm({ name: '', display_order: categories.length });
-              }}
+              onClick={handleNewCategory}
             >
               <Plus size={14} />
               <span>New Category</span>
@@ -224,24 +318,30 @@ export default function SkillsTab({ notify }) {
           ) : filtered.length === 0 ? (
             <div className="cms-empty-state">No skill categories yet.</div>
           ) : (
-            filtered.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`cms-list-row ${
-                  !isNewCat && selectedId === cat.id ? 'selected' : ''
-                }`}
-                onClick={() => selectCategory(cat)}
-              >
-                <span className="cms-row-title">{cat.name}</span>
-                <div className="cms-row-meta">
-                  <span className="cms-row-code">ORDER_{cat.display_order}</span>
-                  <span className="cms-status-pill primary">
-                    {(cat.skills || []).length} SKILLS
-                  </span>
-                </div>
-              </button>
-            ))
+            filtered.map((cat) => {
+              const isSelected = !isNewCat && selectedId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`cms-list-row ${isSelected ? 'selected' : ''}`}
+                  onClick={() => selectCategory(cat)}
+                >
+                  <div className="cms-row-header">
+                    <span className="cms-row-title">{cat.name}</span>
+                    <span className="cms-status-pill primary">
+                      {(cat.skills || []).length} SKILLS
+                    </span>
+                  </div>
+                  <div className="cms-row-meta">
+                    <span className="cms-row-code">ORDER_{cat.display_order}</span>
+                    {isSelected && isDirty && (
+                      <span className="cms-row-unsaved">● UNSAVED</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })
           )}
         </div>
       </section>
@@ -257,12 +357,18 @@ export default function SkillsTab({ notify }) {
                 {(activeCategory.skills || []).length} ITEMS
               </span>
             )}
+            {isDirty && (
+              <span className="cms-unsaved-badge">
+                <span className="cms-unsaved-dot" aria-hidden="true" />
+                Unsaved changes
+              </span>
+            )}
           </div>
           {!isNewCat && selectedId && (
             <button
               type="button"
               className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-              onClick={handleDeleteCategory}
+              onClick={() => setConfirmDeleteCatOpen(true)}
               disabled={saving}
             >
               <Trash2 size={15} />
@@ -370,7 +476,7 @@ export default function SkillsTab({ notify }) {
                               <button
                                 type="button"
                                 className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                                onClick={() => handleDeleteSkill(skill.id)}
+                                onClick={() => setSkillToDelete(skill)}
                                 disabled={saving}
                                 aria-label={`Delete ${skill.name}`}
                               >
@@ -453,6 +559,12 @@ export default function SkillsTab({ notify }) {
         </div>
 
         <footer className="cms-editor-footer">
+          {isDirty && (
+            <div className="cms-footer-status">
+              <span className="cms-unsaved-dot" aria-hidden="true" />
+              <span>Unsaved changes</span>
+            </div>
+          )}
           <div className="cms-footer-actions">
             <button
               type="submit"
@@ -465,6 +577,56 @@ export default function SkillsTab({ notify }) {
           </div>
         </footer>
       </main>
+
+      <ConfirmDialog
+        open={confirmDeleteCatOpen && Boolean(activeCategory)}
+        variant="danger"
+        title="Delete skill category?"
+        description={
+          activeCategory ? (
+            <>
+              Permanently delete category <strong>{activeCategory.name}</strong>{' '}
+              and all {(activeCategory.skills || []).length} skills inside it?
+              This action cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        busy={saving}
+        onConfirm={handleDeleteCategory}
+        onCancel={() => setConfirmDeleteCatOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(skillToDelete)}
+        variant="danger"
+        title="Delete skill?"
+        description={
+          skillToDelete ? (
+            <>
+              Permanently remove <strong>{skillToDelete.name}</strong> from this
+              category? This action cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        busy={saving}
+        onConfirm={handleDeleteSkill}
+        onCancel={() => setSkillToDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        variant="warning"
+        title="Discard unsaved changes?"
+        description="You have unsaved edits in this skill category. Switching categories will permanently discard those changes."
+        confirmLabel="Discard changes"
+        cancelLabel="Stay here"
+        onConfirm={handleConfirmPendingAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </>
   );
 }

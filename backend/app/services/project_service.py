@@ -67,6 +67,7 @@ class ProjectService:
                 else None
             ),
             status=data.status,
+            is_published=data.is_published,
             featured=data.featured,
             display_order=data.display_order,
         )
@@ -98,6 +99,15 @@ class ProjectService:
 
         return self.repository.find_all_ordered()
 
+    def find_public(
+        self,
+    ) -> list[Project]:
+        """
+        Return publicly visible projects (published and not DRAFT/ARCHIVED).
+        """
+
+        return self.repository.find_public_ordered()
+
     def find_featured(
         self,
     ) -> list[Project]:
@@ -106,6 +116,15 @@ class ProjectService:
         """
 
         return self.repository.find_featured()
+
+    def find_public_featured(
+        self,
+    ) -> list[Project]:
+        """
+        Return publicly visible featured projects.
+        """
+
+        return self.repository.find_public_featured()
 
     def find_by_id(
         self,

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Archive, CheckCircle2, Mail, Search, Trash2 } from 'lucide-react';
 import { deleteContact, getContacts, updateContact } from '../../../api';
+import ConfirmDialog from '../ConfirmDialog';
 
 const statusClass = (status) => {
   if (status === 'unread') return 'primary';
@@ -14,6 +15,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const loadContacts = async () => {
     setLoading(true);
@@ -75,6 +77,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
     setBusy(true);
     try {
       await deleteContact(active.id);
+      setConfirmDeleteOpen(false);
       notify('Message deleted.');
       setSelectedId(null);
       await loadContacts();
@@ -151,7 +154,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
               <button
                 type="button"
                 className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                onClick={handleDelete}
+                onClick={() => setConfirmDeleteOpen(true)}
                 disabled={busy}
               >
                 <Trash2 size={15} />
@@ -227,6 +230,25 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
           </>
         )}
       </main>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen && Boolean(active)}
+        variant="danger"
+        title="Delete message?"
+        description={
+          active ? (
+            <>
+              Permanently delete message <strong>{active.subject}</strong> from{' '}
+              <strong>{active.name}</strong>? This action cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        busy={busy}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </>
   );
 }

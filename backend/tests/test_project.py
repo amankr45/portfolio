@@ -117,6 +117,120 @@ class TestGetProjects:
         )
 
 
+class TestProjectVisibility:
+    """
+    Tests for project is_published and DRAFT/ARCHIVED visibility guards.
+    """
+
+    def test_project_defaults_to_published(
+        self,
+        client,
+    ):
+        response = client.post(
+            "/projects",
+            json=project_factory(
+                code_name="default-published-project",
+                status="DEPLOYED",
+            ),
+        )
+        assert response.status_code == 201
+        assert response.json()["is_published"] is True
+
+    def test_admin_get_projects_returns_draft_archived_and_unpublished(
+        self,
+        client,
+    ):
+        client.post(
+            "/projects",
+            json=project_factory(
+                code_name="vis-published",
+                status="DEPLOYED",
+                is_published=True,
+                featured=True,
+                display_order=1,
+            ),
+        )
+        client.post(
+            "/projects",
+            json=project_factory(
+                code_name="vis-unpublished",
+                status="DEPLOYED",
+                is_published=False,
+                featured=True,
+                display_order=2,
+            ),
+        )
+        client.post(
+            "/projects",
+            json=project_factory(
+                code_name="vis-draft",
+                status="DRAFT",
+                is_published=True,
+                featured=True,
+                display_order=3,
+            ),
+        )
+        client.post(
+            "/projects",
+            json=project_factory(
+                code_name="vis-archived",
+                status="ARCHIVED",
+                is_published=True,
+                featured=True,
+                display_order=4,
+            ),
+        )
+
+        # Admin GET /projects returns all 4 records
+        admin_res = client.get("/projects")
+        assert admin_res.status_code == 200
+        assert [p["code_name"] for p in admin_res.json()] == [
+            "vis-published",
+            "vis-unpublished",
+            "vis-draft",
+            "vis-archived",
+        ]
+
+        # Public GET /projects/featured returns only published non-draft/non-archived featured
+        featured_res = client.get("/projects/featured")
+        assert featured_res.status_code == 200
+        assert [p["code_name"] for p in featured_res.json()] == [
+            "vis-published",
+        ]
+
+    def test_patch_is_published_toggles_public_visibility(
+        self,
+        client,
+    ):
+        created = client.post(
+            "/projects",
+            json=project_factory(
+                code_name="toggle-publish-proj",
+                status="DEPLOYED",
+                is_published=False,
+                featured=True,
+            ),
+        )
+        assert created.status_code == 201
+        project_id = created.json()["id"]
+        assert created.json()["is_published"] is False
+
+        # Excluded from /projects/featured while unpublished
+        assert client.get("/projects/featured").json() == []
+
+        # Publish via PATCH
+        patched = client.patch(
+            f"/projects/{project_id}",
+            json={"is_published": True},
+        )
+        assert patched.status_code == 200
+        assert patched.json()["is_published"] is True
+
+        # Now visible on /projects/featured
+        featured_codes = [p["code_name"] for p in client.get("/projects/featured").json()]
+        assert featured_codes == ["toggle-publish-proj"]
+
+
 class TestDeleteProject:
     """
     Tests for deleting projects.

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Boolean,
     String,
     Text,
+    true,
 )
 from sqlalchemy.orm import (
     Mapped,
@@ -67,6 +68,14 @@ class Project(Base):
     status: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
+    )
+
+    is_published: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=true(),
+        nullable=False,
+        index=True,
     )
 
     featured: Mapped[bool] = mapped_column(
