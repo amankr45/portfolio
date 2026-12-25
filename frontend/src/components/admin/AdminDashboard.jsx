@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from '../../utils/router';
+import { Link, useNavigate, useParams } from '../../utils/router';
 import {
+  AlertCircle,
   Award,
   Briefcase,
   CheckCircle2,
@@ -11,10 +12,12 @@ import {
   Image as ImageIcon,
   Link2,
   Mail,
+  RefreshCw,
   ShieldCheck,
   User,
   XCircle,
 } from 'lucide-react';
+import { clearAuthToken } from '../../utils/auth';
 import {
   createAchievement,
   createCertificate,
@@ -59,6 +62,9 @@ const NAV_ITEMS = [
   { id: 'media', label: 'Media Uploads', icon: ImageIcon },
   { id: 'contacts', label: 'Contact Inbox', icon: Mail },
 ];
+
+const DEFAULT_TAB = 'projects';
+const VALID_TABS = new Set(NAV_ITEMS.map((item) => item.id));
 
 const COLLECTION_CONFIGS = {
   experience: {
@@ -271,13 +277,25 @@ const COLLECTION_CONFIGS = {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('projects');
+  const params = useParams();
+  const rawSlug = params['*'] || '';
+  const isValidTab = VALID_TABS.has(rawSlug);
+  const activeTab = isValidTab ? rawSlug : DEFAULT_TAB;
+
   const [unreadCount, setUnreadCount] = useState(0);
   const [toast, setToast] = useState(null);
+  const [startupError, setStartupError] = useState(null);
+  const [retryingStartup, setRetryingStartup] = useState(false);
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type });
   }, []);
+
+  useEffect(() => {
+    if (!isValidTab) {
+      navigate(`/admin/${DEFAULT_TAB}`, { replace: true });
+    }
+  }, [isValidTab, navigate]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -285,23 +303,42 @@ export default function AdminDashboard() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    // Verify session and preload unread contact count
-    const init = async () => {
-      try {
-        await getCurrentAdmin();
-        const res = await getContacts();
-        const list = res.data || [];
-        setUnreadCount(list.filter((c) => (c.status || 'unread') === 'unread').length);
-      } catch {
-        // 401 is handled globally by the API client
+  const loadDashboardStartup = useCallback(async ({ isRetry = false } = {}) => {
+    if (isRetry) {
+      setRetryingStartup(true);
+    }
+    try {
+      await getCurrentAdmin();
+      const res = await getContacts();
+      const list = res.data || [];
+      setUnreadCount(list.filter((c) => (c.status || 'unread') === 'unread').length);
+      setStartupError(null);
+    } catch (err) {
+      if (err?.status === 401) {
+        return;
       }
-    };
-    init();
+      setStartupError(
+        err?.message || 'Unable to reach the backend service. Check your connection and retry.'
+      );
+    } finally {
+      if (isRetry) {
+        setRetryingStartup(false);
+      }
+    }
   }, []);
 
+  useEffect(() => {
+    // Verify session and preload unread contact count
+    loadDashboardStartup();
+  }, [loadDashboardStartup]);
+
+  const handleTabSelect = (tabId) => {
+    if (tabId === activeTab && isValidTab) return;
+    navigate(`/admin/${tabId}`);
+  };
+
   const handleSignOut = () => {
-    localStorage.removeItem('auth_token');
+    clearAuthToken();
     navigate('/login', { replace: true });
   };
 
@@ -357,6 +394,30 @@ export default function AdminDashboard() {
         </div>
       </header>
 
+      {startupError && (
+        <div className="cms-startup-alert" role="alert">
+          <div className="cms-startup-alert-content">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>
+              <strong>Dashboard sync failed:</strong> {startupError}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="cms-btn cms-btn-secondary cms-btn-sm"
+            onClick={() => loadDashboardStartup({ isRetry: true })}
+            disabled={retryingStartup}
+          >
+            <RefreshCw
+              size={14}
+              className={retryingStartup ? 'cms-spin' : ''}
+              aria-hidden="true"
+            />
+            <span>{retryingStartup ? 'Retrying...' : 'Retry'}</span>
+          </button>
+        </div>
+      )}
+
       <div className="cms-workspace">
         <aside className="cms-sidebar">
           <div className="cms-sidebar-top">
@@ -380,7 +441,7 @@ export default function AdminDashboard() {
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       className={`cms-nav-item ${isActive ? 'active' : ''}`}
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => handleTabSelect(item.id)}
                     >
                       <span className="cms-nav-item-left">
                         <Icon size={17} />
@@ -398,7 +459,7 @@ export default function AdminDashboard() {
 
           <div className="cms-sidebar-footer">
             <span>ROUTE</span>
-            <span className="cms-sidebar-route">/admin</span>
+            <span className="cms-sidebar-route">/admin/{activeTab}</span>
           </div>
         </aside>
 
