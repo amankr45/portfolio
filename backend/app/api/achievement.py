@@ -5,13 +5,9 @@ REST API endpoints for Achievement.
 """
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_achievement_service
 from app.core.security import require_admin
-from app.db.session import get_db
-from app.repositories.achievement_repository import (
-    AchievementRepository,
-)
 from app.schemas.achievement import (
     AchievementCreate,
     AchievementResponse,
@@ -27,18 +23,6 @@ router = APIRouter(
 )
 
 
-def get_service(
-    db: Session = Depends(get_db),
-) -> AchievementService:
-    """
-    Return AchievementService instance.
-    """
-
-    repository = AchievementRepository(db)
-
-    return AchievementService(repository)
-
-
 @router.post(
     "",
     response_model=AchievementResponse,
@@ -47,7 +31,7 @@ def get_service(
 )
 def create_achievement(
     data: AchievementCreate,
-    service: AchievementService = Depends(get_service),
+    service: AchievementService = Depends(get_achievement_service),
 ):
     """
     Create a new achievement.
@@ -61,7 +45,7 @@ def create_achievement(
     response_model=list[AchievementResponse],
 )
 def get_achievements(
-    service: AchievementService = Depends(get_service),
+    service: AchievementService = Depends(get_achievement_service),
 ):
     """
     Return all achievements.
@@ -75,7 +59,7 @@ def get_achievements(
     response_model=list[AchievementResponse],
 )
 def get_featured_achievements(
-    service: AchievementService = Depends(get_service),
+    service: AchievementService = Depends(get_achievement_service),
 ):
     """
     Return featured achievements.
@@ -90,7 +74,7 @@ def get_featured_achievements(
 )
 def get_achievement(
     achievement_id: int,
-    service: AchievementService = Depends(get_service),
+    service: AchievementService = Depends(get_achievement_service),
 ):
     """
     Return achievement by id.
@@ -109,7 +93,7 @@ def get_achievement(
 def update_achievement(
     achievement_id: int,
     data: AchievementUpdate,
-    service: AchievementService = Depends(get_service),
+    service: AchievementService = Depends(get_achievement_service),
 ):
     """
     Update achievement.
@@ -128,7 +112,7 @@ def update_achievement(
 )
 def delete_achievement(
     achievement_id: int,
-    service: AchievementService = Depends(get_service),
+    service: AchievementService = Depends(get_achievement_service),
 ):
     """
     Delete achievement.

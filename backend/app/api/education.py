@@ -5,13 +5,9 @@ REST API endpoints for Education.
 """
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_education_service
 from app.core.security import require_admin
-from app.db.session import get_db
-from app.repositories.education_repository import (
-    EducationRepository,
-)
 from app.schemas.education import (
     EducationCreate,
     EducationResponse,
@@ -27,18 +23,6 @@ router = APIRouter(
 )
 
 
-def get_service(
-    db: Session = Depends(get_db),
-) -> EducationService:
-    """
-    Return EducationService instance.
-    """
-
-    repository = EducationRepository(db)
-
-    return EducationService(repository)
-
-
 @router.post(
     "",
     response_model=EducationResponse,
@@ -47,7 +31,7 @@ def get_service(
 )
 def create_education(
     data: EducationCreate,
-    service: EducationService = Depends(get_service),
+    service: EducationService = Depends(get_education_service),
 ):
     """
     Create a new education record.
@@ -61,7 +45,7 @@ def create_education(
     response_model=list[EducationResponse],
 )
 def get_educations(
-    service: EducationService = Depends(get_service),
+    service: EducationService = Depends(get_education_service),
 ):
     """
     Return all education records.
@@ -76,7 +60,7 @@ def get_educations(
 )
 def get_education(
     education_id: int,
-    service: EducationService = Depends(get_service),
+    service: EducationService = Depends(get_education_service),
 ):
     """
     Return education by id.
@@ -95,7 +79,7 @@ def get_education(
 def update_education(
     education_id: int,
     data: EducationUpdate,
-    service: EducationService = Depends(get_service),
+    service: EducationService = Depends(get_education_service),
 ):
     """
     Update education record.
@@ -114,7 +98,7 @@ def update_education(
 )
 def delete_education(
     education_id: int,
-    service: EducationService = Depends(get_service),
+    service: EducationService = Depends(get_education_service),
 ):
     """
     Delete education.

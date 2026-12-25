@@ -5,13 +5,9 @@ REST API endpoints for Social Link.
 """
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_social_link_service
 from app.core.security import require_admin
-from app.db.session import get_db
-from app.repositories.social_link_repository import (
-    SocialLinkRepository,
-)
 from app.schemas.social_link import (
     SocialLinkCreate,
     SocialLinkResponse,
@@ -27,18 +23,6 @@ router = APIRouter(
 )
 
 
-def get_service(
-    db: Session = Depends(get_db),
-) -> SocialLinkService:
-    """
-    Return SocialLinkService instance.
-    """
-
-    repository = SocialLinkRepository(db)
-
-    return SocialLinkService(repository)
-
-
 @router.post(
     "",
     response_model=SocialLinkResponse,
@@ -47,7 +31,7 @@ def get_service(
 )
 def create_social_link(
     data: SocialLinkCreate,
-    service: SocialLinkService = Depends(get_service),
+    service: SocialLinkService = Depends(get_social_link_service),
 ):
     """
     Create a new social link.
@@ -61,7 +45,7 @@ def create_social_link(
     response_model=list[SocialLinkResponse],
 )
 def get_social_links(
-    service: SocialLinkService = Depends(get_service),
+    service: SocialLinkService = Depends(get_social_link_service),
 ):
     """
     Return all social links.
@@ -75,7 +59,7 @@ def get_social_links(
     response_model=list[SocialLinkResponse],
 )
 def get_featured_social_links(
-    service: SocialLinkService = Depends(get_service),
+    service: SocialLinkService = Depends(get_social_link_service),
 ):
     """
     Return featured social links.
@@ -90,7 +74,7 @@ def get_featured_social_links(
 )
 def get_social_link(
     social_link_id: int,
-    service: SocialLinkService = Depends(get_service),
+    service: SocialLinkService = Depends(get_social_link_service),
 ):
     """
     Return social link by id.
@@ -109,7 +93,7 @@ def get_social_link(
 def update_social_link(
     social_link_id: int,
     data: SocialLinkUpdate,
-    service: SocialLinkService = Depends(get_service),
+    service: SocialLinkService = Depends(get_social_link_service),
 ):
     """
     Update social link.
@@ -128,7 +112,7 @@ def update_social_link(
 )
 def delete_social_link(
     social_link_id: int,
-    service: SocialLinkService = Depends(get_service),
+    service: SocialLinkService = Depends(get_social_link_service),
 ):
     """
     Delete social link.
