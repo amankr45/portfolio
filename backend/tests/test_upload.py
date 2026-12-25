@@ -33,6 +33,7 @@ from app.core.upload_config import (
     MAX_FILE_SIZE,
     MAX_UPLOAD_REQUEST_BODY_SIZE,
     TEMP_DIRECTORY,
+    UPLOAD_CHUNK_SIZE,
 )
 from app.services.upload_service import UploadService
 from tests.conftest import (
@@ -1063,6 +1064,184 @@ def test_reject_empty_truncated_and_malformed_uploads(
     )
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("folder", "filename", "content_type", "payload"),
+    [
+        ("projects", "probe.png", "image/png", b"plain-text-not-a-png-marker"),
+        ("projects", "spoofed.jpg", "image/jpeg", b"plain-text-not-a-jpeg"),
+        ("projects", "spoofed.webp", "image/webp", b"plain-text-not-a-webp"),
+        ("resumes", "spoofed.pdf", "application/pdf", b"plain-text-not-a-pdf"),
+    ],
+)
+def test_reject_spoofed_uploads_persist_no_files(
+    client,
+    isolated_upload_dirs: dict[str, Path],
+    folder: str,
+    filename: str,
+    content_type: str,
+    payload: bytes,
+):
+    """
+    Spoofed uploads must be rejected with HTTP 400 before commit and leave
+    zero persisted or temporary files in the target upload folder.
+    """
+
+    response = client.post(
+        "/upload",
+        params={"folder": folder},
+        files={"file": (filename, payload, content_type)},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "File content does not match the declared file type."
+    )
+    assert list(isolated_upload_dirs[folder].iterdir()) == []
+    list_response = client.get("/upload", params={"folder": folder})
+    assert list_response.status_code == 200
+    assert list_response.json() == []
+
+
+def test_reject_empty_uploads_persist_no_files(
+    client,
+    isolated_upload_dirs: dict[str, Path],
+):
+    """
+    Zero-byte uploads (both via API and via a size=None stream) must be
+    rejected with HTTP 400 and leave zero files on disk.
+    """
+
+    for filename, content_type in (
+        ("empty.png", "image/png"),
+        ("empty.pdf", "application/pdf"),
+    ):
+        response = client.post(
+            "/upload",
+            params={"folder": "projects"},
+            files={"file": (filename, b"", content_type)},
+        )
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Uploaded file is empty."
+        assert list(isolated_upload_dirs["projects"].iterdir()) == []
+
+    # Exercise pre-commit validator when UploadFile.size is None
+    unknown_size_empty = UploadFile(
+        file=io.BytesIO(b""),
+        filename="empty_stream.png",
+        size=None,
+        headers=Headers({"content-type": "image/png"}),
+    )
+    service = UploadService()
+    with pytest.raises(HTTPException) as exc_info:
+        service.upload(file=unknown_size_empty, folder=UploadFolder.PROJECTS)
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail == "Uploaded file is empty."
+    assert list(isolated_upload_dirs["projects"].iterdir()) == []
+
+
+def _make_multichunk_png(min_chunk_bytes: int) -> bytes:
+    """
+    Build a structurally valid PNG with a tEXt chunk larger than min_chunk_bytes
+    so _is_valid_png exercises multi-chunk CRC streaming with UPLOAD_CHUNK_SIZE.
+    """
+
+    def _chunk(chunk_type: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(chunk_type + data) & 0xFFFFFFFF
+        return (
+            struct.pack(">I", len(data))
+            + chunk_type
+            + data
+            + struct.pack(">I", crc)
+        )
+
+    ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+    idat = zlib.compress(b"\x00\xff\x00\x00")
+    large_text = b"Comment\x00" + (b"A" * min_chunk_bytes)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", ihdr)
+        + _chunk(b"tEXt", large_text)
+        + _chunk(b"IDAT", idat)
+        + _chunk(b"IEND", b"")
+    )
+
+
+def _make_multichunk_jpeg(min_bytes: int) -> bytes:
+    """
+    Build a structurally valid JPEG larger than min_bytes so _is_valid_jpeg
+    and _find_trimmed_end exercise multi-chunk scanning with UPLOAD_CHUNK_SIZE.
+    """
+
+    base = _make_valid_jpeg()
+    body = bytearray(base[:-2])
+    comment_data = b"X" * 30000
+    comment_segment = (
+        b"\xff\xfe"
+        + struct.pack(">H", len(comment_data) + 2)
+        + comment_data
+    )
+    while len(body) + 2 <= min_bytes:
+        body.extend(comment_segment)
+    body.extend(b"\xff\xd9")
+    return bytes(body)
+
+
+def _make_multichunk_webp(min_bytes: int) -> bytes:
+    """
+    Build a structurally valid WEBP payload larger than min_bytes.
+    """
+
+    vp8l_payload = b"\x2f" + (b"\x00" * min_bytes)
+    if len(vp8l_payload) % 2:
+        vp8l_payload += b"\x00"
+    vp8l_chunk = (
+        b"VP8L"
+        + struct.pack("<I", len(vp8l_payload))
+        + vp8l_payload
+    )
+    riff_size = 4 + len(vp8l_chunk)
+    return b"RIFF" + struct.pack("<I", riff_size) + b"WEBP" + vp8l_chunk
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type", "payload"),
+    [
+        ("large.png", "image/png", _make_multichunk_png(UPLOAD_CHUNK_SIZE + 4096)),
+        ("large.jpg", "image/jpeg", _make_multichunk_jpeg(UPLOAD_CHUNK_SIZE + 4096)),
+        ("large.webp", "image/webp", _make_multichunk_webp(UPLOAD_CHUNK_SIZE + 4096)),
+        ("large.pdf", "application/pdf", _make_valid_pdf(total_size=UPLOAD_CHUNK_SIZE + 4096)),
+    ],
+    ids=["png", "jpg", "webp", "pdf"],
+)
+def test_upload_valid_multichunk_files_above_chunk_size(
+    client,
+    isolated_upload_dirs: dict[str, Path],
+    filename: str,
+    content_type: str,
+    payload: bytes,
+):
+    """
+    Valid PNG, JPEG, WEBP, and PDF files larger than UPLOAD_CHUNK_SIZE must
+    pass pre-commit chunked validation and return HTTP 201.
+    """
+
+    assert len(payload) > UPLOAD_CHUNK_SIZE
+    response = client.post(
+        "/upload",
+        params={"folder": "projects"},
+        files={"file": (filename, payload, content_type)},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["content_type"] == content_type
+    assert body["file_size"] == len(payload)
+    saved_path = Path(body["file_path"])
+    assert saved_path.exists()
+    assert saved_path.read_bytes() == payload
 
 
 def test_delete_file_removes_regular_file_inside_uploads(
