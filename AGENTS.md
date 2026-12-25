@@ -34,5 +34,7 @@ DATABASE_URL=sqlite:///./test.db DEBUG=false SEED_DATABASE_ON_STARTUP=false pyte
 
 ## CI Workflows
 
-- `.github/workflows/frontend-ci.yml` (`Frontend CI` / `Build & Lint Frontend`): Runs on every push to `main`, every `pull_request`, and `workflow_dispatch`.
-- `.github/workflows/backend-ci.yml` (`Backend CI` / `Test Backend`): Runs on pushes to `main` and pull requests touching `backend/**`, `docker-compose.yml`, or `.github/workflows/backend-ci.yml`, as well as `workflow_dispatch`.
+Both CI workflows run unconditionally on every push to `main`, every `pull_request`, and `workflow_dispatch` (without path filters so required checks never hang as skipped):
+
+- `.github/workflows/frontend-ci.yml` (`Frontend CI` / `Build & Lint Frontend`): Required status check (`Build & Lint Frontend`) in the `Protect-Branch` ruleset.
+- `.github/workflows/backend-ci.yml` (`Backend CI` / `Test Backend`): Required status check (`Test Backend`) in the `Protect-Branch` ruleset.
