@@ -4,6 +4,7 @@ Achievement Service
 Business logic for Achievement.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -62,9 +63,11 @@ class AchievementService:
             display_order=data.display_order,
         )
 
-        return self.repository.save(
+        saved = self.repository.save(
             achievement,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def find_all(
         self,
@@ -132,7 +135,9 @@ class AchievementService:
             else:
                 setattr(achievement, field, value)
 
-        return self.repository.update(achievement)
+        updated = self.repository.update(achievement)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -145,3 +150,4 @@ class AchievementService:
         self.repository.delete(
             achievement,
         )
+        portfolio_cache.invalidate()
