@@ -10,7 +10,6 @@ import { createContact } from "../api";
 import {
   getErrorMessage,
   isValidExternalUrl,
-  parseValidationErrors,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
