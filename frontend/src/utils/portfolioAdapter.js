@@ -171,18 +171,6 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
-const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
-
-/**
- * Check whether a social link URL is a valid http(s) or mailto URL
- */
-export const isValidSocialUrl = (url) => {
-  if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return false;
-  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
-};
-
 /**
  * Normalize a project status string into a CSS modifier class name
  */
@@ -209,7 +197,7 @@ export const adaptProject = (project) => {
     github: sanitizeExternalUrl(project.github_url ?? project.github),
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
-    status: project.status || 'ACTIVE',
+    status,
     featured: Boolean(project.featured),
   };
 };
@@ -236,9 +224,10 @@ export const adaptPortfolioResponse = (backendData) => {
       projectsData: normalizeMockProjects(mockData.projectsData),
       skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
-      experiencesData: mockData.experiencesData,
-      educationsData: mockData.educationsData,
-      certificatesData: mockData.certificatesData,
+      experiencesData: [],
+      educationsData: [],
+      certificatesData: [],
+      socialLinksData: mockData.socialLinksData || [],
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
     };
@@ -326,7 +315,7 @@ export const adaptPortfolioResponse = (backendData) => {
         companyLogo: exp.company_logo,
         displayOrder: exp.display_order ?? 0,
       }))
-    : mockData.experiencesData;
+    : [];
 
   // Transform educations data
   const educationsData = Array.isArray(backendData?.educations)
@@ -345,7 +334,7 @@ export const adaptPortfolioResponse = (backendData) => {
         institutionLogo: edu.institution_logo,
         displayOrder: edu.display_order ?? 0,
       }))
-    : mockData.educationsData;
+    : [];
 
   // Transform certificates data
   const certificatesData = Array.isArray(backendData?.certificates)
@@ -364,7 +353,7 @@ export const adaptPortfolioResponse = (backendData) => {
         featured: Boolean(cert.featured),
         displayOrder: cert.display_order ?? 0,
       }))
-    : mockData.certificatesData;
+    : [];
 
   // Compute metrics from data
   const metrics = [
@@ -395,77 +384,105 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
-const formatValidationDetailMessage = (detail) => {
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
+/**
+ * Format a single Pydantic/FastAPI validation error item into plain user text
+ */
+const formatValidationDetailMessage = (fieldName, detail) => {
   if (!detail) return null;
-  if (typeof detail === 'string') return detail;
-  if (typeof detail.msg === 'string' && detail.msg.trim()) {
-    return detail.msg.replace(/^Value error,\s*/i, '').trim();
+  if (typeof detail === 'string') return detail.trim() || null;
+
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg.trim() : '';
+
+  if (errType === 'missing') {
+    return 'This field is required.';
   }
-  return null;
+
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    (fieldName === 'email' && (errType === 'value_error' || /email/i.test(rawMsg))) ||
+    (errType === 'value_error' && rawMsg.toLowerCase().includes('email address'))
+  ) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
+  }
+
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
 };
 
 /**
- * Extract field-level validation errors from HTTP 422 details
+ * Extract normalized field-level validation errors from an API error object.
+ * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
  *
  * @param {Object} error - Standardized API error or Axios error
  * @param {string[]|null} [allowedFields] - Optional list of form field names to match
  * @returns {Object.<string, string>} Map of field name to error message
  */
 export const getFieldErrors = (error, allowedFields = null) => {
-  const details = error?.details ?? error?.response?.data?.details;
-  if (!Array.isArray(details)) return {};
+  if (!error || typeof error !== 'object') return {};
 
-  const fieldErrors = {};
+  const isAllowed = (fieldName) =>
+    !Array.isArray(allowedFields) || allowedFields.includes(fieldName);
 
-  for (const item of details) {
-    if (!item || typeof item !== 'object') continue;
-    const loc = Array.isArray(item.loc) ? item.loc : [];
-    const fieldPath = loc.filter(
-      (segment) => segment !== 'body' && segment !== 'query' && segment !== 'path'
-    );
-    const fieldName = fieldPath.length > 0 ? String(fieldPath[fieldPath.length - 1]) : null;
-    if (!fieldName) continue;
-    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
-    if (fieldErrors[fieldName]) continue;
-
-    const message = formatValidationDetailMessage(item);
-    if (message) {
-      fieldErrors[fieldName] = message;
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (isAllowed(key) && typeof value === 'string' && value.trim()) {
+        normalized[key] = value.trim();
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
     }
   }
 
-  return fieldErrors;
-};
+  const details = error.details ?? error.response?.data?.details;
+  if (!Array.isArray(details)) return {};
 
-/**
- * Format a single Pydantic/FastAPI validation error item into plain user text
- */
-const formatValidationDetailMessage = (field, item) => {
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
-  const ctx = item?.ctx || {};
-
-  if (type === 'string_too_short' && ctx.min_length != null) {
-    return `Must be at least ${ctx.min_length} characters.`;
+  const parsed = {};
+  for (const item of details) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
+      continue;
+    }
+    let parts = item.loc;
+    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      parts = parts.slice(1);
+    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      continue;
+    }
+    const fieldName = parts.map(String).join('.');
+    if (!fieldName || !isAllowed(fieldName) || parsed[fieldName]) continue;
+    const message = formatValidationDetailMessage(fieldName, item);
+    if (message) {
+      parsed[fieldName] = message;
+    }
   }
 
-  if (type === 'string_too_long' && ctx.max_length != null) {
-    return `Must be at most ${ctx.max_length} characters.`;
-  }
-
-  if (type === 'missing') {
-    return 'This field is required.';
-  }
-
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
-    return 'Please enter a valid email address.';
-  }
-
-  if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
-  }
-
-  return 'Invalid value.';
+  return parsed;
 };
 
 /**
@@ -514,24 +531,22 @@ export const getErrorMessage = (error) => {
         error.message ||
         error.originalError?.message ||
         '';
+  const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
 
   const details = error.details ?? error.response?.data?.details;
   const baseMessage = error.message || error.response?.data?.error;
 
   if (Array.isArray(details) && details.length > 0) {
     const detailMessages = details
-      .map(formatValidationDetailMessage)
+      .map((item) => formatValidationDetailMessage(null, item))
       .filter(Boolean);
     if (
       detailMessages.length > 0 &&
       (!baseMessage || baseMessage === 'Request validation failed')
     ) {
-      return [...new Set(detailMessages)].join('. ');
+      return [...new Set(detailMessages)].join(' ');
     }
   }
-
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
 
   // Translate Axios timeout failures into plain language
   if (
@@ -561,91 +576,6 @@ export const getErrorMessage = (error) => {
   if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
-};
-
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
-const formatValidationDetailMessage = (fieldName, detail) => {
-  const errType = detail?.type || '';
-  const ctx = detail?.ctx || {};
-  const rawMsg = typeof detail?.msg === 'string' ? detail.msg : 'Invalid value.';
-
-  if (errType === 'missing') {
-    return 'This field is required.';
-  }
-
-  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
-    const unit = ctx.min_length === 1 ? 'character' : 'characters';
-    return `Must be at least ${ctx.min_length} ${unit}.`;
-  }
-
-  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
-    const unit = ctx.max_length === 1 ? 'character' : 'characters';
-    return `Must be at most ${ctx.max_length} ${unit}.`;
-  }
-
-  if (
-    errType === 'value_error' &&
-    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
-  ) {
-    return 'Please enter a valid email address.';
-  }
-
-  if (errType === 'string_type') {
-    return 'Must be a valid text value.';
-  }
-
-  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
-  if (!cleaned) return 'Invalid value.';
-  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  if (!cleaned.endsWith('.')) cleaned += '.';
-  return cleaned;
-};
-
-/**
- * Extract normalized field-level validation errors from an API error object.
- * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
- */
-export const getFieldErrors = (error) => {
-  if (!error || typeof error !== 'object') return {};
-
-  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
-  if (
-    directFieldErrors &&
-    typeof directFieldErrors === 'object' &&
-    !Array.isArray(directFieldErrors)
-  ) {
-    const normalized = {};
-    for (const [key, value] of Object.entries(directFieldErrors)) {
-      if (typeof value === 'string' && value.trim()) {
-        normalized[key] = value;
-      }
-    }
-    if (Object.keys(normalized).length > 0) {
-      return normalized;
-    }
-  }
-
-  const details = error.details || error.response?.data?.details;
-  if (!Array.isArray(details)) return {};
-
-  const parsed = {};
-  for (const item of details) {
-    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
-      continue;
-    }
-    let parts = item.loc;
-    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
-      parts = parts.slice(1);
-    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
-      continue;
-    }
-    const fieldName = parts.map(String).join('.');
-    if (!fieldName || parsed[fieldName]) continue;
-    parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
-  }
-
-  return parsed;
 };
 
 /**
