@@ -29,8 +29,6 @@ const Header = ({ personalInfo }) => {
   const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
-  const location = useLocation();
-  const navigate = useNavigate();
   const isProjectDetailRoute = location.pathname.startsWith("/projects");
   const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
 
