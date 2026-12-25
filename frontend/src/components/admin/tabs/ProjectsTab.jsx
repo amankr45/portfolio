@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   createProject,
   deleteProject,
@@ -7,6 +7,8 @@ import {
   updateProject,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import InlineErrorBanner from '../InlineErrorBanner';
+import { ListRowSkeletons } from '../AdminSkeletons';
 
 const EMPTY_PROJECT = {
   title: '',
@@ -51,6 +53,8 @@ const mapProjectToForm = (project) => ({
 export default function ProjectsTab({ notify }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [mobileView, setMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
@@ -61,6 +65,7 @@ export default function ProjectsTab({ notify }) {
 
   const loadProjects = async (selectIdAfter) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const response = await getProjects();
       const list = response.data || [];
@@ -86,7 +91,9 @@ export default function ProjectsTab({ notify }) {
         setForm(EMPTY_PROJECT);
       }
     } catch (err) {
-      notify(err?.message || 'Failed to load projects.', 'error');
+      const message = err?.message || 'Failed to load projects.';
+      setLoadError(message);
+      notify(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -114,6 +121,7 @@ export default function ProjectsTab({ notify }) {
     setForm(mapProjectToForm(project));
     setTechInput('');
     setHighlightInput('');
+    setMobileView('editor');
   };
 
   const handleNew = () => {
@@ -122,6 +130,7 @@ export default function ProjectsTab({ notify }) {
     setForm({ ...EMPTY_PROJECT, display_order: projects.length });
     setTechInput('');
     setHighlightInput('');
+    setMobileView('editor');
   };
 
   const handleDiscard = () => {
@@ -224,7 +233,7 @@ export default function ProjectsTab({ notify }) {
 
   return (
     <>
-      <section className="cms-list-pane">
+      <section className={`cms-list-pane ${mobileView === 'editor' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-list-header">
           <div className="cms-list-header-row">
             <h1 className="cms-pane-title">Projects</h1>
@@ -251,7 +260,14 @@ export default function ProjectsTab({ notify }) {
 
         <div className="cms-list-body">
           {loading ? (
-            <div className="cms-empty-state">Loading projects...</div>
+            <ListRowSkeletons label="Loading projects..." />
+          ) : loadError ? (
+            <InlineErrorBanner
+              title="Failed to load projects"
+              message={loadError}
+              onRetry={() => loadProjects()}
+              retrying={loading}
+            />
           ) : filtered.length === 0 ? (
             <div className="cms-empty-state">No projects found.</div>
           ) : (
@@ -279,9 +295,17 @@ export default function ProjectsTab({ notify }) {
         </div>
       </section>
 
-      <main className="cms-editor-pane">
+      <main className={`cms-editor-pane ${mobileView === 'list' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-editor-header">
           <div className="cms-editor-title-group">
+            <button
+              type="button"
+              className="cms-btn cms-btn-secondary cms-btn-sm cms-mobile-back-btn"
+              onClick={() => setMobileView('list')}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>Back to list</span>
+            </button>
             <h2 className="cms-pane-title">
               {isNew ? 'New Project' : 'Edit Project'}
             </h2>

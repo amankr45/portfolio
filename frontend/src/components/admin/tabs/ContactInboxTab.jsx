@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, CheckCircle2, Mail, Search, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, CheckCircle2, Mail, Search, Trash2 } from 'lucide-react';
 import { deleteContact, getContacts, updateContact } from '../../../api';
+import InlineErrorBanner from '../InlineErrorBanner';
+import { ListRowSkeletons } from '../AdminSkeletons';
 
 const statusClass = (status) => {
   if (status === 'unread') return 'primary';
@@ -11,12 +13,15 @@ const statusClass = (status) => {
 export default function ContactInboxTab({ notify, onUnreadChange }) {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [mobileView, setMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const loadContacts = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await getContacts();
       const list = res.data || [];
@@ -29,9 +34,12 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         setSelectedId(exists ? exists.id : list[0].id);
       } else {
         setSelectedId(null);
+        setMobileView('list');
       }
     } catch (err) {
-      notify(err?.message || 'Failed to load contact inbox.', 'error');
+      const message = err?.message || 'Failed to load contact inbox.';
+      setLoadError(message);
+      notify(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -87,7 +95,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
 
   return (
     <>
-      <section className="cms-list-pane">
+      <section className={`cms-list-pane ${mobileView === 'editor' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-list-header">
           <div className="cms-list-header-row">
             <h1 className="cms-pane-title">Contact Inbox</h1>
@@ -107,7 +115,14 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
 
         <div className="cms-list-body">
           {loading ? (
-            <div className="cms-empty-state">Loading inbox...</div>
+            <ListRowSkeletons label="Loading contact inbox..." />
+          ) : loadError ? (
+            <InlineErrorBanner
+              title="Failed to load contact inbox"
+              message={loadError}
+              onRetry={loadContacts}
+              retrying={loading}
+            />
           ) : filtered.length === 0 ? (
             <div className="cms-empty-state">No contact messages yet.</div>
           ) : (
@@ -118,7 +133,10 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                 className={`cms-list-row ${
                   selectedId === item.id ? 'selected' : ''
                 }`}
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => {
+                  setSelectedId(item.id);
+                  setMobileView('editor');
+                }}
               >
                 <span className="cms-row-title">{item.subject}</span>
                 <div className="cms-row-meta">
@@ -133,16 +151,32 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         </div>
       </section>
 
-      <main className="cms-editor-pane">
+      <main className={`cms-editor-pane ${mobileView === 'list' ? 'cms-mobile-hidden' : ''}`}>
         {!active ? (
           <div className="cms-empty-state">
             <Mail size={28} />
             <span>Select a message to inspect or triage.</span>
+            <button
+              type="button"
+              className="cms-btn cms-btn-secondary cms-btn-sm cms-mobile-back-btn"
+              onClick={() => setMobileView('list')}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>Back to list</span>
+            </button>
           </div>
         ) : (
           <>
             <div className="cms-editor-header">
               <div className="cms-editor-title-group">
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-secondary cms-btn-sm cms-mobile-back-btn"
+                  onClick={() => setMobileView('list')}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  <span>Back to list</span>
+                </button>
                 <h2 className="cms-pane-title">{active.subject}</h2>
                 <span className={`cms-status-pill ${statusClass(active.status)}`}>
                   {active.status || 'unread'}

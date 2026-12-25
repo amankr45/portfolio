@@ -6,6 +6,8 @@ import {
   updatePersonalInfo,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import InlineErrorBanner from '../InlineErrorBanner';
+import { ProfileFormSkeleton } from '../AdminSkeletons';
 
 const EMPTY_PROFILE = {
   name: '',
@@ -25,10 +27,12 @@ export default function ProfileTab({ notify }) {
   const [initial, setInitial] = useState(EMPTY_PROFILE);
   const [exists, setExists] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const loadProfile = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const response = await getPersonalInfo();
       const data = response.data || EMPTY_PROFILE;
@@ -41,7 +45,9 @@ export default function ProfileTab({ notify }) {
         setForm(EMPTY_PROFILE);
         setInitial(EMPTY_PROFILE);
       } else {
-        notify(err?.message || 'Failed to load profile.', 'error');
+        const message = err?.message || 'Failed to load profile.';
+        setLoadError(message);
+        notify(message, 'error');
       }
     } finally {
       setLoading(false);
@@ -84,9 +90,28 @@ export default function ProfileTab({ notify }) {
   };
 
   if (loading) {
+    return <ProfileFormSkeleton />;
+  }
+
+  if (loadError) {
     return (
       <main className="cms-editor-pane">
-        <div className="cms-empty-state">Loading personal profile...</div>
+        <div className="cms-editor-header">
+          <div className="cms-editor-title-group">
+            <h2 className="cms-pane-title">Personal Profile</h2>
+            <span className="cms-code-badge">PUT /personal-info</span>
+          </div>
+        </div>
+        <div className="cms-editor-scroll">
+          <div className="cms-form-container">
+            <InlineErrorBanner
+              title="Failed to load personal profile"
+              message={loadError}
+              onRetry={loadProfile}
+              retrying={loading}
+            />
+          </div>
+        </div>
       </main>
     );
   }
