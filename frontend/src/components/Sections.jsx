@@ -3,14 +3,17 @@ import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
+  ArrowRight, Send, Mail, MapPin, Database, Container, Cloud,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, AlertCircle, X,
+  Check, Copy
 } from "lucide-react";
 import { createContact } from "../api";
 import {
   getErrorMessage,
+  getFieldErrors,
   isValidExternalUrl,
-  parseValidationErrors,
+  normalizeCategoryKey,
+  normalizeStatusKey,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
@@ -63,19 +66,6 @@ const validateContactForm = (values) => {
   }
 
   return errors;
-};
-
-const getStatusSlug = (status = "") =>
-  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
-
-const formatProjectStatus = (status = "") => {
-  const normalized = getStatusSlug(status);
-  const labels = {
-    deployed: "Deployed",
-    active: "Active",
-    "in-dev": "In Dev",
-  };
-  return labels[normalized] || status.replace(/_/g, " ");
 };
 
 const iconMap = {
@@ -414,7 +404,6 @@ const CareerTimeline = ({
 
 const Projects = ({ projectsData = [] }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [selectedTech, setSelectedTech] = useState("ALL");
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [featuredOnly, setFeaturedOnly] = useState(false);
@@ -448,6 +437,9 @@ const Projects = ({ projectsData = [] }) => {
       return matchesTech && matchesStatus && matchesFeatured;
     });
   }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
+
+  const hasActiveFilters =
+    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
 
   const resetFilters = () => {
     setSelectedTech("ALL");
@@ -561,15 +553,12 @@ const Projects = ({ projectsData = [] }) => {
         </div>
       ) : (
         <div className="projects-grid">
-          {filteredProjects.map((project, i) => {
+          {filteredProjects.map((project) => {
             const statusKey = project.statusKey || normalizeStatusKey(project.status);
             return (
-              <motion.article
+              <article
                 key={project.id}
                 className="project-card"
-                initial={{ opacity: 0, y: 24 }}
-                animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
               >
                 <Link
                   to={`/projects/${project.id}`}
@@ -618,17 +607,17 @@ const Projects = ({ projectsData = [] }) => {
                   </div>
                   <div className="project-links">
                     <Link to={`/projects/${project.id}`} className="project-link details">
-                      VIEW DETAILS <ArrowRight size={14} />
+                      View Details <ArrowRight size={14} />
                     </Link>
                     {isValidExternalUrl(project.github) && (
                       <AccessibleLink
                         href={project.github}
                         external
-                        icon={<Github size={15} />}
+                        icon={<GitHubIcon size={15} />}
                         srSuffix={project.title ? `for ${project.title}` : undefined}
                         className="project-link"
                       >
-                        SOURCE
+                        Source
                       </AccessibleLink>
                     )}
                     {isValidExternalUrl(project.live) && (
@@ -644,55 +633,9 @@ const Projects = ({ projectsData = [] }) => {
                     )}
                   </div>
                 </div>
-                <h3 className="project-title">
-                  <Link to={`/projects/${project.id}`} className="project-title-link">
-                    {project.title}
-                  </Link>
-                </h3>
-                <p className="project-desc">{project.description}</p>
-                <ul className="project-highlights">
-                  {(project.highlights || []).map((h, j) => (
-                    <li key={j}>
-                      <ChevronRight size={12} className="hl-arrow" />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-                <div className="project-tech">
-                  {(project.techStack || []).map((t, j) => (
-                    <span key={j} className="tech-badge">{t}</span>
-                  ))}
-                </div>
-                <div className="project-links">
-                  <Link to={`/projects/${project.id}`} className="project-link details">
-                    View Details <ArrowRight size={14} />
-                  </Link>
-                  {isValidExternalUrl(project.github) && (
-                    <AccessibleLink
-                      href={project.github}
-                      external
-                      icon={<GitHubIcon size={15} />}
-                      srSuffix={project.title ? `for ${project.title}` : undefined}
-                      className="project-link"
-                    >
-                      Source
-                    </AccessibleLink>
-                  )}
-                  {isValidExternalUrl(project.live) && (
-                    <AccessibleLink
-                      href={project.live}
-                      external
-                      icon={<ExternalLink size={15} />}
-                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                      className="project-link live"
-                    >
-                      LIVE
-                    </AccessibleLink>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
@@ -797,45 +740,11 @@ const Achievements = ({ achievementsData }) => {
 };
 
 const CONTACT_FIELDS = ["name", "email", "subject", "message"];
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const validateContactForm = (values) => {
-  const errors = {};
-  const name = values.name.trim();
-  const email = values.email.trim();
-  const subject = values.subject.trim();
-  const message = values.message.trim();
-
-  if (name.length < 2) {
-    errors.name = "Name must be at least 2 characters.";
-  } else if (name.length > 100) {
-    errors.name = "Name must be at most 100 characters.";
-  }
-
-  if (!email || !EMAIL_REGEX.test(email)) {
-    errors.email = "Please enter a valid email address.";
-  }
-
-  if (subject.length < 5) {
-    errors.subject = "Subject must be at least 5 characters.";
-  } else if (subject.length > 255) {
-    errors.subject = "Subject must be at most 255 characters.";
-  }
-
-  if (message.length < 10) {
-    errors.message = "Message must be at least 10 characters.";
-  } else if (message.length > 2000) {
-    errors.message = "Message must be at most 2000 characters.";
-  }
-
-  return errors;
-};
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -921,42 +830,6 @@ const Contact = ({ personalInfo }) => {
       setSubmitting(false);
     }
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitted(false);
-
-    const validationErrors = validateContactForm(form);
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      setError("Please fix the highlighted fields before sending.");
-      return;
-    }
-
-    await submitContact();
-  };
-
-  const handleFieldChange = (field) => (e) => {
-    if (error) setError(null);
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  };
-
-  const getDescribedBy = (field, hasHint = false) => {
-    const ids = [];
-    if (hasHint) ids.push(`contact-${field}-hint`);
-    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
-    return ids.length > 0 ? ids.join(" ") : undefined;
-  };
-
-  const nameHint = formatConstraintHint(form.name, constraints.name);
-  const subjectHint = formatConstraintHint(form.subject, constraints.subject);
-  const messageHint = formatConstraintHint(form.message, constraints.message);
 
   return (
     <section id="contact" tabIndex={-1} className="contact-section">

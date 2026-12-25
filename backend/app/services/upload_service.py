@@ -23,6 +23,7 @@ from app.core.file_storage import (
 from app.core.upload_config import (
     ALLOWED_CONTENT_TYPES,
     EXTENSION_CONTENT_TYPES,
+    UPLOAD_CHUNK_SIZE,
 )
 from app.schemas.file import (
     FileUploadResponse,
@@ -248,7 +249,7 @@ class UploadService:
         if content_type not in ALLOWED_CONTENT_TYPES:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Unsupported file type.",
+                detail="Unsupported or mismatched file type.",
             )
 
         if content_type != expected_content_type:
@@ -277,9 +278,8 @@ class UploadService:
                 detail="Uploaded file is empty.",
             )
 
-        contents = saved_path.read_bytes()
         validator = CONTENT_VALIDATORS[expected_content_type]
-        if not validator(saved_path.read_bytes()):
+        if not validator(saved_path, file_size):
             saved_path.unlink(missing_ok=True)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
