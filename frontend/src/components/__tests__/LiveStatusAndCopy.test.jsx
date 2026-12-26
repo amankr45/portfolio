@@ -313,19 +313,23 @@ describe("Contact copy controls and single-alert form validation", () => {
       expect(node).not.toHaveAttribute("role", "alert");
     });
 
-    const nameInput = screen.getByLabelText("Your Name");
-    const emailInput = screen.getByLabelText("Your Email");
-    const subjectInput = screen.getByLabelText("Subject");
-    const messageInput = screen.getByLabelText("Message");
+    const nameInput = screen.getByRole("textbox", { name: "Your Name" });
+    const emailInput = screen.getByRole("textbox", { name: "Your Email" });
+    const subjectInput = screen.getByRole("textbox", { name: "Subject" });
+    const messageInput = screen.getByRole("textbox", { name: "Message" });
 
+    expect(document.activeElement).toBe(nameInput);
     expect(nameInput).toHaveAttribute("aria-invalid", "true");
-    expect(nameInput).toHaveAttribute("aria-describedby", "contact-name-error");
+    expect(nameInput).toHaveAttribute("aria-describedby", "contact-name-error contact-name-hint");
     expect(emailInput).toHaveAttribute("aria-invalid", "true");
     expect(emailInput).toHaveAttribute("aria-describedby", "contact-email-error");
     expect(subjectInput).toHaveAttribute("aria-invalid", "true");
-    expect(subjectInput).toHaveAttribute("aria-describedby", "contact-subject-error");
+    expect(subjectInput).toHaveAttribute("aria-describedby", "contact-subject-error contact-subject-hint");
     expect(messageInput).toHaveAttribute("aria-invalid", "true");
-    expect(messageInput).toHaveAttribute("aria-describedby", "contact-message-error");
+    expect(messageInput).toHaveAttribute(
+      "aria-describedby",
+      "contact-message-error contact-message-hint contact-message-counter"
+    );
 
     const bannerCopyBtn = screen.getByRole("button", { name: "Copy email" });
     bannerCopyBtn.focus();

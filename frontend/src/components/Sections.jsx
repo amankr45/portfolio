@@ -584,7 +584,7 @@ const Projects = ({ projectsData = [] }) => {
                     <span className="project-codename">{project.codeName}</span>
                     <div className="project-badges">
                       {project.featured && (
-                        <span className="project-featured-badge">FEATURED</span>
+                        <span className="project-featured-badge">Featured</span>
                       )}
                       <span className={`project-status status-${statusKey}`}>
                         <span className="status-indicator" />
@@ -749,6 +749,7 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
+  const inputRefs = useRef({});
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -756,6 +757,13 @@ const Contact = ({ personalInfo }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [copyUnavailable, setCopyUnavailable] = useState({ card: false, banner: false });
+
+  const focusFirstInvalidField = (errors) => {
+    const firstInvalidField = CONTACT_FIELDS.find((field) => Boolean(errors[field]));
+    if (firstInvalidField) {
+      inputRefs.current[firstInvalidField]?.focus();
+    }
+  };
 
   const handleFieldChange = (field, value) => {
     if (error) setError(null);
@@ -776,6 +784,7 @@ const Contact = ({ personalInfo }) => {
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
       setError("Please fix the highlighted fields below.");
+      focusFirstInvalidField(validationErrors);
       return;
     }
     setError(null);
@@ -797,6 +806,7 @@ const Contact = ({ personalInfo }) => {
       if (Object.keys(serverFieldErrors).length > 0) {
         setFieldErrors(serverFieldErrors);
         setError("Please fix the highlighted fields below.");
+        focusFirstInvalidField(serverFieldErrors);
       } else {
         const errorMessage = getErrorMessage(err);
         setError(errorMessage || "Failed to send. Please try again.");
@@ -804,6 +814,14 @@ const Contact = ({ personalInfo }) => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const getDescribedBy = (field, { hasHint = false, hasCounter = false } = {}) => {
+    const ids = [];
+    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
+    if (hasHint) ids.push(`contact-${field}-hint`);
+    if (hasCounter) ids.push(`contact-${field}-counter`);
+    return ids.length > 0 ? ids.join(" ") : undefined;
   };
 
   return (
@@ -876,6 +894,9 @@ const Contact = ({ personalInfo }) => {
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit} noValidate>
+          <p className="form-required-note">
+            All fields marked with <span className="required-indicator" aria-hidden="true">*</span> are required.
+          </p>
           <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
             <div role="status" aria-live="polite" aria-atomic="true">
               {submitted && (
@@ -932,8 +953,18 @@ const Contact = ({ personalInfo }) => {
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="contact-name">Your Name</label>
+              <div className="form-label-row">
+                <label htmlFor="contact-name">
+                  Your Name<span className="required-indicator" aria-hidden="true">*</span>
+                </label>
+                <span id="contact-name-hint" className="form-field-hint">
+                  Min {CONTACT_FIELD_LIMITS.name.min} characters
+                </span>
+              </div>
               <input
+                ref={(el) => {
+                  inputRefs.current.name = el;
+                }}
                 id="contact-name"
                 name="name"
                 type="text"
@@ -941,10 +972,11 @@ const Contact = ({ personalInfo }) => {
                 value={form.name}
                 onChange={(e) => handleFieldChange("name", e.target.value)}
                 placeholder="Enter your name..."
-                minLength={2}
-                maxLength={100}
+                minLength={CONTACT_FIELD_LIMITS.name.min}
+                maxLength={CONTACT_FIELD_LIMITS.name.max}
+                aria-required="true"
                 aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+                aria-describedby={getDescribedBy("name", { hasHint: true })}
                 className={fieldErrors.name ? "input-error" : undefined}
                 required
               />
@@ -955,8 +987,15 @@ const Contact = ({ personalInfo }) => {
               )}
             </div>
             <div className="form-group">
-              <label htmlFor="contact-email">Your Email</label>
+              <div className="form-label-row">
+                <label htmlFor="contact-email">
+                  Your Email<span className="required-indicator" aria-hidden="true">*</span>
+                </label>
+              </div>
               <input
+                ref={(el) => {
+                  inputRefs.current.email = el;
+                }}
                 id="contact-email"
                 name="email"
                 type="email"
@@ -964,8 +1003,9 @@ const Contact = ({ personalInfo }) => {
                 value={form.email}
                 onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
+                aria-required="true"
                 aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+                aria-describedby={getDescribedBy("email")}
                 className={fieldErrors.email ? "input-error" : undefined}
                 required
               />
@@ -977,18 +1017,29 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <div className="form-group">
-            <label htmlFor="contact-subject">Subject</label>
+            <div className="form-label-row">
+              <label htmlFor="contact-subject">
+                Subject<span className="required-indicator" aria-hidden="true">*</span>
+              </label>
+              <span id="contact-subject-hint" className="form-field-hint">
+                Min {CONTACT_FIELD_LIMITS.subject.min} characters
+              </span>
+            </div>
             <input
+              ref={(el) => {
+                inputRefs.current.subject = el;
+              }}
               id="contact-subject"
               name="subject"
               type="text"
               value={form.subject}
               onChange={(e) => handleFieldChange("subject", e.target.value)}
               placeholder="What's this about?"
-              minLength={5}
-              maxLength={255}
+              minLength={CONTACT_FIELD_LIMITS.subject.min}
+              maxLength={CONTACT_FIELD_LIMITS.subject.max}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.subject)}
-              aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
+              aria-describedby={getDescribedBy("subject", { hasHint: true })}
               className={fieldErrors.subject ? "input-error" : undefined}
               required
             />
@@ -999,18 +1050,29 @@ const Contact = ({ personalInfo }) => {
             )}
           </div>
           <div className="form-group">
-            <label htmlFor="contact-message">Message</label>
+            <div className="form-label-row">
+              <label htmlFor="contact-message">
+                Message<span className="required-indicator" aria-hidden="true">*</span>
+              </label>
+              <span id="contact-message-hint" className="form-field-hint">
+                Min {CONTACT_FIELD_LIMITS.message.min} characters
+              </span>
+            </div>
             <textarea
+              ref={(el) => {
+                inputRefs.current.message = el;
+              }}
               id="contact-message"
               name="message"
               value={form.message}
               onChange={(e) => handleFieldChange("message", e.target.value)}
               placeholder="Tell me about your project..."
               rows={5}
-              minLength={10}
-              maxLength={2000}
+              minLength={CONTACT_FIELD_LIMITS.message.min}
+              maxLength={CONTACT_FIELD_LIMITS.message.max}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.message)}
-              aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+              aria-describedby={getDescribedBy("message", { hasHint: true, hasCounter: true })}
               className={fieldErrors.message ? "input-error" : undefined}
               required
             />
@@ -1022,7 +1084,9 @@ const Contact = ({ personalInfo }) => {
               ) : (
                 <span />
               )}
-              <span className="char-counter">{form.message.length} / 2000</span>
+              <span id="contact-message-counter" className="char-counter">
+                {form.message.length} / {CONTACT_FIELD_LIMITS.message.max}
+              </span>
             </div>
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
