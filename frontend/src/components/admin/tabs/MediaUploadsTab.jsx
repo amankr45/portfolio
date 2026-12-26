@@ -65,7 +65,7 @@ export default function MediaUploadsTab({ notify }) {
       <div className="cms-editor-header">
         <div className="cms-editor-title-group">
           <h2 className="cms-pane-title">Media Uploads</h2>
-          <span className="cms-code-badge">POST /upload?folder={folder}</span>
+          <span className="cms-code-badge">Folder: {folder}</span>
         </div>
         <select
           className="cms-select mono accent-text"

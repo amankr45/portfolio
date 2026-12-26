@@ -13,6 +13,7 @@ import {
   Mail,
   ShieldCheck,
   User,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -45,6 +46,10 @@ import SkillsTab from './tabs/SkillsTab';
 import CollectionCrudTab from './tabs/CollectionCrudTab';
 import MediaUploadsTab from './tabs/MediaUploadsTab';
 import ContactInboxTab from './tabs/ContactInboxTab';
+import {
+  EMPLOYMENT_TYPE_PRESETS,
+  SOCIAL_ICON_PRESETS,
+} from '../../utils/adminFormValidation';
 import '../../styles/Admin.css';
 
 const NAV_ITEMS = [
@@ -94,16 +99,41 @@ const COLLECTION_CONFIGS = {
       field: 'company_logo',
     },
     fields: [
-      { name: 'company_name', label: 'Company Name', col: 6, required: true },
-      { name: 'position', label: 'Position', col: 6, required: true },
-      { name: 'employment_type', label: 'Employment Type', col: 6, required: true },
-      { name: 'location', label: 'Location', col: 6, required: true },
+      { name: 'company_name', label: 'Company Name', col: 6, required: true, maxLength: 200, hint: 'Required (up to 200 characters)' },
+      { name: 'position', label: 'Position', col: 6, required: true, maxLength: 200, hint: 'Required (up to 200 characters)' },
+      {
+        name: 'employment_type',
+        label: 'Employment Type',
+        type: 'select',
+        options: EMPLOYMENT_TYPE_PRESETS,
+        allowCustom: true,
+        col: 6,
+        required: true,
+        maxLength: 100,
+        hint: 'Choose a standard role type or enter a custom one',
+      },
+      { name: 'location', label: 'Location', col: 6, required: true, maxLength: 200 },
       { name: 'start_date', label: 'Start Date', type: 'date', col: 4, required: true, mono: true },
-      { name: 'end_date', label: 'End Date', type: 'date', col: 4, mono: true },
-      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true },
-      { name: 'currently_working', label: 'Currently Working Here', hint: 'Leave end date blank', type: 'boolean', col: 12 },
-      { name: 'description', label: 'Description', type: 'textarea', col: 12, required: true },
-      { name: 'company_logo', label: 'Company Logo URL', type: 'url', col: 12, mono: true },
+      {
+        name: 'end_date',
+        label: 'End Date',
+        type: 'date',
+        col: 4,
+        mono: true,
+        disabledWhen: 'currently_working',
+        disabledHint: 'Cleared while currently working here',
+      },
+      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true, hint: '0 or higher' },
+      {
+        name: 'currently_working',
+        label: 'Currently Working Here',
+        hint: 'Clears and disables End Date',
+        type: 'boolean',
+        clearsField: 'end_date',
+        col: 12,
+      },
+      { name: 'description', label: 'Description', type: 'textarea', col: 12, required: true, maxLength: 3000, hint: 'Required (up to 3000 characters)' },
+      { name: 'company_logo', label: 'Company Logo URL', type: 'url', col: 12, mono: true, hint: 'Optional http(s):// image URL' },
     ],
   },
   education: {
@@ -140,17 +170,32 @@ const COLLECTION_CONFIGS = {
       field: 'institution_logo',
     },
     fields: [
-      { name: 'institution_name', label: 'Institution Name', col: 12, required: true },
-      { name: 'degree', label: 'Degree', col: 6, required: true },
-      { name: 'field_of_study', label: 'Field of Study', col: 6, required: true },
-      { name: 'location', label: 'Location', col: 6, required: true },
-      { name: 'grade', label: 'Grade / GPA', col: 6 },
+      { name: 'institution_name', label: 'Institution Name', col: 12, required: true, maxLength: 200, hint: 'Required (up to 200 characters)' },
+      { name: 'degree', label: 'Degree', col: 6, required: true, maxLength: 200 },
+      { name: 'field_of_study', label: 'Field of Study', col: 6, required: true, maxLength: 200 },
+      { name: 'location', label: 'Location', col: 6, required: true, maxLength: 200 },
+      { name: 'grade', label: 'Grade / GPA', col: 6, maxLength: 100 },
       { name: 'start_date', label: 'Start Date', type: 'date', col: 4, required: true, mono: true },
-      { name: 'end_date', label: 'End Date', type: 'date', col: 4, mono: true },
-      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true },
-      { name: 'currently_studying', label: 'Currently Studying', hint: 'Show as in progress', type: 'boolean', col: 12 },
-      { name: 'description', label: 'Description', type: 'textarea', col: 12 },
-      { name: 'institution_logo', label: 'Institution Logo URL', type: 'url', col: 12, mono: true },
+      {
+        name: 'end_date',
+        label: 'End Date',
+        type: 'date',
+        col: 4,
+        mono: true,
+        disabledWhen: 'currently_studying',
+        disabledHint: 'Cleared while currently studying',
+      },
+      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true, hint: '0 or higher' },
+      {
+        name: 'currently_studying',
+        label: 'Currently Studying',
+        hint: 'Clears and disables End Date',
+        type: 'boolean',
+        clearsField: 'end_date',
+        col: 12,
+      },
+      { name: 'description', label: 'Description', type: 'textarea', col: 12, maxLength: 3000, hint: 'Optional (up to 3000 characters)' },
+      { name: 'institution_logo', label: 'Institution Logo URL', type: 'url', col: 12, mono: true, hint: 'Optional http(s):// image URL' },
     ],
   },
   certificates: {
@@ -185,15 +230,15 @@ const COLLECTION_CONFIGS = {
       field: 'image_url',
     },
     fields: [
-      { name: 'title', label: 'Certificate Title', col: 7, required: true },
-      { name: 'issuer', label: 'Issuer', col: 5, required: true },
+      { name: 'title', label: 'Certificate Title', col: 7, required: true, maxLength: 200, hint: 'Required (up to 200 characters)' },
+      { name: 'issuer', label: 'Issuer', col: 5, required: true, maxLength: 200 },
       { name: 'issue_date', label: 'Issue Date', type: 'date', col: 4, required: true, mono: true },
       { name: 'expiry_date', label: 'Expiry Date', type: 'date', col: 4, mono: true },
-      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true },
-      { name: 'credential_id', label: 'Credential ID', col: 6, mono: true },
+      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true, hint: '0 or higher' },
+      { name: 'credential_id', label: 'Credential ID', col: 6, mono: true, maxLength: 200 },
       { name: 'featured', label: 'Featured Certificate', hint: 'Highlight on portfolio', type: 'boolean', col: 6 },
-      { name: 'credential_url', label: 'Credential URL', type: 'url', col: 6 },
-      { name: 'image_url', label: 'Image URL', type: 'url', col: 6, mono: true },
+      { name: 'credential_url', label: 'Credential URL', type: 'url', col: 6, hint: 'Optional http(s):// verification URL' },
+      { name: 'image_url', label: 'Image URL', type: 'url', col: 6, mono: true, hint: 'Optional http(s):// image URL' },
     ],
   },
   achievements: {
@@ -226,13 +271,13 @@ const COLLECTION_CONFIGS = {
       field: 'image_url',
     },
     fields: [
-      { name: 'title', label: 'Title', col: 7, required: true },
-      { name: 'issuer', label: 'Issuer / Organization', col: 5 },
+      { name: 'title', label: 'Title', col: 7, required: true, maxLength: 200, hint: 'Required (up to 200 characters)' },
+      { name: 'issuer', label: 'Issuer / Organization', col: 5, maxLength: 200 },
       { name: 'achievement_date', label: 'Date', type: 'date', col: 4, mono: true },
-      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true },
+      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true, hint: '0 or higher' },
       { name: 'featured', label: 'Featured', hint: 'Pin to achievements section', type: 'boolean', col: 4 },
-      { name: 'description', label: 'Description', type: 'textarea', col: 12, required: true },
-      { name: 'image_url', label: 'Image URL', type: 'url', col: 12, mono: true },
+      { name: 'description', label: 'Description', type: 'textarea', col: 12, required: true, maxLength: 3000, hint: 'Required (up to 3000 characters)' },
+      { name: 'image_url', label: 'Image URL', type: 'url', col: 12, mono: true, hint: 'Optional http(s):// image URL' },
     ],
   },
   'social-links': {
@@ -259,12 +304,21 @@ const COLLECTION_CONFIGS = {
       variant: item.featured ? 'primary' : 'muted',
     }),
     fields: [
-      { name: 'platform', label: 'Platform', col: 6, required: true, placeholder: 'GitHub' },
-      { name: 'username', label: 'Username / Handle', col: 6, mono: true, placeholder: 'amankr45' },
-      { name: 'url', label: 'Profile URL', type: 'url', col: 12, required: true },
-      { name: 'icon', label: 'Icon Key', col: 4, mono: true },
-      { name: 'display_order', label: 'Display Order', type: 'number', col: 4, mono: true },
-      { name: 'featured', label: 'Featured Link', hint: 'Show in footer & hero', type: 'boolean', col: 4 },
+      { name: 'platform', label: 'Platform', col: 6, required: true, maxLength: 100, placeholder: 'GitHub', hint: 'Required (up to 100 characters)' },
+      { name: 'username', label: 'Username / Handle', col: 6, mono: true, maxLength: 150, placeholder: 'amankr45' },
+      { name: 'url', label: 'Profile URL', type: 'url', col: 12, required: true, hint: 'Full http(s):// profile URL' },
+      {
+        name: 'icon',
+        label: 'Icon Key',
+        type: 'icon',
+        options: SOCIAL_ICON_PRESETS,
+        allowCustom: true,
+        col: 6,
+        maxLength: 255,
+        hint: 'Pick a curated icon or enter a custom key',
+      },
+      { name: 'display_order', label: 'Display Order', type: 'number', col: 3, mono: true, hint: '0 or higher' },
+      { name: 'featured', label: 'Featured Link', hint: 'Show in footer & hero', type: 'boolean', col: 3 },
     ],
   },
 };
@@ -280,7 +334,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    if (!toast) return undefined;
+    if (!toast || toast.type === 'error') return undefined;
     const timer = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(timer);
   }, [toast]);
@@ -396,8 +450,8 @@ export default function AdminDashboard() {
           </div>
 
           <div className="cms-sidebar-footer">
-            <span>ROUTE</span>
-            <span className="cms-sidebar-route">/admin</span>
+            <span>WORKSPACE</span>
+            <span className="cms-sidebar-route">Admin CMS</span>
           </div>
         </aside>
 
@@ -405,13 +459,24 @@ export default function AdminDashboard() {
       </div>
 
       {toast && (
-        <div className={`cms-toast ${toast.type}`} role="status">
+        <div
+          className={`cms-toast ${toast.type}`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+        >
           {toast.type === 'error' ? (
             <XCircle size={16} />
           ) : (
             <CheckCircle2 size={16} color="#4ade80" />
           )}
           <span>{toast.message}</span>
+          <button
+            type="button"
+            className="cms-toast-close"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
         </div>
       )}
     </div>

@@ -81,7 +81,7 @@ class PersonalInfoUpdate(BaseModel):
 
     location: str | None = None
 
-    resume_url: HttpUrl | None = None
+    resume_url: ResumeUrl | None = None
 
     status: str | None = None
 
