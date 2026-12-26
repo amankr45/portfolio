@@ -197,11 +197,12 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
             <span className="cms-code-badge">{total} TOTAL</span>
           </div>
           <div className="cms-search-wrap">
-            <Search size={15} className="cms-search-icon" />
+            <Search size={15} className="cms-search-icon" aria-hidden="true" />
             <input
               type="text"
               className="cms-search-input"
               placeholder="Search messages..."
+              aria-label="Search messages"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

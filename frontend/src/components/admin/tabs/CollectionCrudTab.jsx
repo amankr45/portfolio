@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import FileUploadDropzone from '../FileUploadDropzone';
+import CmsField from '../CmsField';
 
 export default function CollectionCrudTab({ config, notify }) {
   const {
@@ -181,11 +182,12 @@ export default function CollectionCrudTab({ config, notify }) {
             </button>
           </div>
           <div className="cms-search-wrap">
-            <Search size={15} className="cms-search-icon" />
+            <Search size={15} className="cms-search-icon" aria-hidden="true" />
             <input
               type="text"
               className="cms-search-input"
               placeholder={`Search ${title.toLowerCase()}...`}
+              aria-label={`Search ${title.toLowerCase()}`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -267,6 +269,7 @@ export default function CollectionCrudTab({ config, notify }) {
                           type="button"
                           role="switch"
                           aria-checked={Boolean(form[field.name])}
+                          aria-label={`Toggle ${field.label}`}
                           className={`cms-switch ${form[field.name] ? 'checked' : ''}`}
                           onClick={() =>
                             setForm((prev) => ({
@@ -284,12 +287,12 @@ export default function CollectionCrudTab({ config, notify }) {
 
                 if (field.type === 'textarea') {
                   return (
-                    <div key={field.name} className={`${colClass} cms-field`}>
-                      <label className="cms-label" htmlFor={`${formId}-${field.name}`}>
-                        {field.label}
-                      </label>
+                    <CmsField
+                      key={field.name}
+                      label={field.label}
+                      className={colClass}
+                    >
                       <textarea
-                        id={`${formId}-${field.name}`}
                         className="cms-textarea"
                         rows={3}
                         value={form[field.name] ?? ''}
@@ -299,17 +302,17 @@ export default function CollectionCrudTab({ config, notify }) {
                         placeholder={field.placeholder || ''}
                         required={Boolean(field.required)}
                       />
-                    </div>
+                    </CmsField>
                   );
                 }
 
                 return (
-                  <div key={field.name} className={`${colClass} cms-field`}>
-                    <label className="cms-label" htmlFor={`${formId}-${field.name}`}>
-                      {field.label}
-                    </label>
+                  <CmsField
+                    key={field.name}
+                    label={field.label}
+                    className={colClass}
+                  >
                     <input
-                      id={`${formId}-${field.name}`}
                       className={`cms-input ${field.mono ? 'mono' : ''}`}
                       type={field.type || 'text'}
                       min={field.type === 'number' ? 0 : undefined}
@@ -320,7 +323,7 @@ export default function CollectionCrudTab({ config, notify }) {
                       placeholder={field.placeholder || ''}
                       required={Boolean(field.required)}
                     />
-                  </div>
+                  </CmsField>
                 );
               })}
             </div>

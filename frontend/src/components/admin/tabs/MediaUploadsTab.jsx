@@ -64,12 +64,11 @@ export default function MediaUploadsTab({ notify }) {
     <main className="cms-editor-pane">
       <div className="cms-editor-header">
         <div className="cms-editor-title-group">
-          <h2 className="cms-pane-title">Media Uploads</h2>
+          <h1 className="cms-pane-title">Media Uploads</h1>
           <span className="cms-code-badge">POST /upload?folder={folder}</span>
         </div>
         <select
-          className="cms-select mono accent-text"
-          style={{ width: 180 }}
+          className="cms-select mono accent-text cms-folder-select"
           value={folder}
           onChange={(e) => setFolder(e.target.value)}
           aria-label="Upload folder"

@@ -6,6 +6,7 @@ import {
   updatePersonalInfo,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import CmsField from '../CmsField';
 
 const EMPTY_PROFILE = {
   name: '',
@@ -86,6 +87,7 @@ export default function ProfileTab({ notify }) {
   if (loading) {
     return (
       <main className="cms-editor-pane">
+        <h1 className="sr-only">Personal Profile</h1>
         <div className="cms-empty-state">Loading personal profile...</div>
       </main>
     );
@@ -95,7 +97,7 @@ export default function ProfileTab({ notify }) {
     <main className="cms-editor-pane">
       <div className="cms-editor-header">
         <div className="cms-editor-title-group">
-          <h2 className="cms-pane-title">Personal Profile</h2>
+          <h1 className="cms-pane-title">Personal Profile</h1>
           <span className="cms-code-badge">PUT /personal-info</span>
         </div>
         {form.resume_url && (
@@ -106,7 +108,7 @@ export default function ProfileTab({ notify }) {
             className="cms-topbar-link"
           >
             <span>Open Resume</span>
-            <ExternalLink size={14} />
+            <ExternalLink size={14} aria-hidden="true" />
           </a>
         )}
       </div>
@@ -114,68 +116,48 @@ export default function ProfileTab({ notify }) {
       <form className="cms-editor-scroll" id="profile-editor-form" onSubmit={handleSave}>
         <div className="cms-form-container">
           <div className="cms-grid-12">
-            <div className="cms-col-6 cms-field">
-              <label className="cms-label" htmlFor="profile-name">
-                Full Name
-              </label>
+            <CmsField label="Full Name" className="cms-col-6">
               <input
-                id="profile-name"
                 className="cms-input"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 required
               />
-            </div>
-            <div className="cms-col-6 cms-field">
-              <label className="cms-label" htmlFor="profile-status">
-                Availability Status
-              </label>
+            </CmsField>
+            <CmsField label="Availability Status" className="cms-col-6">
               <input
-                id="profile-status"
                 className="cms-input mono"
                 type="text"
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
                 required
               />
-            </div>
+            </CmsField>
           </div>
 
-          <div className="cms-field">
-            <label className="cms-label" htmlFor="profile-tagline">
-              Tagline
-            </label>
+          <CmsField label="Tagline">
             <input
-              id="profile-tagline"
               className="cms-input"
               type="text"
               value={form.tagline}
               onChange={(e) => setForm({ ...form, tagline: e.target.value })}
               required
             />
-          </div>
+          </CmsField>
 
-          <div className="cms-field">
-            <label className="cms-label" htmlFor="profile-hero-title">
-              Hero Title (comma-separated lines)
-            </label>
+          <CmsField label="Hero Title (comma-separated lines)">
             <input
-              id="profile-hero-title"
               className="cms-input"
               type="text"
               value={form.hero_title}
               onChange={(e) => setForm({ ...form, hero_title: e.target.value })}
               required
             />
-          </div>
+          </CmsField>
 
-          <div className="cms-field">
-            <label className="cms-label" htmlFor="profile-hero-desc">
-              Hero Description
-            </label>
+          <CmsField label="Hero Description">
             <textarea
-              id="profile-hero-desc"
               className="cms-textarea"
               rows={3}
               value={form.hero_description}
@@ -184,64 +166,48 @@ export default function ProfileTab({ notify }) {
               }
               required
             />
-          </div>
+          </CmsField>
 
           <div className="cms-grid-12">
-            <div className="cms-col-6 cms-field">
-              <label className="cms-label" htmlFor="profile-email">
-                Email
-              </label>
+            <CmsField label="Email" className="cms-col-6">
               <input
-                id="profile-email"
                 className="cms-input"
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 required
               />
-            </div>
-            <div className="cms-col-6 cms-field">
-              <label className="cms-label" htmlFor="profile-location">
-                Location
-              </label>
+            </CmsField>
+            <CmsField label="Location" className="cms-col-6">
               <input
-                id="profile-location"
                 className="cms-input"
                 type="text"
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
                 required
               />
-            </div>
+            </CmsField>
           </div>
 
           <div className="cms-grid-12">
-            <div className="cms-col-6 cms-field">
-              <label className="cms-label" htmlFor="profile-github">
-                GitHub URL
-              </label>
+            <CmsField label="GitHub URL" className="cms-col-6">
               <input
-                id="profile-github"
                 className="cms-input"
                 type="url"
                 value={form.github}
                 onChange={(e) => setForm({ ...form, github: e.target.value })}
                 required
               />
-            </div>
-            <div className="cms-col-6 cms-field">
-              <label className="cms-label" htmlFor="profile-linkedin">
-                LinkedIn URL
-              </label>
+            </CmsField>
+            <CmsField label="LinkedIn URL" className="cms-col-6">
               <input
-                id="profile-linkedin"
                 className="cms-input"
                 type="url"
                 value={form.linkedin}
                 onChange={(e) => setForm({ ...form, linkedin: e.target.value })}
                 required
               />
-            </div>
+            </CmsField>
           </div>
 
           <FileUploadDropzone
@@ -258,19 +224,15 @@ export default function ProfileTab({ notify }) {
             onError={(msg) => notify(msg, 'error')}
           />
 
-          <div className="cms-field">
-            <label className="cms-label" htmlFor="profile-resume-url">
-              Resume URL
-            </label>
+          <CmsField label="Resume URL">
             <input
-              id="profile-resume-url"
               className="cms-input mono"
               type="url"
               value={form.resume_url}
               onChange={(e) => setForm({ ...form, resume_url: e.target.value })}
               required
             />
-          </div>
+          </CmsField>
         </div>
       </form>
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from '../../utils/router';
 import { AlertCircle, ArrowLeft, Lock, Terminal } from 'lucide-react';
 import { loginAdmin } from '../../api';
+import CmsField from './CmsField';
 import '../../styles/Admin.css';
 
 export default function LoginPage() {
@@ -38,12 +39,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="cms-login-page">
+    <main className="cms-login-page">
       <div className="cms-login-card">
         <div className="cms-login-header">
           <div className="cms-brand-row">
-            <span className="cms-brand-dot" />
-            <span className="cms-brand-title">AMAN.DEV CMS</span>
+            <span className="cms-brand-dot" aria-hidden="true" />
+            <h1 className="cms-brand-title">AMAN.DEV CMS</h1>
           </div>
           <div className="cms-login-subtitle">Owner Authentication // /login</div>
         </div>
@@ -51,17 +52,13 @@ export default function LoginPage() {
         <form className="cms-login-form" onSubmit={handleSubmit}>
           {error && (
             <div className="cms-login-error" role="alert">
-              <AlertCircle size={16} />
+              <AlertCircle size={16} aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="cms-field">
-            <label className="cms-label" htmlFor="cms-username">
-              Username
-            </label>
+          <CmsField label="Username">
             <input
-              id="cms-username"
               className="cms-input mono"
               type="text"
               autoComplete="username"
@@ -70,14 +67,10 @@ export default function LoginPage() {
               onChange={(e) => setUsername(e.target.value)}
               required
             />
-          </div>
+          </CmsField>
 
-          <div className="cms-field">
-            <label className="cms-label" htmlFor="cms-password">
-              Password
-            </label>
+          <CmsField label="Password">
             <input
-              id="cms-password"
               className="cms-input mono"
               type="password"
               autoComplete="current-password"
@@ -86,29 +79,29 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-          </div>
+          </CmsField>
 
           <button
             type="submit"
             className="cms-btn cms-btn-primary"
             disabled={submitting}
           >
-            <Lock size={15} />
+            <Lock size={15} aria-hidden="true" />
             <span>{submitting ? 'Authenticating...' : 'Sign In to CMS'}</span>
           </button>
 
           <div className="cms-login-footer">
             <Link to="/" className="cms-login-back">
-              <ArrowLeft size={14} />
+              <ArrowLeft size={14} aria-hidden="true" />
               <span>Back to Portfolio</span>
             </Link>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Terminal size={13} />
+              <Terminal size={13} aria-hidden="true" />
               JWT_AUTH
             </span>
           </div>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

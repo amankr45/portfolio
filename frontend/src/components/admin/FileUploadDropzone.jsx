@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { FileText, Image as ImageIcon, Upload } from 'lucide-react';
 import { resolveAssetUrl, uploadFile } from '../../api';
+import CmsField from './CmsField';
 
 export default function FileUploadDropzone({
   label = 'Upload Asset',
@@ -13,6 +14,7 @@ export default function FileUploadDropzone({
   onError,
 }) {
   const inputRef = useRef(null);
+  const buttonTextId = useId();
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -47,63 +49,69 @@ export default function FileUploadDropzone({
   };
 
   return (
-    <div className="cms-field">
-      <label className="cms-label">{label}</label>
-      <div
-        className={`cms-dropzone ${dragging ? 'dragging' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-      >
-        <div className="cms-dropzone-left">
-          <div className="cms-dropzone-icon">
-            {currentUrl && !isPdf ? (
-              <img
-                src={currentUrl}
-                alt={label}
-                className="cms-dropzone-thumb"
-              />
-            ) : isPdf ? (
-              <FileText size={20} />
-            ) : (
-              <ImageIcon size={20} />
-            )}
-          </div>
-          <div className="cms-dropzone-text">
-            <span className="cms-dropzone-title">
-              {uploading
-                ? 'Uploading file...'
-                : isPdf
-                  ? 'Drop PDF here or browse'
-                  : 'Drop image here or browse'}
-            </span>
-            <span className="cms-dropzone-folder">
-              Target folder: <strong>{folder}</strong>
-            </span>
-          </div>
-        </div>
-
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          style={{ display: 'none' }}
-          onChange={(e) => handleFile(e.target.files?.[0])}
-        />
-
-        <button
-          type="button"
-          className="cms-btn cms-btn-secondary cms-btn-sm"
-          disabled={uploading}
-          onClick={() => inputRef.current?.click()}
+    <CmsField label={label}>
+      {({ id, labelId }) => (
+        <div
+          className={`cms-dropzone ${dragging ? 'dragging' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
         >
-          <Upload size={14} />
-          <span>{uploading ? 'Uploading...' : buttonText}</span>
-        </button>
-      </div>
-    </div>
+          <div className="cms-dropzone-left">
+            <div className="cms-dropzone-icon">
+              {currentUrl && !isPdf ? (
+                <img
+                  src={currentUrl}
+                  alt={label}
+                  className="cms-dropzone-thumb"
+                />
+              ) : isPdf ? (
+                <FileText size={20} aria-hidden="true" />
+              ) : (
+                <ImageIcon size={20} aria-hidden="true" />
+              )}
+            </div>
+            <div className="cms-dropzone-text">
+              <span className="cms-dropzone-title">
+                {uploading
+                  ? 'Uploading file...'
+                  : isPdf
+                    ? 'Drop PDF here or browse'
+                    : 'Drop image here or browse'}
+              </span>
+              <span className="cms-dropzone-folder">
+                Target folder: <strong>{folder}</strong>
+              </span>
+            </div>
+          </div>
+
+          <input
+            ref={inputRef}
+            id={id}
+            type="file"
+            accept={accept}
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+
+          <button
+            type="button"
+            className="cms-btn cms-btn-secondary cms-btn-sm"
+            disabled={uploading}
+            aria-labelledby={`${labelId} ${buttonTextId}`}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload size={14} aria-hidden="true" />
+            <span id={buttonTextId}>
+              {uploading ? 'Uploading...' : buttonText}
+            </span>
+          </button>
+        </div>
+      )}
+    </CmsField>
   );
 }
