@@ -394,6 +394,59 @@ const formatValidationDetailMessage = (detail) => {
 };
 
 /**
+ * Extract field-level validation errors from HTTP 422 details
+ *
+ * @param {Object} error - Standardized API error or Axios error
+ * @param {string[]|null} [allowedFields] - Optional list of form field names to match
+ * @returns {Object.<string, string>} Map of field name to error message
+ */
+export const getFieldErrors = (error, allowedFields = null) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
+  const details = error?.details ?? error?.response?.data?.details;
+  if (!Array.isArray(details)) return {};
+
+  const fieldErrors = {};
+
+  for (const item of details) {
+    if (!item || typeof item !== 'object') continue;
+    const loc = Array.isArray(item.loc) ? item.loc : [];
+    const fieldPath = loc.filter(
+      (segment) => segment !== 'body' && segment !== 'query' && segment !== 'path'
+    );
+    const fieldName = fieldPath.length > 0 ? String(fieldPath[fieldPath.length - 1]) : null;
+    if (!fieldName) continue;
+    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
+    if (fieldErrors[fieldName]) continue;
+
+    const message = formatFieldValidationMessage(fieldName, item);
+    if (message) {
+      fieldErrors[fieldName] = message;
+    }
+  }
+
+  return fieldErrors;
+};
+
+/**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
 const formatFieldValidationMessage = (fieldName, detail) => {
@@ -527,54 +580,6 @@ export const getErrorMessage = (error) => {
   if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
-};
-
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
-/**
- * Extract normalized field-level validation errors from an API error object.
- * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
- */
-export const getFieldErrors = (error) => {
-  if (!error || typeof error !== 'object') return {};
-
-  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
-  if (
-    directFieldErrors &&
-    typeof directFieldErrors === 'object' &&
-    !Array.isArray(directFieldErrors)
-  ) {
-    const normalized = {};
-    for (const [key, value] of Object.entries(directFieldErrors)) {
-      if (typeof value === 'string' && value.trim()) {
-        normalized[key] = value;
-      }
-    }
-    if (Object.keys(normalized).length > 0) {
-      return normalized;
-    }
-  }
-
-  const details = error.details || error.response?.data?.details;
-  if (!Array.isArray(details)) return {};
-
-  const parsed = {};
-  for (const item of details) {
-    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
-      continue;
-    }
-    let parts = item.loc;
-    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
-      parts = parts.slice(1);
-    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
-      continue;
-    }
-    const fieldName = parts.map(String).join('.');
-    if (!fieldName || parsed[fieldName]) continue;
-    parsed[fieldName] = formatFieldValidationMessage(fieldName, item);
-  }
-
-  return parsed;
 };
 
 /**

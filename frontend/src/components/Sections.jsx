@@ -3,9 +3,9 @@ import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin, Database, Container, Cloud,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, AlertCircle, X,
-  Check, Copy
+  ArrowRight, Send, Mail, MapPin,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
+  Check, Copy, AlertCircle, X, Database, Container, Cloud
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -744,7 +744,7 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const copyTimersRef = useRef({});
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -806,6 +806,7 @@ const Contact = ({ personalInfo }) => {
     }
     setError(null);
     setFieldErrors({});
+    setSubmitting(true);
 
     try {
       await createContact({
