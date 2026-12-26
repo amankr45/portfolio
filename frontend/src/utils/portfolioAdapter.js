@@ -30,6 +30,18 @@ export const normalizeStatusKey = (status) => {
 };
 
 /**
+ * Format a project status for display.
+ */
+export const formatProjectStatus = (status) => {
+  if (!status || typeof status !== 'string') return '';
+  return status
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+};
+
+/**
  * Normalize a skill category name for case-insensitive icon lookup.
  */
 export const normalizeCategoryKey = (name) => {
@@ -198,6 +210,7 @@ export const adaptProject = (project) => {
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
     status,
+    statusKey: normalizeStatusKey(status),
     featured: Boolean(project.featured),
   };
 };
@@ -383,55 +396,68 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
-const formatValidationDetailText = (detail) => {
-  if (!detail) return null;
-  if (typeof detail === 'string') return detail;
-  if (typeof detail.msg === 'string' && detail.msg.trim()) {
-    return detail.msg.replace(/^Value error,\s*/i, '').trim();
-  }
-  return null;
-};
-
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
-const formatValidationDetailMessage = (fieldName, detail) => {
-  const errType = detail?.type || '';
-  const ctx = detail?.ctx || {};
-  const rawMsg = typeof detail?.msg === 'string' ? detail.msg : 'Invalid value.';
+const formatValidationDetailMessage = (field, item) => {
+  if (!item) return 'Invalid value.';
+  if (typeof item === 'string') return item;
+  const type = item?.type || '';
+  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
+  const ctx = item?.ctx || {};
 
-  if (errType === 'missing') {
+  if (type === 'string_too_short' && ctx.min_length != null) {
+    return `Must be at least ${ctx.min_length} characters.`;
+  }
+
+  if (type === 'string_too_long' && ctx.max_length != null) {
+    return `Must be at most ${ctx.max_length} characters.`;
+  }
+
+  if (type === 'missing') {
     return 'This field is required.';
   }
 
-  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
-    const unit = ctx.min_length === 1 ? 'character' : 'characters';
-    return `Must be at least ${ctx.min_length} ${unit}.`;
-  }
-
-  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
-    const unit = ctx.max_length === 1 ? 'character' : 'characters';
-    return `Must be at most ${ctx.max_length} ${unit}.`;
-  }
-
-  if (
-    errType === 'value_error' &&
-    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
-  ) {
+  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
     return 'Please enter a valid email address.';
   }
 
-  if (errType === 'string_type') {
-    return 'Must be a valid text value.';
+  if (msg) {
+    return msg.replace(/^Value error,\s*/i, '');
   }
 
-  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
-  if (!cleaned) return 'Invalid value.';
-  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  if (!cleaned.endsWith('.')) cleaned += '.';
-  return cleaned;
+  return 'Invalid value.';
+};
+
+/**
+ * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ *
+ * Maps each item in error.details using the last entry in `loc`
+ * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
+ *
+ * @param {Object} error - Standardized API client error or Axios error
+ * @returns {Object<string, string>} Map of field names to readable error messages
+ */
+export const parseValidationErrors = (error) => {
+  const details = error?.details || error?.response?.data?.details;
+  if (!Array.isArray(details) || details.length === 0) {
+    return {};
+  }
+
+  return details.reduce((acc, item) => {
+    const loc = item?.loc;
+    if (!Array.isArray(loc) || loc.length === 0) {
+      return acc;
+    }
+
+    const field = String(loc[loc.length - 1]);
+    if (!field || field === 'body' || acc[field]) {
+      return acc;
+    }
+
+    acc[field] = formatValidationDetailMessage(field, item);
+    return acc;
+  }, {});
 };
 
 /**
@@ -442,6 +468,8 @@ const formatValidationDetailMessage = (fieldName, detail) => {
  * @param {string[]|null} [allowedFields] - Optional list of form field names to match
  * @returns {Object.<string, string>} Map of field name to error message
  */
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
 export const getFieldErrors = (error, allowedFields = null) => {
   if (!error || typeof error !== 'object') return {};
 
@@ -487,37 +515,6 @@ export const getFieldErrors = (error, allowedFields = null) => {
 };
 
 /**
- * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
- *
- * Maps each item in error.details using the last entry in `loc`
- * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
- *
- * @param {Object} error - Standardized API client error or Axios error
- * @returns {Object<string, string>} Map of field names to readable error messages
- */
-export const parseValidationErrors = (error) => {
-  const details = error?.details || error?.response?.data?.details;
-  if (!Array.isArray(details) || details.length === 0) {
-    return {};
-  }
-
-  return details.reduce((acc, item) => {
-    const loc = item?.loc;
-    if (!Array.isArray(loc) || loc.length === 0) {
-      return acc;
-    }
-
-    const field = String(loc[loc.length - 1]);
-    if (!field || field === 'body' || acc[field]) {
-      return acc;
-    }
-
-    acc[field] = formatValidationDetailMessage(field, item);
-    return acc;
-  }, {});
-};
-
-/**
  * Adapt backend errors to user-friendly messages
  */
 export const getErrorMessage = (error) => {
@@ -533,24 +530,24 @@ export const getErrorMessage = (error) => {
         error.originalError?.message ||
         '';
   const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
-
   const details = error.details ?? error.response?.data?.details;
   const baseMessage = error.message || error.response?.data?.error;
 
   if (Array.isArray(details) && details.length > 0) {
     const detailMessages = details
-      .map(formatValidationDetailText)
+      .map((item) => {
+        const loc = Array.isArray(item?.loc) ? item.loc : [];
+        const field = loc.length > 0 ? String(loc[loc.length - 1]) : '';
+        return formatValidationDetailMessage(field, item);
+      })
       .filter(Boolean);
     if (
       detailMessages.length > 0 &&
       (!baseMessage || baseMessage === 'Request validation failed')
     ) {
-      return [...new Set(detailMessages)].join('. ');
+      return [...new Set(detailMessages)].join(' ');
     }
   }
-
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
 
   // Translate Axios timeout failures into plain language
   if (
