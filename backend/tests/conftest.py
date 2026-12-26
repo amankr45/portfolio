@@ -6,7 +6,6 @@ Shared fixtures for all tests.
 
 import os
 
-import bcrypt
 import pytest
 
 from fastapi.testclient import TestClient
@@ -18,10 +17,6 @@ TEST_DATABASE_URL = "sqlite:///./test.db"
 TEST_JWT_SECRET_KEY = "test-only-jwt-secret-key-at-least-32-bytes-long"
 TEST_ADMIN_USERNAME = "testadmin"
 TEST_ADMIN_PASSWORD = "test-admin-password-123!"
-TEST_ADMIN_PASSWORD_HASH = bcrypt.hashpw(
-    TEST_ADMIN_PASSWORD.encode("utf-8"),
-    bcrypt.gensalt(rounds=4),
-).decode("utf-8")
 
 os.environ.setdefault(
     "DATABASE_URL",
@@ -35,10 +30,6 @@ os.environ.setdefault(
 os.environ.setdefault(
     "ADMIN_USERNAME",
     TEST_ADMIN_USERNAME,
-)
-os.environ.setdefault(
-    "ADMIN_PASSWORD_HASH",
-    TEST_ADMIN_PASSWORD_HASH,
 )
 
 from app.core.security import create_access_token

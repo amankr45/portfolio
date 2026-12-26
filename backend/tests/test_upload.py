@@ -36,7 +36,6 @@ from app.core.upload_config import (
 )
 from app.services.upload_service import UploadService
 from tests.conftest import (
-    TEST_ADMIN_PASSWORD_HASH,
     TEST_ADMIN_USERNAME,
     TEST_JWT_SECRET_KEY,
 )
@@ -574,7 +573,6 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
     env["SEED_DATABASE_ON_STARTUP"] = "false"
     env["JWT_SECRET_KEY"] = TEST_JWT_SECRET_KEY
     env["ADMIN_USERNAME"] = TEST_ADMIN_USERNAME
-    env["ADMIN_PASSWORD_HASH"] = TEST_ADMIN_PASSWORD_HASH
 
     proc = subprocess.Popen(
         [sys.executable, "-c", server_script],
