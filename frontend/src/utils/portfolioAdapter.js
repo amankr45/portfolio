@@ -196,7 +196,8 @@ export const adaptProject = (project) => {
     github: sanitizeExternalUrl(project.github_url ?? project.github),
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
-    status: project.status || 'ACTIVE',
+    status,
+    statusKey: normalizeStatusKey(status),
     featured: Boolean(project.featured),
   };
 };
@@ -399,6 +400,26 @@ const formatValidationDetailMessage = (detail) => {
  * @returns {Object.<string, string>} Map of field name to error message
  */
 export const getFieldErrors = (error, allowedFields = null) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
   const details = error?.details ?? error?.response?.data?.details;
   if (!Array.isArray(details)) return {};
 
@@ -415,7 +436,7 @@ export const getFieldErrors = (error, allowedFields = null) => {
     if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
     if (fieldErrors[fieldName]) continue;
 
-    const message = formatValidationDetailMessage(item);
+    const message = formatFieldValidationMessage(fieldName, item);
     if (message) {
       fieldErrors[fieldName] = message;
     }

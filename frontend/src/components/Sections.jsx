@@ -3,9 +3,9 @@ import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin, AlertCircle, Check, Copy, X,
+  ArrowRight, Send, Mail, MapPin,
   ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
-  Database, Container, Cloud
+  Check, Copy, AlertCircle, X, Database, Container, Cloud
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -811,6 +811,7 @@ const Contact = ({ personalInfo }) => {
     }
     setError(null);
     setFieldErrors({});
+    setSubmitting(true);
 
     try {
       await createContact({
