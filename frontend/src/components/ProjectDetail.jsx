@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "../utils/router";
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Code2,
   ExternalLink,
   Link2,
+  RotateCcw,
 } from "lucide-react";
 import { Header } from "./Header";
 import CopyButton from "./CopyButton";
@@ -18,13 +19,31 @@ import { getProjectById } from "../api";
 import * as mockData from "../data/mock";
 import {
   adaptProject,
+  getErrorMessage,
   getStatusClassName,
   isValidExternalUrl,
 } from "../utils/portfolioAdapter";
+import { scrollToSection } from "../utils/scrollToSection";
+
+const DEFAULT_DOCUMENT_TITLE = "Aman Kumar | Software Engineer";
+
+const SkipToMainLink = () => (
+  <a
+    href="#main-content"
+    className="skip-link"
+    onClick={(e) => {
+      e.preventDefault();
+      scrollToSection("#main-content");
+    }}
+  >
+    Skip to main content
+  </a>
+);
 
 const ProjectDetail = () => {
   const { id } = useParams();
   const portfolio = usePortfolio();
+  const personalInfo = portfolio?.data?.personalInfo;
   const projectsList = portfolio?.data?.projectsData?.length
     ? portfolio.data.projectsData
     : mockData.projectsData;
@@ -40,11 +59,29 @@ const ProjectDetail = () => {
     id: null,
     project: null,
     notFound: false,
+    error: null,
   });
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [copyState, setCopyState] = useState({ id: null, status: "idle" });
+  const copyStatus = copyState.id === id ? copyState.status : "idle";
+  const defaultTitleRef = useRef(
+    typeof document !== "undefined" && document.title
+      ? document.title
+      : DEFAULT_DOCUMENT_TITLE
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [id]);
+
+  useEffect(() => {
+    const originalTitle = defaultTitleRef.current;
+    return () => {
+      if (typeof document !== "undefined") {
+        document.title = originalTitle;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (contextProject || !isValidNumericId) return;
@@ -59,21 +96,32 @@ const ProjectDetail = () => {
             id,
             project: adaptProject(response.data),
             notFound: false,
+            error: null,
           });
         }
       } catch (err) {
         if (cancelled) return;
         if (err?.status === 404) {
-          setFetched({ id, project: null, notFound: true });
+          setFetched({ id, project: null, notFound: true, error: null });
         } else {
           const fallback =
             mockData.projectsData.find((p) => String(p.id) === String(id)) ||
             null;
-          setFetched({
-            id,
-            project: fallback,
-            notFound: !fallback,
-          });
+          if (fallback) {
+            setFetched({
+              id,
+              project: fallback,
+              notFound: false,
+              error: null,
+            });
+          } else {
+            setFetched({
+              id,
+              project: null,
+              notFound: false,
+              error: getErrorMessage(err),
+            });
+          }
         }
       }
     };
@@ -82,12 +130,32 @@ const ProjectDetail = () => {
     return () => {
       cancelled = true;
     };
-  }, [id, numericId, isValidNumericId, contextProject]);
+  }, [id, numericId, isValidNumericId, contextProject, retryNonce]);
+
+  const handleRetry = useCallback(() => {
+    setFetched({ id: null, project: null, notFound: false, error: null });
+    setRetryNonce((prev) => prev + 1);
+  }, []);
 
   const project = contextProject || (fetched.id === id ? fetched.project : null);
   const isNotFound =
     !contextProject && (!isValidNumericId || (fetched.id === id && fetched.notFound));
-  const isLoading = !project && !isNotFound;
+  const fetchError =
+    !contextProject && isValidNumericId && fetched.id === id ? fetched.error : null;
+  const isLoading = !project && !isNotFound && !fetchError;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (project?.title) {
+      document.title = `${project.title} | Aman Kumar`;
+    } else if (isNotFound) {
+      document.title = "Project Not Found | Aman Kumar";
+    } else if (fetchError) {
+      document.title = "Unable to Load Project | Aman Kumar";
+    } else {
+      document.title = "Loading Project | Aman Kumar";
+    }
+  }, [project?.title, isNotFound, fetchError]);
 
   const currentIndex = project
     ? projectsList.findIndex((p) => String(p.id) === String(project.id))
@@ -101,10 +169,68 @@ const ProjectDetail = () => {
   if (isLoading) {
     return (
       <div className="portfolio-app project-detail-page">
-        <Header />
-        <main className="project-detail-main project-detail-centered" aria-busy="true">
+        <SkipToMainLink />
+        <Header personalInfo={personalInfo} />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="project-detail-main project-detail-centered"
+          aria-busy="true"
+        >
           <LoadingStatus label="LOADING_PROJECT_DATA" />
         </main>
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div className="portfolio-app project-detail-page">
+        <SkipToMainLink />
+        <Header personalInfo={personalInfo} />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="project-detail-main project-detail-centered"
+        >
+          <div className="project-not-found-card project-error-card" role="alert">
+            <span className="project-detail-codename">LOAD_ERROR</span>
+            <h1 className="project-not-found-title">Unable to Load Project</h1>
+            <p className="project-not-found-desc">
+              {fetchError || "A temporary error occurred while loading this project. Please try again."}
+            </p>
+            <div className="project-error-actions">
+              <button
+                type="button"
+                className="project-not-found-cta project-retry-btn"
+                onClick={handleRetry}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+              <Link
+                to="/#projects"
+                state={{ scrollTo: "projects" }}
+                className="project-error-back-link"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>BACK TO PROJECTS</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+        <footer className="project-detail-footer">
+          <div className="project-detail-footer-inner">
+            <span className="footer-brand">AMAN_KUMAR</span>
+            <Link
+              to="/#projects"
+              state={{ scrollTo: "projects" }}
+              className="project-nav-link"
+            >
+              VIEW ALL PROJECTS <ArrowRight size={15} />
+            </Link>
+          </div>
+        </footer>
       </div>
     );
   }
@@ -112,8 +238,13 @@ const ProjectDetail = () => {
   if (isNotFound || !project) {
     return (
       <div className="portfolio-app project-detail-page">
-        <Header />
-        <main className="project-detail-main project-detail-centered">
+        <SkipToMainLink />
+        <Header personalInfo={personalInfo} />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="project-detail-main project-detail-centered"
+        >
           <div className="project-not-found-card">
             <span className="project-detail-codename">ERROR_404</span>
             <h1 className="project-not-found-title">Project Not Found</h1>
@@ -152,9 +283,10 @@ const ProjectDetail = () => {
 
   return (
     <div className="portfolio-app project-detail-page">
-      <Header />
+      <SkipToMainLink />
+      <Header personalInfo={personalInfo} />
 
-      <main className="project-detail-main">
+      <main id="main-content" tabIndex={-1} className="project-detail-main">
         {/* 1. Top Action Strip */}
         <div className="project-detail-action-strip">
           <Link
@@ -168,6 +300,7 @@ const ProjectDetail = () => {
 
           <div className="project-detail-controls">
             <CopyButton
+              key={id}
               value={() => window.location.href}
               idleLabel="COPY LINK"
               copiedLabel="COPIED!"
@@ -175,8 +308,9 @@ const ProjectDetail = () => {
               copiedIcon={<Check size={15} />}
               successMessage="Project link copied to clipboard."
               errorMessage="Unable to copy project link. Clipboard is unavailable."
-              className="copy-link-btn"
+              className={`copy-link-btn${copyStatus === "error" ? " unavailable" : ""}`}
               copiedClassName="copied"
+              onStatusChange={(nextStatus) => setCopyState({ id, status: nextStatus })}
             />
 
             <span className={`project-status project-detail-status ${statusClass}`}>
@@ -184,6 +318,11 @@ const ProjectDetail = () => {
               <span>{project.status}</span>
             </span>
           </div>
+          {copyStatus === "error" && (
+            <p className="copy-fallback-hint project-copy-fallback-hint">
+              Clipboard unavailable — copy the link directly from your browser address bar.
+            </p>
+          )}
         </div>
 
         {/* 2. Case-Study Header */}

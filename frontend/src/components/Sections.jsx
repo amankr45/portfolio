@@ -449,7 +449,7 @@ const Projects = ({ projectsData = [] }) => {
   };
 
   return (
-    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
+    <section id="projects" tabIndex={-1} ref={ref} aria-labelledby="projects-heading" className="projects-section">
       <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
@@ -782,6 +782,7 @@ const Contact = ({ personalInfo }) => {
     setFieldErrors({});
     setSubmitting(true);
 
+    setSubmitting(true);
     try {
       await createContact({
         name: form.name.trim(),

@@ -162,18 +162,6 @@ const Header = ({ personalInfo }) => {
       }
     };
 
-    // Handle initial URL hash on mount
-    if (!isProjectDetailRoute && window.location.hash) {
-      const initialHash = resolveSectionHash(window.location.hash);
-      if (initialHash !== "#home") {
-        suppressSpyUntilRef.current = Date.now() + 600;
-        const targetEl = document.getElementById(initialHash.slice(1));
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
-        }
-      }
-    }
-
     handleScrollFrame();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("hashchange", syncFromLocationHash);
