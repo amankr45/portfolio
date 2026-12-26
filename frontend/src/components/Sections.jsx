@@ -4,8 +4,8 @@ import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Database, Container, Cloud, Wrench,
-  Star, RotateCcw, Copy, Check, AlertCircle, X
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
+  Check, Copy, AlertCircle, X, Database, Container, Cloud
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -561,8 +561,7 @@ const Projects = ({ projectsData = [] }) => {
                 key={project.id}
                 className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
                 style={{
-                  "--reveal-y": "24px",
-                  "--reveal-duration": "0.45s",
+                  "--reveal-duration": "0.4s",
                   "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
                 }}
               >
