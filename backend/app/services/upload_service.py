@@ -266,10 +266,10 @@ class UploadService:
 
         validator = CONTENT_VALIDATORS[expected_content_type]
 
-        def _validate_content(temp_path: Path, file_size: int) -> None:
-            if file_size == 0:
+        def _validate_streamed_file(temp_path: Path, total_bytes: int) -> None:
+            if total_bytes == 0:
                 raise _EmptyUploadError()
-            if not validator(temp_path, file_size):
+            if not validator(temp_path, total_bytes):
                 raise _InvalidFileContentError()
 
         try:
@@ -277,7 +277,7 @@ class UploadService:
                 file=file,
                 folder=folder,
                 max_size=MAX_FILE_SIZE,
-                validator=_validate_content,
+                validator=_validate_streamed_file,
             )
         except FileSizeLimitExceededError as exc:
             raise HTTPException(
