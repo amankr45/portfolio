@@ -17,7 +17,9 @@ const DEFAULT_TIMEOUT = 10000;
 const buildUrl = (url, params) => {
   const baseUrl = /^https?:\/\//i.test(url)
     ? url
-    : `${`${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '')}${url.startsWith('/') ? url : `/${url}`}`;
+    : `${`${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '')}${
+        url.startsWith('/') ? url : `/${url}`
+      }`;
 
   if (!params || typeof params !== 'object') {
     return baseUrl;
@@ -25,17 +27,15 @@ const buildUrl = (url, params) => {
 
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null) {
+    if (value !== undefined && value !== null && value !== '') {
       searchParams.append(key, String(value));
     }
   }
-
-  const queryString = searchParams.toString();
-  if (!queryString) {
+  const query = searchParams.toString();
+  if (!query) {
     return baseUrl;
   }
-
-  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${queryString}`;
+  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${query}`;
 };
 
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
@@ -217,8 +217,8 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: undefined,
-      fieldErrors: undefined,
+      details: null,
+      fieldErrors: null,
     });
 
     return Promise.reject({
@@ -242,6 +242,7 @@ const apiClient = {
   get: (url, config) => request('GET', url, undefined, config),
   post: (url, data, config) => request('POST', url, data, config),
   put: (url, data, config) => request('PUT', url, data, config),
+  patch: (url, data, config) => request('PATCH', url, data, config),
   delete: (url, config) => request('DELETE', url, undefined, config),
 };
 
