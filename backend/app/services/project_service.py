@@ -155,22 +155,47 @@ class ProjectService:
                 setattr(project, field, value)
 
         if "technologies" in updates and data.technologies is not None:
-            project.technologies.clear()
-            for technology in data.technologies:
-                project.technologies.append(
-                    ProjectTechnology(
-                        technology=technology.technology,
-                    )
-                )
+            incoming_techs = [t.technology for t in data.technologies]
+            existing_techs = [t.technology for t in project.technologies]
+            if incoming_techs != existing_techs:
+                existing_by_value: dict[str, list[ProjectTechnology]] = {}
+                for row in project.technologies:
+                    existing_by_value.setdefault(row.technology, []).append(row)
+
+                retained: list[ProjectTechnology] = []
+                for tech_value in incoming_techs:
+                    bucket = existing_by_value.get(tech_value)
+                    if bucket:
+                        retained.append(bucket.pop(0))
+                    else:
+                        retained.append(
+                            ProjectTechnology(
+                                technology=tech_value,
+                            )
+                        )
+
+                project.technologies[:] = retained
 
         if "highlights" in updates and data.highlights is not None:
-            project.highlights.clear()
-            for highlight in data.highlights:
-                project.highlights.append(
-                    ProjectHighlight(
-                        highlight=highlight.highlight,
-                    )
-                )
+            incoming_highlights = [h.highlight for h in data.highlights]
+            existing_highlights = [h.highlight for h in project.highlights]
+            if incoming_highlights != existing_highlights:
+                existing_count = len(project.highlights)
+                incoming_count = len(incoming_highlights)
+
+                for idx in range(min(existing_count, incoming_count)):
+                    if project.highlights[idx].highlight != incoming_highlights[idx]:
+                        project.highlights[idx].highlight = incoming_highlights[idx]
+
+                if incoming_count < existing_count:
+                    del project.highlights[incoming_count:]
+                elif incoming_count > existing_count:
+                    for highlight_text in incoming_highlights[existing_count:]:
+                        project.highlights.append(
+                            ProjectHighlight(
+                                highlight=highlight_text,
+                            )
+                        )
 
         return self.repository.update(project)
 
