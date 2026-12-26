@@ -14,13 +14,28 @@ export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhos
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
-const buildUrl = (url) => {
-  if (/^https?:\/\//i.test(url)) {
-    return url;
+const buildUrl = (url, params) => {
+  const baseUrl = /^https?:\/\//i.test(url)
+    ? url
+    : `${`${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '')}${
+        url.startsWith('/') ? url : `/${url}`
+      }`;
+
+  if (!params || typeof params !== 'object') {
+    return baseUrl;
   }
-  const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
-  const path = url.startsWith('/') ? url : `/${url}`;
-  return `${base}${path}`;
+
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.append(key, String(value));
+    }
+  }
+  const query = searchParams.toString();
+  if (!query) {
+    return baseUrl;
+  }
+  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${query}`;
 };
 
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
@@ -98,7 +113,7 @@ const normalizeHeaders = (customHeaders, isFormData) => {
 
 const request = async (method, url, data, config = {}) => {
   const upperMethod = method.toUpperCase();
-  const fullUrl = buildUrl(url);
+  const fullUrl = buildUrl(url, config.params);
   const timeout = config.timeout ?? DEFAULT_TIMEOUT;
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
   const headers = normalizeHeaders(config.headers, isFormData);
@@ -148,13 +163,11 @@ const request = async (method, url, data, config = {}) => {
         response.statusText || `Request failed with status code ${response.status}`
       );
       const details = parsedData && typeof parsedData === 'object' ? parsedData.details || null : null;
-      const fieldErrors = parsedData && typeof parsedData === 'object' ? parsedData.field_errors || null : null;
 
       console.error('[API] Response error:', {
         status: response.status,
         message: errorMessage,
         details: parsedData && typeof parsedData === 'object' ? parsedData.details : undefined,
-        fieldErrors: parsedData && typeof parsedData === 'object' ? parsedData.field_errors : undefined,
       });
 
       // Handle 401 Unauthorized globally
@@ -183,7 +196,6 @@ const request = async (method, url, data, config = {}) => {
         status: response.status,
         message: errorMessage,
         details,
-        fieldErrors,
         originalError,
       });
     }
@@ -230,6 +242,7 @@ const apiClient = {
   get: (url, config) => request('GET', url, undefined, config),
   post: (url, data, config) => request('POST', url, data, config),
   put: (url, data, config) => request('PUT', url, data, config),
+  patch: (url, data, config) => request('PATCH', url, data, config),
   delete: (url, config) => request('DELETE', url, undefined, config),
 };
 

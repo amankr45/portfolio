@@ -198,6 +198,7 @@ export const adaptProject = (project) => {
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
     status,
+    statusKey: normalizeStatusKey(status),
     featured: Boolean(project.featured),
   };
 };
@@ -422,67 +423,6 @@ const formatValidationDetailMessage = (fieldName, detail) => {
   return cleaned;
 };
 
-const formatValidationDetailText = (detail) => {
-  if (!detail) return null;
-  if (typeof detail === 'string') return detail;
-  if (typeof detail.msg === 'string' && detail.msg.trim()) {
-    return detail.msg.replace(/^Value error,\s*/i, '').trim();
-  }
-  return null;
-};
-
-/**
- * Extract normalized field-level validation errors from an API error object.
- * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
- *
- * @param {Object} error - Standardized API error or Axios error
- * @param {string[]|null} [allowedFields] - Optional list of form field names to match
- * @returns {Object.<string, string>} Map of field name to error message
- */
-export const getFieldErrors = (error, allowedFields = null) => {
-  if (!error || typeof error !== 'object') return {};
-
-  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
-  if (
-    directFieldErrors &&
-    typeof directFieldErrors === 'object' &&
-    !Array.isArray(directFieldErrors)
-  ) {
-    const normalized = {};
-    for (const [key, value] of Object.entries(directFieldErrors)) {
-      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
-      if (typeof value === 'string' && value.trim()) {
-        normalized[key] = value;
-      }
-    }
-    if (Object.keys(normalized).length > 0) {
-      return normalized;
-    }
-  }
-
-  const details = error.details ?? error.response?.data?.details;
-  if (!Array.isArray(details)) return {};
-
-  const parsed = {};
-  for (const item of details) {
-    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
-      continue;
-    }
-    let parts = item.loc;
-    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
-      parts = parts.slice(1);
-    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
-      continue;
-    }
-    const fieldName = parts.map(String).join('.');
-    if (!fieldName || parsed[fieldName]) continue;
-    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
-    parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
-  }
-
-  return parsed;
-};
-
 /**
  * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
  *
@@ -515,6 +455,58 @@ export const parseValidationErrors = (error) => {
 };
 
 /**
+ * Extract normalized field-level validation errors from an API error object.
+ * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
+ *
+ * @param {Object} error - Standardized API error or Axios error
+ * @param {string[]|null} [allowedFields] - Optional list of form field names to match
+ * @returns {Object.<string, string>} Map of field name to error message
+ */
+export const getFieldErrors = (error, allowedFields = null) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
+  const details = error.details || error.response?.data?.details;
+  if (!Array.isArray(details)) return {};
+
+  const parsed = {};
+  for (const item of details) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
+      continue;
+    }
+    let parts = item.loc;
+    if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      parts = parts.slice(1);
+    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+      continue;
+    }
+    const fieldName = parts.map(String).join('.');
+    if (!fieldName || parsed[fieldName]) continue;
+    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
+    parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
+  }
+
+  return parsed;
+};
+
+/**
  * Adapt backend errors to user-friendly messages
  */
 export const getErrorMessage = (error) => {
@@ -536,7 +528,12 @@ export const getErrorMessage = (error) => {
 
   if (Array.isArray(details) && details.length > 0) {
     const detailMessages = details
-      .map(formatValidationDetailText)
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        const loc = Array.isArray(item?.loc) ? item.loc : [];
+        const fieldName = loc.length > 0 ? String(loc[loc.length - 1]) : '';
+        return formatValidationDetailMessage(fieldName, item);
+      })
       .filter(Boolean);
     if (
       detailMessages.length > 0 &&
