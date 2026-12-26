@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, FileText, Trash2 } from 'lucide-react';
+import { Copy, FileText, Loader2, Trash2 } from 'lucide-react';
 import {
   deleteUploadedFile,
   getUploadedFiles,
   resolveAssetUrl,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import InlineErrorBanner from '../InlineErrorBanner';
+import { MediaGridSkeleton } from '../AdminSkeletons';
 
 const FOLDERS = [
   'projects',
@@ -22,14 +24,19 @@ export default function MediaUploadsTab({ notify }) {
   const [folder, setFolder] = useState('projects');
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [deletingPaths, setDeletingPaths] = useState({});
 
   const loadFiles = async (targetFolder = folder) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await getUploadedFiles(targetFolder);
       setFiles(res.data || []);
     } catch (err) {
-      notify(err?.message || 'Failed to load uploaded files.', 'error');
+      const message = err?.message || 'Failed to load uploaded files.';
+      setLoadError(message);
+      notify(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -51,12 +58,20 @@ export default function MediaUploadsTab({ notify }) {
   };
 
   const handleDelete = async (filePath) => {
+    if (deletingPaths[filePath]) return;
+    setDeletingPaths((prev) => ({ ...prev, [filePath]: true }));
     try {
       await deleteUploadedFile(filePath);
       notify('File deleted.');
       await loadFiles(folder);
     } catch (err) {
       notify(err?.message || 'Failed to delete file.', 'error');
+    } finally {
+      setDeletingPaths((prev) => {
+        const next = { ...prev };
+        delete next[filePath];
+        return next;
+      });
     }
   };
 
@@ -98,7 +113,14 @@ export default function MediaUploadsTab({ notify }) {
           />
 
           {loading ? (
-            <div className="cms-empty-state">Loading files...</div>
+            <MediaGridSkeleton />
+          ) : loadError ? (
+            <InlineErrorBanner
+              title="Failed to load uploaded files"
+              message={loadError}
+              onRetry={() => loadFiles(folder)}
+              retrying={loading}
+            />
           ) : files.length === 0 ? (
             <div className="cms-empty-state">
               No uploaded assets in <strong>{folder}</strong> yet.
@@ -108,6 +130,7 @@ export default function MediaUploadsTab({ notify }) {
               {files.map((item) => {
                 const fullUrl = resolveAssetUrl(item.file_url);
                 const isImage = (item.content_type || '').startsWith('image/');
+                const isDeleting = Boolean(deletingPaths[item.file_path]);
                 return (
                   <div key={item.file_path} className="cms-media-card">
                     <div className="cms-media-preview">
@@ -131,6 +154,7 @@ export default function MediaUploadsTab({ notify }) {
                           className="cms-btn cms-btn-secondary cms-btn-sm"
                           style={{ flex: 1 }}
                           onClick={() => handleCopy(item.file_url)}
+                          disabled={isDeleting}
                         >
                           <Copy size={13} />
                           <span>Copy URL</span>
@@ -139,9 +163,19 @@ export default function MediaUploadsTab({ notify }) {
                           type="button"
                           className="cms-btn cms-btn-danger-ghost cms-btn-sm"
                           onClick={() => handleDelete(item.file_path)}
-                          aria-label={`Delete ${item.filename}`}
+                          disabled={isDeleting}
+                          aria-busy={isDeleting}
+                          aria-label={
+                            isDeleting
+                              ? `Deleting ${item.filename}`
+                              : `Delete ${item.filename}`
+                          }
                         >
-                          <Trash2 size={14} />
+                          {isDeleting ? (
+                            <Loader2 size={14} className="cms-spin" aria-hidden="true" />
+                          ) : (
+                            <Trash2 size={14} aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     </div>

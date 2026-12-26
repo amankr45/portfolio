@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Trash2 } from 'lucide-react';
 import FileUploadDropzone from '../FileUploadDropzone';
+import InlineErrorBanner from '../InlineErrorBanner';
+import { ListRowSkeletons } from '../AdminSkeletons';
 
 export default function CollectionCrudTab({ config, notify }) {
   const {
@@ -17,6 +19,8 @@ export default function CollectionCrudTab({ config, notify }) {
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [mobileView, setMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
@@ -40,6 +44,7 @@ export default function CollectionCrudTab({ config, notify }) {
 
   const loadItems = async (selectIdAfter) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await api.list();
       const list = res.data || [];
@@ -65,7 +70,9 @@ export default function CollectionCrudTab({ config, notify }) {
         setForm(emptyItem);
       }
     } catch (err) {
-      notify(err?.message || `Failed to load ${title.toLowerCase()}.`, 'error');
+      const message = err?.message || `Failed to load ${title.toLowerCase()}.`;
+      setLoadError(message);
+      notify(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -75,6 +82,8 @@ export default function CollectionCrudTab({ config, notify }) {
     setIsNew(false);
     setSelectedId(null);
     setSearch('');
+    setLoadError(null);
+    setMobileView('list');
     loadItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title]);
@@ -93,12 +102,14 @@ export default function CollectionCrudTab({ config, notify }) {
     setIsNew(false);
     setSelectedId(item.id);
     setForm(normalizeForForm(item));
+    setMobileView('editor');
   };
 
   const handleNew = () => {
     setIsNew(true);
     setSelectedId(null);
     setForm({ ...emptyItem, display_order: items.length });
+    setMobileView('editor');
   };
 
   const handleDiscard = () => {
@@ -167,7 +178,7 @@ export default function CollectionCrudTab({ config, notify }) {
 
   return (
     <>
-      <section className="cms-list-pane">
+      <section className={`cms-list-pane ${mobileView === 'editor' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-list-header">
           <div className="cms-list-header-row">
             <h1 className="cms-pane-title">{title}</h1>
@@ -194,7 +205,14 @@ export default function CollectionCrudTab({ config, notify }) {
 
         <div className="cms-list-body">
           {loading ? (
-            <div className="cms-empty-state">Loading {title.toLowerCase()}...</div>
+            <ListRowSkeletons label={`Loading ${title.toLowerCase()}...`} />
+          ) : loadError ? (
+            <InlineErrorBanner
+              title={`Failed to load ${title.toLowerCase()}`}
+              message={loadError}
+              onRetry={() => loadItems()}
+              retrying={loading}
+            />
           ) : filtered.length === 0 ? (
             <div className="cms-empty-state">No {title.toLowerCase()} found.</div>
           ) : (
@@ -225,9 +243,17 @@ export default function CollectionCrudTab({ config, notify }) {
         </div>
       </section>
 
-      <main className="cms-editor-pane">
+      <main className={`cms-editor-pane ${mobileView === 'list' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-editor-header">
           <div className="cms-editor-title-group">
+            <button
+              type="button"
+              className="cms-btn cms-btn-secondary cms-btn-sm cms-mobile-back-btn"
+              onClick={() => setMobileView('list')}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>Back to list</span>
+            </button>
             <h2 className="cms-pane-title">
               {isNew ? `New ${singular}` : `Edit ${singular}`}
             </h2>

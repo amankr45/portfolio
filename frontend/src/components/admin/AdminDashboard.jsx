@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '../../utils/router';
 import {
   Award,
@@ -11,8 +11,10 @@ import {
   Image as ImageIcon,
   Link2,
   Mail,
+  Menu,
   ShieldCheck,
   User,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -274,6 +276,11 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('projects');
   const [unreadCount, setUnreadCount] = useState(0);
   const [toast, setToast] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+
+  const activeNavItem =
+    NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -284,6 +291,18 @@ export default function AdminDashboard() {
     const timer = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setDrawerOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [drawerOpen]);
 
   useEffect(() => {
     // Verify session and preload unread contact count
@@ -335,14 +354,29 @@ export default function AdminDashboard() {
   return (
     <div className="cms-shell">
       <header className="cms-topbar">
-        <div className="cms-brand-row">
-          <span className="cms-brand-dot" />
-          <span className="cms-brand-title">AMAN.DEV CMS</span>
+        <div className="cms-topbar-left">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="cms-mobile-menu-btn"
+            aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={drawerOpen}
+            aria-controls="cms-sidebar-drawer"
+            onClick={() => setDrawerOpen((open) => !open)}
+          >
+            <Menu size={18} aria-hidden="true" />
+            <span className="cms-mobile-active-label">{activeNavItem.label}</span>
+          </button>
+
+          <div className="cms-brand-row">
+            <span className="cms-brand-dot" />
+            <span className="cms-brand-title">AMAN.DEV CMS</span>
+          </div>
         </div>
 
         <div className="cms-topbar-actions">
           <Link to="/" className="cms-topbar-link">
-            <span>View Live Portfolio</span>
+            <span className="cms-topbar-link-text">View Live Portfolio</span>
             <ExternalLink size={14} />
           </Link>
           <div className="cms-topbar-divider" />
@@ -357,14 +391,39 @@ export default function AdminDashboard() {
       </header>
 
       <div className="cms-workspace">
-        <aside className="cms-sidebar">
+        {drawerOpen && (
+          <div
+            className="cms-drawer-backdrop"
+            aria-hidden="true"
+            onClick={() => setDrawerOpen(false)}
+          />
+        )}
+
+        <aside
+          id="cms-sidebar-drawer"
+          className={`cms-sidebar ${drawerOpen ? 'open' : ''}`}
+          aria-label="Admin navigation"
+        >
           <div className="cms-sidebar-top">
-            <div className="cms-workspace-badge">
-              <div className="cms-avatar-monogram">AK</div>
-              <div className="cms-workspace-info">
-                <div className="cms-workspace-name">AMAN.DEV</div>
-                <div className="cms-workspace-role">Admin Workspace</div>
+            <div className="cms-sidebar-header-row">
+              <div className="cms-workspace-badge">
+                <div className="cms-avatar-monogram">AK</div>
+                <div className="cms-workspace-info">
+                  <div className="cms-workspace-name">AMAN.DEV</div>
+                  <div className="cms-workspace-role">Admin Workspace</div>
+                </div>
               </div>
+              <button
+                type="button"
+                className="cms-drawer-close-btn"
+                aria-label="Close navigation menu"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  menuButtonRef.current?.focus();
+                }}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
             </div>
 
             <nav aria-label="CMS Collections">
@@ -379,7 +438,10 @@ export default function AdminDashboard() {
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       className={`cms-nav-item ${isActive ? 'active' : ''}`}
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setDrawerOpen(false);
+                      }}
                     >
                       <span className="cms-nav-item-left">
                         <Icon size={17} />

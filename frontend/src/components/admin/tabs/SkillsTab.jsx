@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Save, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Search, Trash2 } from 'lucide-react';
 import {
   createSkill,
   createSkillCategory,
@@ -9,10 +9,14 @@ import {
   updateSkill,
   updateSkillCategory,
 } from '../../../api';
+import InlineErrorBanner from '../InlineErrorBanner';
+import { ListRowSkeletons } from '../AdminSkeletons';
 
 export default function SkillsTab({ notify }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [mobileView, setMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isNewCat, setIsNewCat] = useState(false);
@@ -28,6 +32,7 @@ export default function SkillsTab({ notify }) {
 
   const loadCategories = async (selectIdAfter) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await getSkillCategories();
       const list = res.data || [];
@@ -54,7 +59,9 @@ export default function SkillsTab({ notify }) {
         setCatForm({ name: '', display_order: 0 });
       }
     } catch (err) {
-      notify(err?.message || 'Failed to load skill categories.', 'error');
+      const message = err?.message || 'Failed to load skill categories.';
+      setLoadError(message);
+      notify(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -91,6 +98,7 @@ export default function SkillsTab({ notify }) {
       };
     });
     setEditingSkills(draftMap);
+    setMobileView('editor');
   };
 
   const handleSaveCategory = async (event) => {
@@ -189,7 +197,7 @@ export default function SkillsTab({ notify }) {
 
   return (
     <>
-      <section className="cms-list-pane">
+      <section className={`cms-list-pane ${mobileView === 'editor' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-list-header">
           <div className="cms-list-header-row">
             <h1 className="cms-pane-title">Skills</h1>
@@ -200,6 +208,7 @@ export default function SkillsTab({ notify }) {
                 setIsNewCat(true);
                 setSelectedId(null);
                 setCatForm({ name: '', display_order: categories.length });
+                setMobileView('editor');
               }}
             >
               <Plus size={14} />
@@ -220,7 +229,14 @@ export default function SkillsTab({ notify }) {
 
         <div className="cms-list-body">
           {loading ? (
-            <div className="cms-empty-state">Loading skills...</div>
+            <ListRowSkeletons label="Loading skill categories..." />
+          ) : loadError ? (
+            <InlineErrorBanner
+              title="Failed to load skill categories"
+              message={loadError}
+              onRetry={() => loadCategories()}
+              retrying={loading}
+            />
           ) : filtered.length === 0 ? (
             <div className="cms-empty-state">No skill categories yet.</div>
           ) : (
@@ -246,9 +262,17 @@ export default function SkillsTab({ notify }) {
         </div>
       </section>
 
-      <main className="cms-editor-pane">
+      <main className={`cms-editor-pane ${mobileView === 'list' ? 'cms-mobile-hidden' : ''}`}>
         <div className="cms-editor-header">
           <div className="cms-editor-title-group">
+            <button
+              type="button"
+              className="cms-btn cms-btn-secondary cms-btn-sm cms-mobile-back-btn"
+              onClick={() => setMobileView('list')}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>Back to list</span>
+            </button>
             <h2 className="cms-pane-title">
               {isNewCat ? 'New Skill Category' : 'Edit Skill Category'}
             </h2>
