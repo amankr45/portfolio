@@ -132,3 +132,25 @@ class ContactResponse(BaseModel):
     model_config = ConfigDict(
         from_attributes=True,
     )
+
+
+class ContactSummaryResponse(BaseModel):
+    """
+    Summary counts for contact inbox badges.
+    """
+
+    total: int
+    unread: int
+
+
+class ContactListResponse(BaseModel):
+    """
+    Paginated response schema for contact inbox listing.
+    """
+
+    items: list[ContactResponse]
+    total: int
+    unread: int
+    limit: int
+    offset: int
+    has_more: bool
