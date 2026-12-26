@@ -7,13 +7,14 @@ import {
   ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
 } from "lucide-react";
 import { createContact } from "../api";
+import { personalInfo as fallbackPersonalInfo } from "../data/mock";
 import {
+  formatProjectStatus,
   getErrorMessage,
   getFieldErrors,
   isValidExternalUrl,
   normalizeCategoryKey,
   normalizeStatusKey,
-  formatProjectStatus,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import CopyButton from "./CopyButton";
@@ -123,7 +124,7 @@ const About = ({ aboutData }) => {
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="about" tabIndex={-1} className="about-section">
-      <SectionHeader title="ABOUT_ME" />
+      <SectionHeader title="About" />
       <div
         ref={ref}
         className={`about-content reveal-up ${isInView ? "is-visible" : ""}`}
@@ -272,7 +273,7 @@ const CareerTimeline = ({
                 })}
               </div>
             ) : (
-              <div className="career-empty">NO_EXPERIENCE_RECORDS_FOUND</div>
+              <div className="career-empty">No experience records found.</div>
             )}
 
             <div className="career-preview-strip">
@@ -348,7 +349,7 @@ const CareerTimeline = ({
                 })}
               </div>
             ) : (
-              <div className="career-empty">NO_EDUCATION_RECORDS_FOUND</div>
+              <div className="career-empty">No education records found.</div>
             )}
           </div>
         )}
@@ -393,7 +394,7 @@ const CareerTimeline = ({
                 ))}
               </div>
             ) : (
-              <div className="career-empty">NO_CERTIFICATES_FOUND</div>
+              <div className="career-empty">No certificates found.</div>
             )}
           </div>
         )}
@@ -450,199 +451,210 @@ const Projects = ({ projectsData = [] }) => {
 
   return (
     <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
-      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
+      <SectionHeader headingId="projects-heading" title="Projects" subtitle="Selected works and side projects" />
 
-      <div className="projects-filter-toolbar" aria-label="Project filters">
-        <div className="filter-group">
-          <span className="filter-label">TECH_STACK</span>
-          <div className="filter-chips" role="group" aria-label="Filter by technology">
-            <button
-              type="button"
-              className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
-              onClick={() => setSelectedTech("ALL")}
-              aria-pressed={selectedTech === "ALL"}
-            >
-              ALL
-            </button>
-            {technologies.map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
-                onClick={() =>
-                  setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
-                }
-                aria-pressed={selectedTech === tech}
-              >
-                {tech}
-              </button>
-            ))}
-          </div>
+      {projectsData.length === 0 ? (
+        <div className="projects-empty-state">
+          <p className="projects-empty-title">No Projects Yet</p>
+          <p className="projects-empty-desc">
+            Projects will appear here once they are added.
+          </p>
         </div>
-
-        <div className="filter-controls-row">
-          <div className="filter-group">
-            <span className="filter-label">STATUS</span>
-            <div className="filter-chips" role="group" aria-label="Filter by status">
-              <button
-                type="button"
-                className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
-                onClick={() => setSelectedStatus("ALL")}
-                aria-pressed={selectedStatus === "ALL"}
-              >
-                ALL
-              </button>
-              {statuses.map((status) => (
+      ) : (
+        <>
+          <div className="projects-filter-toolbar" aria-label="Project filters">
+            <div className="filter-group">
+              <span className="filter-label">Tech Stack</span>
+              <div className="filter-chips" role="group" aria-label="Filter by technology">
                 <button
-                  key={status}
                   type="button"
-                  className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
-                  onClick={() =>
-                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
-                  }
-                  aria-pressed={selectedStatus === status}
+                  className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
+                  onClick={() => setSelectedTech("ALL")}
+                  aria-pressed={selectedTech === "ALL"}
                 >
-                  {status}
+                  All
                 </button>
-              ))}
+                {technologies.map((tech) => (
+                  <button
+                    key={tech}
+                    type="button"
+                    className={`filter-chip ${selectedTech === tech ? "active" : ""}`}
+                    onClick={() =>
+                      setSelectedTech((prev) => (prev === tech ? "ALL" : tech))
+                    }
+                    aria-pressed={selectedTech === tech}
+                  >
+                    {tech}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="filter-controls-row">
+              <div className="filter-group">
+                <span className="filter-label">Status</span>
+                <div className="filter-chips" role="group" aria-label="Filter by status">
+                  <button
+                    type="button"
+                    className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
+                    onClick={() => setSelectedStatus("ALL")}
+                    aria-pressed={selectedStatus === "ALL"}
+                  >
+                    All
+                  </button>
+                  {statuses.map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
+                      onClick={() =>
+                        setSelectedStatus((prev) => (prev === status ? "ALL" : status))
+                      }
+                      aria-pressed={selectedStatus === status}
+                    >
+                      {formatProjectStatus(status)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="filter-meta-actions">
+                <button
+                  type="button"
+                  className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
+                  onClick={() => setFeaturedOnly((prev) => !prev)}
+                  aria-pressed={featuredOnly}
+                >
+                  <Star size={14} />
+                  <span>Featured</span>
+                </button>
+
+                <span className="filter-result-count" aria-live="polite">
+                  Showing {filteredProjects.length} of {projectsData.length}
+                </span>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="filter-reset-btn"
+                    onClick={resetFilters}
+                  >
+                    <RotateCcw size={13} />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="filter-meta-actions">
-            <button
-              type="button"
-              className={`featured-toggle-btn ${featuredOnly ? "active" : ""}`}
-              onClick={() => setFeaturedOnly((prev) => !prev)}
-              aria-pressed={featuredOnly}
-            >
-              <Star size={14} />
-              <span>FEATURED</span>
-            </button>
-
-            <span className="filter-result-count" aria-live="polite">
-              SHOWING {filteredProjects.length} OF {projectsData.length}
-            </span>
-
-            {hasActiveFilters && (
+          {filteredProjects.length === 0 ? (
+            <div className="projects-empty-state">
+              <p className="projects-empty-title">No Matching Projects</p>
+              <p className="projects-empty-desc">
+                No projects match the current filter combination. Clear filters to view all projects.
+              </p>
               <button
                 type="button"
-                className="filter-reset-btn"
+                className="filter-reset-cta"
                 onClick={resetFilters}
               >
-                <RotateCcw size={13} />
-                <span>RESET</span>
+                <RotateCcw size={15} />
+                <span>Reset Filters</span>
               </button>
-            )}
-          </div>
-        </div>
-      </div>
+            </div>
+          ) : (
+            <div className="projects-grid">
+              {filteredProjects.map((project, i) => {
+                const statusKey = project.statusKey || normalizeStatusKey(project.status);
+                return (
+                  <article
+                    key={project.id}
+                    className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+                    style={{
+                      "--reveal-y": "24px",
+                      "--reveal-duration": "0.45s",
+                      "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+                    }}
+                  >
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="project-cover-link"
+                      aria-label={`View ${project.title} details`}
+                    >
+                      <ProjectCover
+                        image={project.image}
+                        title={project.title}
+                        codeName={project.codeName}
+                        variant="card"
+                      />
+                    </Link>
 
-      {filteredProjects.length === 0 ? (
-        <div className="projects-empty-state">
-          <p className="projects-empty-title">No Matching Projects</p>
-          <p className="projects-empty-desc">
-            No projects match the current filter combination. Clear filters to view all projects.
-          </p>
-          <button
-            type="button"
-            className="filter-reset-cta"
-            onClick={resetFilters}
-          >
-            <RotateCcw size={15} />
-            <span>Reset Filters</span>
-          </button>
-        </div>
-      ) : (
-        <div className="projects-grid">
-          {filteredProjects.map((project, i) => {
-            const statusKey = project.statusKey || normalizeStatusKey(project.status);
-            return (
-              <article
-                key={project.id}
-                className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
-                style={{
-                  "--reveal-y": "24px",
-                  "--reveal-duration": "0.45s",
-                  "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
-                }}
-              >
-                <Link
-                  to={`/projects/${project.id}`}
-                  className="project-cover-link"
-                  aria-label={`View ${project.title} details`}
-                >
-                  <ProjectCover
-                    image={project.image}
-                    title={project.title}
-                    codeName={project.codeName}
-                    variant="card"
-                  />
-                </Link>
-
-                <div className="project-card-body">
-                  <div className="project-card-header">
-                    <span className="project-codename">{project.codeName}</span>
-                    <div className="project-badges">
-                      {project.featured && (
-                        <span className="project-featured-badge">FEATURED</span>
-                      )}
-                      <span className={`project-status status-${statusKey}`}>
-                        <span className="status-indicator" />
-                        {formatProjectStatus(project.status)}
-                      </span>
+                    <div className="project-card-body">
+                      <div className="project-card-header">
+                        <span className="project-codename">{project.codeName}</span>
+                        <div className="project-badges">
+                          {project.featured && (
+                            <span className="project-featured-badge">Featured</span>
+                          )}
+                          <span className={`project-status status-${statusKey}`}>
+                            <span className="status-indicator" />
+                            {formatProjectStatus(project.status)}
+                          </span>
+                        </div>
+                      </div>
+                      <h3 className="project-title">
+                        <Link to={`/projects/${project.id}`} className="project-title-link">
+                          {project.title}
+                        </Link>
+                      </h3>
+                      <p className="project-desc">{project.description}</p>
+                      <ul className="project-highlights">
+                        {(project.highlights || []).map((h, j) => (
+                          <li key={j}>
+                            <ChevronRight size={12} className="hl-arrow" />
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="project-tech">
+                        {(project.techStack || []).map((t, j) => (
+                          <span key={j} className="tech-badge">{t}</span>
+                        ))}
+                      </div>
+                      <div className="project-links">
+                        <Link to={`/projects/${project.id}`} className="project-link details">
+                          View Details <ArrowRight size={14} />
+                        </Link>
+                        {isValidExternalUrl(project.github) && (
+                          <AccessibleLink
+                            href={project.github}
+                            external
+                            icon={<GitHubIcon size={15} />}
+                            srSuffix={project.title ? `for ${project.title}` : undefined}
+                            className="project-link"
+                          >
+                            Source
+                          </AccessibleLink>
+                        )}
+                        {isValidExternalUrl(project.live) && (
+                          <AccessibleLink
+                            href={project.live}
+                            external
+                            icon={<ExternalLink size={15} />}
+                            srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                            className="project-link live"
+                          >
+                            Live
+                          </AccessibleLink>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <h3 className="project-title">
-                    <Link to={`/projects/${project.id}`} className="project-title-link">
-                      {project.title}
-                    </Link>
-                  </h3>
-                  <p className="project-desc">{project.description}</p>
-                  <ul className="project-highlights">
-                    {(project.highlights || []).map((h, j) => (
-                      <li key={j}>
-                        <ChevronRight size={12} className="hl-arrow" />
-                        {h}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="project-tech">
-                    {(project.techStack || []).map((t, j) => (
-                      <span key={j} className="tech-badge">{t}</span>
-                    ))}
-                  </div>
-                  <div className="project-links">
-                    <Link to={`/projects/${project.id}`} className="project-link details">
-                      View Details <ArrowRight size={14} />
-                    </Link>
-                    {isValidExternalUrl(project.github) && (
-                      <AccessibleLink
-                        href={project.github}
-                        external
-                        icon={<GitHubIcon size={15} />}
-                        srSuffix={project.title ? `for ${project.title}` : undefined}
-                        className="project-link"
-                      >
-                        Source
-                      </AccessibleLink>
-                    )}
-                    {isValidExternalUrl(project.live) && (
-                      <AccessibleLink
-                        href={project.live}
-                        external
-                        icon={<ExternalLink size={15} />}
-                        srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                        className="project-link live"
-                      >
-                        LIVE
-                      </AccessibleLink>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </section>
   );
@@ -808,7 +820,7 @@ const Contact = ({ personalInfo }) => {
 
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
-      <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
+      <SectionHeader title="Contact" subtitle="Let's build something together" />
       <div
         ref={ref}
         className={`contact-content reveal-up ${isInView ? "is-visible" : ""}`}
@@ -830,8 +842,8 @@ const Contact = ({ personalInfo }) => {
                 </AccessibleLink>
                 <CopyButton
                   value={personalInfo?.email}
-                  idleLabel="COPY_EMAIL"
-                  copiedLabel="COPIED"
+                  idleLabel="Copy email"
+                  copiedLabel="Copied!"
                   idleIcon={<Copy size={14} />}
                   copiedIcon={<Check size={14} />}
                   successMessage="Email address copied to clipboard."
@@ -1036,41 +1048,46 @@ const Contact = ({ personalInfo }) => {
   );
 };
 
-const Footer = ({ personalInfo }) => (
-  <footer className="site-footer">
-    <div className="footer-inner">
-      <div className="footer-left">
-        <span className="footer-brand">Aman Kumar</span>
-        <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
+const Footer = ({ personalInfo = fallbackPersonalInfo }) => {
+  const info = personalInfo || fallbackPersonalInfo;
+  return (
+    <footer className="site-footer">
+      <div className="footer-inner">
+        <div className="footer-left">
+          <span className="footer-brand">Aman Kumar</span>
+          <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
+        </div>
+        <div className="footer-links">
+          {isValidExternalUrl(info.github) && (
+            <AccessibleLink
+              href={info.github}
+              external
+              label="Visit GitHub profile"
+              icon={<GitHubIcon size={18} />}
+            />
+          )}
+          {isValidExternalUrl(info.linkedin) && (
+            <AccessibleLink
+              href={info.linkedin}
+              external
+              label="Visit LinkedIn profile"
+              icon={<LinkedInIcon size={18} />}
+            />
+          )}
+          {info.email && (
+            <AccessibleLink
+              href={`mailto:${info.email}`}
+              label={info.name ? `Email ${info.name}` : "Send email"}
+              icon={<Mail size={18} />}
+            />
+          )}
+        </div>
       </div>
-      <div className="footer-links">
-        {isValidExternalUrl(personalInfo.github) && (
-          <AccessibleLink
-            href={personalInfo.github}
-            external
-            label="Visit GitHub profile"
-            icon={<GitHubIcon size={18} />}
-          />
-        )}
-        {isValidExternalUrl(personalInfo.linkedin) && (
-          <AccessibleLink
-            href={personalInfo.linkedin}
-            external
-            label="Visit LinkedIn profile"
-            icon={<LinkedInIcon size={18} />}
-          />
-        )}
-        <AccessibleLink
-          href={`mailto:${personalInfo.email}`}
-          label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
-          icon={<Mail size={18} />}
-        />
+      <div className="footer-bar">
+        <div className="footer-bar-fill" />
       </div>
-    </div>
-    <div className="footer-bar">
-      <div className="footer-bar-fill" />
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 export { About, CareerTimeline, Projects, Skills, Achievements, Contact, Footer };

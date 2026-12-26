@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Check, Copy } from "lucide-react";
 import LiveAnnouncer from "../LiveAnnouncer";
 import LoadingStatus from "../LoadingStatus";
@@ -247,7 +247,7 @@ describe("ProjectDetail loading and copy status", () => {
     expect(loadingMain).toHaveAttribute("aria-busy", "true");
     const loadingStatus = screen.getByRole("status");
     expect(loadingStatus).toHaveAttribute("aria-live", "polite");
-    expect(loadingStatus).toHaveTextContent("LOADING_PROJECT_DATA");
+    expect(loadingStatus).toHaveTextContent("Loading project details");
 
     await act(async () => {
       resolveProject(mockProjectResponse);
@@ -277,7 +277,7 @@ describe("Contact copy controls and single-alert form validation", () => {
   it("exposes matching accessible name on .copy-email-btn without static aria-label", async () => {
     render(<Contact personalInfo={mockPersonalInfo} />);
 
-    const copyEmailBtn = screen.getByRole("button", { name: "COPY_EMAIL" });
+    const copyEmailBtn = screen.getByRole("button", { name: "Copy email" });
     expect(copyEmailBtn).not.toHaveAttribute("aria-label");
     copyEmailBtn.focus();
 
@@ -285,7 +285,7 @@ describe("Contact copy controls and single-alert form validation", () => {
       fireEvent.click(copyEmailBtn);
     });
 
-    expect(copyEmailBtn).toHaveAccessibleName("COPIED");
+    expect(copyEmailBtn).toHaveAccessibleName("Copied!");
     expect(document.activeElement).toBe(copyEmailBtn);
 
     const statusRegions = screen.getAllByRole("status");
@@ -327,7 +327,7 @@ describe("Contact copy controls and single-alert form validation", () => {
     expect(messageInput).toHaveAttribute("aria-invalid", "true");
     expect(messageInput).toHaveAttribute("aria-describedby", "contact-message-error");
 
-    const bannerCopyBtn = screen.getByRole("button", { name: "Copy email" });
+    const bannerCopyBtn = within(alerts[0]).getByRole("button", { name: "Copy email" });
     bannerCopyBtn.focus();
 
     await act(async () => {

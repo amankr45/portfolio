@@ -29,8 +29,13 @@ const Header = ({ personalInfo }) => {
   const navigate = useNavigate();
   const mobileMenuBtnRef = useRef(null);
   const suppressSpyUntilRef = useRef(0);
+  const isHomeRoute = location.pathname === "/";
   const isProjectDetailRoute = location.pathname.startsWith("/projects");
-  const effectiveActiveLink = isProjectDetailRoute ? "#projects" : activeLink;
+  const effectiveActiveLink = isProjectDetailRoute
+    ? "#projects"
+    : isHomeRoute
+      ? activeLink
+      : null;
 
   const scrollTo = useCallback(
     (href) => {
@@ -56,7 +61,7 @@ const Header = ({ personalInfo }) => {
       const isScrolled = window.scrollY > 50;
       setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
 
-      if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
+      if (!isHomeRoute || Date.now() < suppressSpyUntilRef.current) {
         return;
       }
 
@@ -72,7 +77,7 @@ const Header = ({ personalInfo }) => {
       rafId = window.requestAnimationFrame(handleScrollFrame);
     };
 
-    const observedSections = isProjectDetailRoute
+    const observedSections = !isHomeRoute
       ? []
       : navLinks.reduce((acc, link) => {
           const id = link.href.slice(1);
@@ -101,7 +106,7 @@ const Header = ({ personalInfo }) => {
             }
           }
 
-          if (isProjectDetailRoute || Date.now() < suppressSpyUntilRef.current) {
+          if (!isHomeRoute || Date.now() < suppressSpyUntilRef.current) {
             return;
           }
 
@@ -152,7 +157,7 @@ const Header = ({ personalInfo }) => {
     }
 
     const syncFromLocationHash = () => {
-      if (isProjectDetailRoute) return;
+      if (!isHomeRoute) return;
       const targetHash = resolveSectionHash(window.location.hash);
       setActiveLink(targetHash);
       suppressSpyUntilRef.current = Date.now() + 600;
@@ -163,7 +168,7 @@ const Header = ({ personalInfo }) => {
     };
 
     // Handle initial URL hash on mount
-    if (!isProjectDetailRoute && window.location.hash) {
+    if (isHomeRoute && window.location.hash) {
       const initialHash = resolveSectionHash(window.location.hash);
       if (initialHash !== "#home") {
         suppressSpyUntilRef.current = Date.now() + 600;
@@ -190,7 +195,7 @@ const Header = ({ personalInfo }) => {
       window.removeEventListener("hashchange", syncFromLocationHash);
       window.removeEventListener("popstate", syncFromLocationHash);
     };
-  }, [isProjectDetailRoute]);
+  }, [isHomeRoute]);
 
   useEffect(() => {
     if (!mobileOpen) return;
