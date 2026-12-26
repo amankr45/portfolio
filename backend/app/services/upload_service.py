@@ -26,6 +26,7 @@ from app.core.upload_config import (
     UPLOAD_CHUNK_SIZE,
 )
 from app.schemas.file import (
+    FileListResponse,
     FileUploadResponse,
 )
 
@@ -331,9 +332,17 @@ class UploadService:
     def list_files(
         self,
         folder: UploadFolder | None = None,
-    ) -> list[dict]:
+        limit: int = 24,
+        offset: int = 0,
+    ) -> FileListResponse:
         """
-        List uploaded files in storage.
+        List uploaded files in storage with pagination.
         """
 
-        return list_stored_files(folder=folder)
+        return FileListResponse(
+            **list_stored_files(
+                folder=folder,
+                limit=limit,
+                offset=offset,
+            )
+        )

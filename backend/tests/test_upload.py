@@ -960,6 +960,10 @@ def test_valid_uploads_and_hardened_headers(
         fetch_response.headers["content-security-policy"]
         == "default-src 'none'; sandbox"
     )
+    assert (
+        fetch_response.headers["cache-control"]
+        == "public, max-age=31536000, immutable"
+    )
 
     if expect_attachment:
         assert fetch_response.headers.get("content-disposition") == "attachment"
@@ -1317,3 +1321,168 @@ def test_delete_symlink_pointing_outside_uploads_returns_400(
     assert response.json()["detail"] == "Invalid file path."
     assert outside_target.exists()
     assert symlink_path.is_symlink()
+
+
+def test_list_uploads_pagination_and_temp_file_exclusion(
+    client,
+    isolated_upload_dir: Path,
+):
+    """
+    GET /upload paginates deterministically, skips dot-prefixed temp files,
+    and validates limit/offset query bounds.
+    """
+
+    projects_dir = isolated_upload_dir / "uploads" / "projects"
+    for index in range(30):
+        (projects_dir / f"asset_{index:03d}.png").write_bytes(b"png")
+
+    # Dot-prefixed temp file (created by save_file) and nested dir must be ignored
+    (projects_dir / ".inprogress.tmp").write_bytes(b"temp")
+    (projects_dir / "nested_dir").mkdir()
+
+    page_1 = client.get("/upload", params={"folder": "projects"})
+    assert page_1.status_code == 200
+    body_1 = page_1.json()
+    assert body_1["total"] == 30
+    assert body_1["limit"] == 24
+    assert body_1["offset"] == 0
+    assert body_1["has_more"] is True
+    assert len(body_1["items"]) == 24
+    assert [item["filename"] for item in body_1["items"]] == [
+        f"asset_{index:03d}.png" for index in range(24)
+    ]
+
+    page_2 = client.get(
+        "/upload",
+        params={"folder": "projects", "limit": 24, "offset": 24},
+    )
+    assert page_2.status_code == 200
+    body_2 = page_2.json()
+    assert body_2["total"] == 30
+    assert body_2["limit"] == 24
+    assert body_2["offset"] == 24
+    assert body_2["has_more"] is False
+    assert [item["filename"] for item in body_2["items"]] == [
+        f"asset_{index:03d}.png" for index in range(24, 30)
+    ]
+
+    past_end = client.get(
+        "/upload",
+        params={"folder": "projects", "limit": 10, "offset": 30},
+    )
+    assert past_end.status_code == 200
+    body_end = past_end.json()
+    assert body_end["items"] == []
+    assert body_end["total"] == 30
+    assert body_end["has_more"] is False
+
+    assert client.get("/upload", params={"limit": 0}).status_code == 422
+    assert client.get("/upload", params={"limit": 101}).status_code == 422
+    assert client.get("/upload", params={"offset": -1}).status_code == 422
+
+
+def test_list_files_stats_only_returned_slice(
+    isolated_upload_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    file_storage.list_files calls entry.stat() only for entries in the returned slice.
+    """
+
+    import os
+    from app.constants.upload_folder import UploadFolder
+    from app.core import file_storage
+
+    projects_dir = isolated_upload_dir / "uploads" / "projects"
+    for index in range(60):
+        (projects_dir / f"file_{index:03d}.png").write_bytes(b"x" * (index + 1))
+
+    stat_calls = 0
+    real_scandir = os.scandir
+
+    class _CountingDirEntry:
+        def __init__(self, wrapped):
+            self._wrapped = wrapped
+            self.name = wrapped.name
+            self.path = wrapped.path
+
+        def is_file(self, *, follow_symlinks: bool = True) -> bool:
+            return self._wrapped.is_file(follow_symlinks=follow_symlinks)
+
+        def stat(self, *, follow_symlinks: bool = True):
+            nonlocal stat_calls
+            stat_calls += 1
+            return self._wrapped.stat(follow_symlinks=follow_symlinks)
+
+    class _CountingScanner:
+        def __init__(self, path):
+            self._scanner = real_scandir(path)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            self._scanner.close()
+
+        def __iter__(self):
+            for entry in self._scanner:
+                yield _CountingDirEntry(entry)
+
+    monkeypatch.setattr(file_storage.os, "scandir", _CountingScanner)
+
+    result = file_storage.list_files(
+        folder=UploadFolder.PROJECTS,
+        limit=10,
+        offset=5,
+    )
+
+    assert result["total"] == 60
+    assert result["limit"] == 10
+    assert result["offset"] == 5
+    assert result["has_more"] is True
+    assert len(result["items"]) == 10
+    assert stat_calls == 10
+
+
+def test_static_cache_control_headers_uuid_vs_non_uuid_and_404(
+    client,
+    isolated_upload_dir: Path,
+):
+    """
+    HardenedStaticFiles attaches immutable caching only to HTTP 200 UUID-named assets,
+    uses short revalidating caching for non-UUID files, and avoids immutable on 404s.
+    """
+
+    from uuid import uuid4
+
+    uuid_filename = f"{uuid4().hex}.png"
+    uuid_file = isolated_upload_dir / "uploads" / "temp" / uuid_filename
+    uuid_file.write_bytes(_make_valid_png())
+
+    resume_file = isolated_upload_dir / "uploads" / "resumes" / "aman_kumar_resume.pdf"
+    resume_file.write_bytes(_make_valid_pdf())
+
+    uuid_response = client.get(f"/uploads/temp/{uuid_filename}")
+    assert uuid_response.status_code == 200
+    assert (
+        uuid_response.headers["cache-control"]
+        == "public, max-age=31536000, immutable"
+    )
+    assert uuid_response.headers["x-content-type-options"] == "nosniff"
+    assert (
+        uuid_response.headers["content-security-policy"]
+        == "default-src 'none'; sandbox"
+    )
+    assert uuid_response.headers.get("content-disposition") is None
+
+    resume_response = client.get("/uploads/resumes/aman_kumar_resume.pdf")
+    assert resume_response.status_code == 200
+    assert resume_response.headers["cache-control"] == "public, max-age=3600"
+    assert "immutable" not in resume_response.headers["cache-control"]
+    assert resume_response.headers["content-disposition"] == "attachment"
+    assert resume_response.headers["x-content-type-options"] == "nosniff"
+
+    missing_response = client.get("/uploads/temp/nonexistent.png")
+    assert missing_response.status_code == 404
+    assert "immutable" not in missing_response.headers.get("cache-control", "")
+

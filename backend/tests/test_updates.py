@@ -217,7 +217,14 @@ class TestFileUpload:
 
         list_resp = client.get("/upload?folder=projects")
         assert list_resp.status_code == 200
-        assert any(item["file_path"] == data["file_path"] for item in list_resp.json())
+        list_body = list_resp.json()
+        assert list_body["limit"] == 24
+        assert list_body["offset"] == 0
+        assert list_body["total"] >= 1
+        assert isinstance(list_body["has_more"], bool)
+        assert any(
+            item["file_path"] == data["file_path"] for item in list_body["items"]
+        )
 
         del_resp = client.delete(f"/upload?file_path={data['file_path']}")
         assert del_resp.status_code == 204

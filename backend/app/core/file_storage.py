@@ -5,6 +5,8 @@ Handles saving uploaded files.
 """
 
 from collections.abc import Callable
+import mimetypes
+import os
 import tempfile
 from pathlib import Path
 from uuid import uuid4
@@ -171,12 +173,12 @@ def delete_file(
 
 def list_files(
     folder: UploadFolder | None = None,
-) -> list[dict]:
+    limit: int = 24,
+    offset: int = 0,
+) -> dict:
     """
-    List uploaded files, optionally filtered by folder.
+    List uploaded files with pagination, optionally filtered by folder.
     """
-
-    import mimetypes
 
     folders = (
         {folder.value: DIRECTORIES[folder.value]}
@@ -184,24 +186,50 @@ def list_files(
         else DIRECTORIES
     )
 
-    items: list[dict] = []
+    all_entries: list[tuple[str, os.DirEntry[str]]] = []
     for folder_name, directory in folders.items():
-        if not directory.exists():
+        try:
+            with os.scandir(directory) as scanner:
+                folder_entries = [
+                    entry
+                    for entry in scanner
+                    if not entry.name.startswith(".")
+                    and entry.is_file(follow_symlinks=False)
+                ]
+        except FileNotFoundError:
             continue
-        for entry in sorted(directory.iterdir()):
-            if not entry.is_file():
-                continue
-            file_path = str(entry)
-            content_type, _ = mimetypes.guess_type(entry.name)
-            items.append(
-                {
-                    "filename": entry.name,
-                    "file_path": file_path,
-                    "file_url": f"/{file_path}",
-                    "content_type": content_type or "application/octet-stream",
-                    "file_size": entry.stat().st_size,
-                    "folder": folder_name,
-                }
-            )
 
-    return items
+        folder_entries.sort(key=lambda entry: entry.name)
+        for entry in folder_entries:
+            all_entries.append((folder_name, entry))
+
+    total = len(all_entries)
+    page_entries = all_entries[offset : offset + limit]
+
+    items: list[dict] = []
+    for folder_name, entry in page_entries:
+        try:
+            file_size = entry.stat(follow_symlinks=False).st_size
+        except FileNotFoundError:
+            continue
+
+        file_path = entry.path
+        content_type, _ = mimetypes.guess_type(entry.name)
+        items.append(
+            {
+                "filename": entry.name,
+                "file_path": file_path,
+                "file_url": f"/{file_path}",
+                "content_type": content_type or "application/octet-stream",
+                "file_size": file_size,
+                "folder": folder_name,
+            }
+        )
+
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(items) < total,
+    }
