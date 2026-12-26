@@ -217,8 +217,8 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: null,
-      fieldErrors: null,
+      details: undefined,
+      fieldErrors: undefined,
     });
 
     return Promise.reject({
