@@ -5,8 +5,10 @@ Verify BaseRepository, OrderedRepository, FeaturedRepository inheritance,
 ordering, featured filtering, and eager load_options behavior.
 """
 
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
+
+from app.db.database import engine as app_engine
 
 from app.models.project import Project
 from app.models.project_highlight import ProjectHighlight
@@ -196,3 +198,59 @@ def test_skill_category_repository_ordering_and_eager_loading(
     assert [c.name for c in ordered] == ["Frontend", "Backend"]
     for category in ordered:
         assert "skills" not in inspect(category).unloaded
+
+
+def test_base_repository_delete_by_id_and_sqlite_foreign_keys(
+    db_session: Session,
+):
+    assert db_session.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+
+    if app_engine.dialect.name == "sqlite":
+        with app_engine.connect() as conn:
+            assert conn.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+
+    project_repo = ProjectRepository(db_session)
+    project = Project(
+        title="Direct Delete Project",
+        code_name="direct-delete-repo-project",
+        description="Repo delete_by_id test",
+        github_url="https://github.com/example/direct-delete",
+        status="active",
+        featured=False,
+        display_order=1,
+    )
+    project_repo.save(project)
+    project_id = project.id
+
+    db_session.add_all(
+        [
+            ProjectTechnology(technology="SQLite", project_id=project_id),
+            ProjectHighlight(highlight="Cascade check", project_id=project_id),
+        ]
+    )
+    db_session.commit()
+    db_session.expunge_all()
+
+    assert project_repo.delete_by_id(project_id) is True
+    assert project_repo.delete_by_id(project_id) is False
+    assert project_repo.find_by_id(project_id) is None
+
+    category_repo = SkillCategoryRepository(db_session)
+    category = SkillCategory(name="Direct Delete Category", display_order=1)
+    category_repo.save(category)
+    category_id = category.id
+
+    db_session.add(
+        Skill(
+            name="SQL",
+            proficiency=88,
+            display_order=1,
+            category_id=category_id,
+        )
+    )
+    db_session.commit()
+    db_session.expunge_all()
+
+    assert category_repo.delete_by_id(category_id) is True
+    assert category_repo.delete_by_id(category_id) is False
+    assert category_repo.find_by_id(category_id) is None

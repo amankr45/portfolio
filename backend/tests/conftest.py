@@ -43,6 +43,7 @@ os.environ.setdefault(
 
 from app.core.security import create_access_token
 from app.db.base import Base
+from app.db.database import enable_sqlite_foreign_keys
 from app.db.session import get_db
 from app.main import app
 
@@ -53,6 +54,8 @@ engine = create_engine(
         "check_same_thread": False,
     },
 )
+
+enable_sqlite_foreign_keys(engine)
 
 TestingSessionLocal = sessionmaker(
     bind=engine,

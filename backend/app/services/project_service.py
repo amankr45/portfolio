@@ -185,3 +185,20 @@ class ProjectService:
         self.repository.delete(
             project,
         )
+
+    def delete_by_id(
+        self,
+        project_id: int,
+    ) -> None:
+        """
+        Delete project by id.
+        """
+
+        deleted = self.repository.delete_by_id(
+            project_id,
+        )
+
+        if not deleted:
+            raise ResourceNotFoundException(
+                "Project not found."
+            )

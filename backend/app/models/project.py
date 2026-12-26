@@ -85,11 +85,13 @@ class Project(Base):
     technologies: Mapped[list["ProjectTechnology"]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
+        passive_deletes=True,
         lazy="selectin",
     )
 
     highlights: Mapped[list["ProjectHighlight"]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
+        passive_deletes=True,
         lazy="selectin",
     )

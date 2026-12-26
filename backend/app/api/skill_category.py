@@ -110,6 +110,4 @@ def delete_skill_category(
     Delete a skill category.
     """
 
-    category = service.find_by_id(category_id)
-
-    service.delete(category)
+    service.delete_by_id(category_id)

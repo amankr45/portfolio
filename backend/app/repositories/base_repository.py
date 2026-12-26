@@ -7,7 +7,7 @@ Provides common CRUD operations for all repositories.
 from collections.abc import Sequence
 from typing import Generic, TypeVar
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.base import ExecutableOption
 
@@ -129,6 +129,26 @@ class BaseRepository(
 
         self.db.delete(entity)
         self.db.commit()
+
+    def delete_by_id(
+        self,
+        entity_id: int,
+    ) -> bool:
+        """
+        Delete an entity by primary key without loading it.
+        """
+
+        stmt = (
+            delete(self.model)
+            .where(
+                self.model.id == entity_id,
+            )
+        )
+
+        result = self.db.execute(stmt)
+        self.db.commit()
+
+        return (result.rowcount or 0) > 0
 
 
 class OrderedRepository(
