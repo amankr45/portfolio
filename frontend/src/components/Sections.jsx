@@ -1,11 +1,10 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
-  Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin, AlertCircle, X, Check, Copy,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
-  Database, Container, Cloud
+  AlertCircle, Check, Cloud, Code2, Container, Copy, Database, Layers, GraduationCap, GitBranch, ExternalLink,
+  ArrowRight, Send, Mail, MapPin,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -13,8 +12,11 @@ import {
   getFieldErrors,
   isValidExternalUrl,
   normalizeCategoryKey,
+  normalizeStatusKey,
+  formatProjectStatus,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
+import CopyButton from "./CopyButton";
 import DecorativeIcon from "./DecorativeIcon";
 import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
@@ -64,21 +66,7 @@ const validateContactForm = (values) => {
   } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
     errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
   }
-
   return errors;
-};
-
-const getStatusSlug = (status = "") =>
-  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
-
-const formatProjectStatus = (status = "") => {
-  const normalized = getStatusSlug(status);
-  const labels = {
-    deployed: "Deployed",
-    active: "Active",
-    "in-dev": "In Dev",
-  };
-  return labels[normalized] || status.replace(/_/g, " ");
 };
 
 const iconMap = {
@@ -567,92 +555,95 @@ const Projects = ({ projectsData = [] }) => {
         </div>
       ) : (
         <div className="projects-grid">
-          {filteredProjects.map((project, i) => (
-            <article
-              key={project.id}
-              className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
-              style={{
-                "--reveal-y": "24px",
-                "--reveal-duration": "0.45s",
-                "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
-              }}
-            >
-              <ProjectCover
-                image={project.image}
-                title={project.title}
-                codeName={project.codeName}
-                variant="card"
-                decorative
-              />
+          {filteredProjects.map((project, i) => {
+            const statusKey = project.statusKey || normalizeStatusKey(project.status);
+            return (
+              <article
+                key={project.id}
+                className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+                style={{
+                  "--reveal-y": "24px",
+                  "--reveal-duration": "0.45s",
+                  "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+                }}
+              >
+                <ProjectCover
+                  image={project.image}
+                  title={project.title}
+                  codeName={project.codeName}
+                  variant="card"
+                  decorative
+                />
 
-              <div className="project-card-body">
-                <div className="project-card-header">
-                  <span className="project-codename">{project.codeName}</span>
-                  <div className="project-badges">
-                    {project.featured && (
-                      <span className="project-featured-badge">FEATURED</span>
+                <div className="project-card-body">
+                  <div className="project-card-header">
+                    <span className="project-codename">{project.codeName}</span>
+                    <div className="project-badges">
+                      {project.featured && (
+                        <span className="project-featured-badge">FEATURED</span>
+                      )}
+                      <span className={`project-status status-${statusKey}`}>
+                        <span className="status-indicator" />
+                        {formatProjectStatus(project.status)}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 className="project-title">
+                    <Link to={`/projects/${project.id}`} className="project-title-link">
+                      {project.title}
+                    </Link>
+                  </h3>
+                  <p className="project-desc">{project.description}</p>
+                  <ul className="project-highlights">
+                    {(project.highlights || []).map((h, j) => (
+                      <li key={j}>
+                        <DecorativeIcon icon={ChevronRight} size={12} className="hl-arrow" />
+                        {h}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="project-tech">
+                    {(project.techStack || []).map((t, j) => (
+                      <span key={j} className="tech-badge">{t}</span>
+                    ))}
+                  </div>
+                  <div className="project-links">
+                    <AccessibleLink
+                      to={`/projects/${project.id}`}
+                      icon={<ArrowRight size={14} />}
+                      iconPosition="end"
+                      srSuffix={project.title ? `for ${project.title}` : undefined}
+                      className="project-link details"
+                    >
+                      View Details
+                    </AccessibleLink>
+                    {isValidExternalUrl(project.github) && (
+                      <AccessibleLink
+                        href={project.github}
+                        external
+                        icon={<GitHubIcon size={15} />}
+                        srSuffix={project.title ? `for ${project.title}` : undefined}
+                        className="project-link"
+                      >
+                        Source
+                      </AccessibleLink>
                     )}
-                    <span className={`project-status status-${getStatusSlug(project.status)}`}>
-                      <span className="status-indicator" />
-                      {formatProjectStatus(project.status)}
-                    </span>
+                    {isValidExternalUrl(project.live) && (
+                      <AccessibleLink
+                        href={project.live}
+                        external
+                        icon={<ExternalLink size={15} />}
+                        srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                        className="project-link live"
+                      >
+                        LIVE
+                      </AccessibleLink>
+                    )}
                   </div>
                 </div>
-                <h3 className="project-title">
-                  <Link to={`/projects/${project.id}`} className="project-title-link">
-                    {project.title}
-                  </Link>
-                </h3>
-                <p className="project-desc">{project.description}</p>
-                <ul className="project-highlights">
-                  {(project.highlights || []).map((h, j) => (
-                    <li key={j}>
-                      <DecorativeIcon icon={ChevronRight} size={12} className="hl-arrow" />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-                <div className="project-tech">
-                  {(project.techStack || []).map((t, j) => (
-                    <span key={j} className="tech-badge">{t}</span>
-                  ))}
-                </div>
-                <div className="project-links">
-                  <AccessibleLink
-                    to={`/projects/${project.id}`}
-                    icon={<ArrowRight size={14} />}
-                    iconPosition="end"
-                    srSuffix={project.title ? `for ${project.title}` : undefined}
-                    className="project-link details"
-                  >
-                    VIEW DETAILS
-                  </AccessibleLink>
-                  {isValidExternalUrl(project.github) && (
-                    <AccessibleLink
-                      href={project.github}
-                      external
-                      icon={<GitHubIcon size={15} />}
-                      srSuffix={project.title ? `for ${project.title}` : undefined}
-                      className="project-link"
-                    >
-                      SOURCE
-                    </AccessibleLink>
-                  )}
-                  {isValidExternalUrl(project.live) && (
-                    <AccessibleLink
-                      href={project.live}
-                      external
-                      icon={<ExternalLink size={15} />}
-                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                      className="project-link live"
-                    >
-                      LIVE
-                    </AccessibleLink>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
@@ -760,48 +751,16 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const copyTimersRef = useRef({});
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [copyStatus, setCopyStatus] = useState({ card: "idle", banner: "idle" });
-
-  useEffect(() => {
-    const timers = copyTimersRef.current;
-    return () => {
-      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
-    };
-  }, []);
-
-  const setTransientCopyStatus = (source, status, durationMs) => {
-    if (copyTimersRef.current[source]) {
-      clearTimeout(copyTimersRef.current[source]);
-    }
-    setCopyStatus((prev) => ({ ...prev, [source]: status }));
-    copyTimersRef.current[source] = setTimeout(() => {
-      setCopyStatus((prev) => ({ ...prev, [source]: "idle" }));
-    }, durationMs);
-  };
-
-  const handleCopyEmail = async (source) => {
-    const email = personalInfo?.email;
-    if (!email || !navigator?.clipboard?.writeText) {
-      setTransientCopyStatus(source, "unavailable", 4000);
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(email);
-      setTransientCopyStatus(source, "copied", 2000);
-    } catch {
-      setTransientCopyStatus(source, "unavailable", 4000);
-    }
-  };
+  const [copyUnavailable, setCopyUnavailable] = useState({ card: false, banner: false });
 
   const handleFieldChange = (field, value) => {
+    if (error) setError(null);
     setForm((prev) => ({ ...prev, [field]: value }));
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
@@ -871,18 +830,22 @@ const Contact = ({ personalInfo }) => {
                 >
                   <span>{personalInfo.email}</span>
                 </AccessibleLink>
-                <button
-                  type="button"
+                <CopyButton
+                  value={personalInfo?.email}
+                  idleLabel="COPY_EMAIL"
+                  copiedLabel="COPIED"
+                  idleIcon={<Copy size={14} />}
+                  copiedIcon={<Check size={14} />}
+                  successMessage="Email address copied to clipboard."
+                  errorMessage={`Clipboard unavailable — click the email link or copy ${personalInfo?.email || "the email address"} manually.`}
                   className="copy-email-btn"
-                  onClick={() => handleCopyEmail("card")}
-                  aria-label="Copy email address"
-                >
-                  {copyStatus.card === "copied" ? <DecorativeIcon icon={Check} size={14} /> : <DecorativeIcon icon={Copy} size={14} />}
-                  <span>{copyStatus.card === "copied" ? "COPIED" : "COPY_EMAIL"}</span>
-                </button>
+                  onStatusChange={(status) =>
+                    setCopyUnavailable((prev) => ({ ...prev, card: status === "error" }))
+                  }
+                />
               </div>
-              {copyStatus.card === "unavailable" && (
-                <p className="copy-fallback-hint" role="status">
+              {copyUnavailable.card && (
+                <p className="copy-fallback-hint">
                   Clipboard unavailable — click the email link or copy {personalInfo.email} manually.
                 </p>
               )}
@@ -932,24 +895,31 @@ const Contact = ({ personalInfo }) => {
                       <span>{error}</span>
                     </div>
                     <div className="form-banner-actions">
-                      <button
-                        type="button"
+                      <CopyButton
+                        value={personalInfo?.email}
+                        idleLabel="Copy email"
+                        copiedLabel="Copied!"
+                        successMessage="Email address copied to clipboard."
+                        errorMessage={`Clipboard unavailable — email ${personalInfo?.email || "the email address"} directly.`}
                         className="banner-copy-btn"
-                        onClick={() => handleCopyEmail("banner")}
-                      >
-                        {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
-                      </button>
+                        onStatusChange={(status) =>
+                          setCopyUnavailable((prev) => ({ ...prev, banner: status === "error" }))
+                        }
+                      />
                       <button
                         type="button"
                         className="banner-dismiss-btn"
-                        onClick={() => setError(null)}
+                        onClick={() => {
+                          setError(null);
+                          setCopyUnavailable((prev) => ({ ...prev, banner: false }));
+                        }}
                         aria-label="Dismiss error banner"
                       >
                         <DecorativeIcon icon={X} size={16} />
                       </button>
                     </div>
                   </div>
-                  {copyStatus.banner === "unavailable" && (
+                  {copyUnavailable.banner && (
                     <p className="copy-fallback-hint">
                       Clipboard unavailable — email{" "}
                       <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
@@ -981,7 +951,7 @@ const Contact = ({ personalInfo }) => {
                 required
               />
               {fieldErrors.name && (
-                <p id="contact-name-error" className="field-error" role="alert">
+                <p id="contact-name-error" className="field-error">
                   {fieldErrors.name}
                 </p>
               )}
@@ -1002,7 +972,7 @@ const Contact = ({ personalInfo }) => {
                 required
               />
               {fieldErrors.email && (
-                <p id="contact-email-error" className="field-error" role="alert">
+                <p id="contact-email-error" className="field-error">
                   {fieldErrors.email}
                 </p>
               )}
@@ -1025,7 +995,7 @@ const Contact = ({ personalInfo }) => {
               required
             />
             {fieldErrors.subject && (
-              <p id="contact-subject-error" className="field-error" role="alert">
+              <p id="contact-subject-error" className="field-error">
                 {fieldErrors.subject}
               </p>
             )}
@@ -1048,7 +1018,7 @@ const Contact = ({ personalInfo }) => {
             />
             <div className="field-footer">
               {fieldErrors.message ? (
-                <p id="contact-message-error" className="field-error" role="alert">
+                <p id="contact-message-error" className="field-error">
                   {fieldErrors.message}
                 </p>
               ) : (
