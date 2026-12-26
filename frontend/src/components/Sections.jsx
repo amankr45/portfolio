@@ -4,8 +4,8 @@ import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
   ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
-  Database, Container, Cloud, Check, Copy, AlertCircle, X
+  ChevronRight, Braces, Server, Database, Container, Cloud, Wrench, Star, RotateCcw,
+  Check, Copy, AlertCircle, X
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -21,6 +21,7 @@ import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 
 // Frontend validation limits mirror ContactCreate in backend/app/schemas/contact.py
+const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 const CONTACT_FIELD_LIMITS = {
   name: { min: 2, max: 100 },
   subject: { min: 5, max: 255 },
@@ -449,10 +450,10 @@ const Projects = ({ projectsData = [] }) => {
   };
 
   return (
-    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
+    <section id="projects" tabIndex={-1} ref={ref} aria-labelledby="projects-heading" className="projects-section">
       <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
 
-      <div className="projects-filter-toolbar" aria-label="Project filters">
+      <section className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
           <span className="filter-label">TECH_STACK</span>
           <div className="filter-chips" role="group" aria-label="Filter by technology">
@@ -535,7 +536,7 @@ const Projects = ({ projectsData = [] }) => {
             )}
           </div>
         </div>
-      </div>
+      </section>
 
       {filteredProjects.length === 0 ? (
         <div className="projects-empty-state">
@@ -588,7 +589,7 @@ const Projects = ({ projectsData = [] }) => {
                       )}
                       <span className={`project-status status-${statusKey}`}>
                         <span className="status-indicator" />
-                        {formatProjectStatus(project.status)}
+                        {project.status}
                       </span>
                     </div>
                   </div>
@@ -735,7 +736,7 @@ const Achievements = ({ achievementsData }) => {
                   {issuer && <span className="ach-issuer">{issuer}</span>}
                 </div>
               )}
-              <h4 className="ach-title">{a.title}</h4>
+              <h3 className="ach-title">{a.title}</h3>
               <p className="ach-desc">{a.description}</p>
             </div>
           );
@@ -745,11 +746,8 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
-const CONTACT_FIELDS = ["name", "email", "subject", "message"];
-
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
