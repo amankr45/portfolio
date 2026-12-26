@@ -10,16 +10,65 @@
  * - Development debug logging
  */
 
-export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+export const API_BASE_URL = import.meta.env?.VITE_BACKEND_URL || 'http://localhost:8000';
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
-const buildUrl = (url) => {
-  if (/^https?:\/\//i.test(url)) {
+const appendQueryParams = (url, params) => {
+  if (!params) {
     return url;
   }
+
+  const searchParams = new URLSearchParams();
+
+  if (params instanceof URLSearchParams) {
+    for (const [key, value] of params.entries()) {
+      if (value !== undefined && value !== null) {
+        searchParams.append(key, value);
+      }
+    }
+  } else if (typeof params === 'object') {
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null) {
+        continue;
+      }
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          if (item !== undefined && item !== null) {
+            searchParams.append(key, String(item));
+          }
+        }
+      } else {
+        searchParams.append(key, String(value));
+      }
+    }
+  }
+
+  const queryString = searchParams.toString();
+  if (!queryString) {
+    return url;
+  }
+
+  const hashIndex = url.indexOf('#');
+  const baseWithoutHash = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+  const separator =
+    baseWithoutHash.endsWith('?') || baseWithoutHash.endsWith('&')
+      ? ''
+      : baseWithoutHash.includes('?')
+        ? '&'
+        : '?';
+
+  return `${baseWithoutHash}${separator}${queryString}${hash}`;
+};
+
+const buildUrl = (url, params) => {
+  const urlWithParams = appendQueryParams(url, params);
+  if (/^https?:\/\//i.test(urlWithParams)) {
+    return urlWithParams;
+  }
   const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
-  const path = url.startsWith('/') ? url : `/${url}`;
+  const path = urlWithParams.startsWith('/') ? urlWithParams : `/${urlWithParams}`;
   return `${base}${path}`;
 };
 
@@ -98,13 +147,14 @@ const normalizeHeaders = (customHeaders, isFormData) => {
 
 const request = async (method, url, data, config = {}) => {
   const upperMethod = method.toUpperCase();
-  const fullUrl = buildUrl(url);
+  const requestUrl = appendQueryParams(url, config.params);
+  const fullUrl = buildUrl(url, config.params);
   const timeout = config.timeout ?? DEFAULT_TIMEOUT;
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
   const headers = normalizeHeaders(config.headers, isFormData);
 
-  if (import.meta.env.DEV) {
-    console.debug(`[API] ${upperMethod} ${url}`);
+  if (import.meta.env?.DEV) {
+    console.debug(`[API] ${upperMethod} ${requestUrl}`);
   }
 
   const controller = new AbortController();
@@ -185,8 +235,8 @@ const request = async (method, url, data, config = {}) => {
       });
     }
 
-    if (import.meta.env.DEV) {
-      console.debug(`[API] Response ${response.status} from ${url}`);
+    if (import.meta.env?.DEV) {
+      console.debug(`[API] Response ${response.status} from ${requestUrl}`);
     }
 
     return {
@@ -202,8 +252,8 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: undefined,
-      fieldErrors: undefined,
+      details: null,
+      fieldErrors: null,
     });
 
     return Promise.reject({
@@ -227,6 +277,7 @@ const apiClient = {
   get: (url, config) => request('GET', url, undefined, config),
   post: (url, data, config) => request('POST', url, data, config),
   put: (url, data, config) => request('PUT', url, data, config),
+  patch: (url, data, config) => request('PATCH', url, data, config),
   delete: (url, config) => request('DELETE', url, undefined, config),
 };
 

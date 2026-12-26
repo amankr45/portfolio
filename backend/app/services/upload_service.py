@@ -263,7 +263,6 @@ class UploadService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty.",
             )
-
         validator = CONTENT_VALIDATORS[expected_content_type]
 
         def _validate_streamed_file(temp_path: Path, total_bytes: int) -> None:

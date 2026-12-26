@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
@@ -16,6 +16,7 @@ import {
   normalizeStatusKey,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
+import CopyButton from "./CopyButton";
 import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 
@@ -65,7 +66,6 @@ const validateContactForm = (values) => {
   } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
     errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
   }
-
   return errors;
 };
 
@@ -748,48 +748,16 @@ const Achievements = ({ achievementsData }) => {
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [copyStatus, setCopyStatus] = useState({ card: "idle", banner: "idle" });
-
-  useEffect(() => {
-    const timers = copyTimersRef.current;
-    return () => {
-      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
-    };
-  }, []);
-
-  const setTransientCopyStatus = (source, status, durationMs) => {
-    if (copyTimersRef.current[source]) {
-      clearTimeout(copyTimersRef.current[source]);
-    }
-    setCopyStatus((prev) => ({ ...prev, [source]: status }));
-    copyTimersRef.current[source] = setTimeout(() => {
-      setCopyStatus((prev) => ({ ...prev, [source]: "idle" }));
-    }, durationMs);
-  };
-
-  const handleCopyEmail = async (source) => {
-    const email = personalInfo?.email;
-    if (!email || !navigator?.clipboard?.writeText) {
-      setTransientCopyStatus(source, "unavailable", 4000);
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(email);
-      setTransientCopyStatus(source, "copied", 2000);
-    } catch {
-      setTransientCopyStatus(source, "unavailable", 4000);
-    }
-  };
+  const [copyUnavailable, setCopyUnavailable] = useState({ card: false, banner: false });
 
   const handleFieldChange = (field, value) => {
+    if (error) setError(null);
     setForm((prev) => ({ ...prev, [field]: value }));
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
@@ -859,18 +827,22 @@ const Contact = ({ personalInfo }) => {
                 >
                   <span>{personalInfo.email}</span>
                 </AccessibleLink>
-                <button
-                  type="button"
+                <CopyButton
+                  value={personalInfo?.email}
+                  idleLabel="COPY_EMAIL"
+                  copiedLabel="COPIED"
+                  idleIcon={<Copy size={14} />}
+                  copiedIcon={<Check size={14} />}
+                  successMessage="Email address copied to clipboard."
+                  errorMessage={`Clipboard unavailable — click the email link or copy ${personalInfo?.email || "the email address"} manually.`}
                   className="copy-email-btn"
-                  onClick={() => handleCopyEmail("card")}
-                  aria-label="Copy email address"
-                >
-                  {copyStatus.card === "copied" ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copyStatus.card === "copied" ? "COPIED" : "COPY_EMAIL"}</span>
-                </button>
+                  onStatusChange={(status) =>
+                    setCopyUnavailable((prev) => ({ ...prev, card: status === "error" }))
+                  }
+                />
               </div>
-              {copyStatus.card === "unavailable" && (
-                <p className="copy-fallback-hint" role="status">
+              {copyUnavailable.card && (
+                <p className="copy-fallback-hint">
                   Clipboard unavailable — click the email link or copy {personalInfo.email} manually.
                 </p>
               )}
@@ -920,24 +892,31 @@ const Contact = ({ personalInfo }) => {
                       <span>{error}</span>
                     </div>
                     <div className="form-banner-actions">
-                      <button
-                        type="button"
+                      <CopyButton
+                        value={personalInfo?.email}
+                        idleLabel="Copy email"
+                        copiedLabel="Copied!"
+                        successMessage="Email address copied to clipboard."
+                        errorMessage={`Clipboard unavailable — email ${personalInfo?.email || "the email address"} directly.`}
                         className="banner-copy-btn"
-                        onClick={() => handleCopyEmail("banner")}
-                      >
-                        {copyStatus.banner === "copied" ? "Copied!" : "Copy email"}
-                      </button>
+                        onStatusChange={(status) =>
+                          setCopyUnavailable((prev) => ({ ...prev, banner: status === "error" }))
+                        }
+                      />
                       <button
                         type="button"
                         className="banner-dismiss-btn"
-                        onClick={() => setError(null)}
+                        onClick={() => {
+                          setError(null);
+                          setCopyUnavailable((prev) => ({ ...prev, banner: false }));
+                        }}
                         aria-label="Dismiss error banner"
                       >
                         <X size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
-                  {copyStatus.banner === "unavailable" && (
+                  {copyUnavailable.banner && (
                     <p className="copy-fallback-hint">
                       Clipboard unavailable — email{" "}
                       <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
@@ -969,7 +948,7 @@ const Contact = ({ personalInfo }) => {
                 required
               />
               {fieldErrors.name && (
-                <p id="contact-name-error" className="field-error" role="alert">
+                <p id="contact-name-error" className="field-error">
                   {fieldErrors.name}
                 </p>
               )}
@@ -990,7 +969,7 @@ const Contact = ({ personalInfo }) => {
                 required
               />
               {fieldErrors.email && (
-                <p id="contact-email-error" className="field-error" role="alert">
+                <p id="contact-email-error" className="field-error">
                   {fieldErrors.email}
                 </p>
               )}
@@ -1013,7 +992,7 @@ const Contact = ({ personalInfo }) => {
               required
             />
             {fieldErrors.subject && (
-              <p id="contact-subject-error" className="field-error" role="alert">
+              <p id="contact-subject-error" className="field-error">
                 {fieldErrors.subject}
               </p>
             )}
@@ -1036,7 +1015,7 @@ const Contact = ({ personalInfo }) => {
             />
             <div className="field-footer">
               {fieldErrors.message ? (
-                <p id="contact-message-error" className="field-error" role="alert">
+                <p id="contact-message-error" className="field-error">
                   {fieldErrors.message}
                 </p>
               ) : (
