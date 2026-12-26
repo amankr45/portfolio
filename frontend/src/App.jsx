@@ -3,15 +3,14 @@ import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
-import ProjectDetail from "./components/ProjectDetail";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NotFound from "./components/NotFound";
-import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 
+const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
@@ -25,11 +24,6 @@ const RouteFallback = () => (
     </div>
   </main>
 );
-
-const getFallbackPortfolioData = () => ({
-  ...adaptPortfolioResponse(null),
-  socialLinksData: mockData.socialLinksData,
-});
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -56,7 +50,7 @@ const PortfolioProvider = ({ children }) => {
       setIsOffline(true);
 
       // Fallback to mock data
-      setData(getFallbackPortfolioData());
+      setData(adaptPortfolioResponse(null));
     } finally {
       setLoading(false);
       setRetrying(false);
@@ -208,10 +202,12 @@ const AppRoutes = () => {
   if (isPublicPortfolioPath(location.pathname)) {
     return (
       <PortfolioProvider>
-        <Routes>
-          <Route path="/projects/:id" element={<ProjectDetail />} />
-          <Route path="/" element={<Portfolio />} />
-        </Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/projects/:id" element={<ProjectDetail />} />
+            <Route path="/" element={<Portfolio />} />
+          </Routes>
+        </Suspense>
       </PortfolioProvider>
     );
   }

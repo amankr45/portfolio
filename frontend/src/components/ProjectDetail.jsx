@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "../utils/router";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -12,6 +11,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Header } from "./Header";
+import CopyButton from "./CopyButton";
+import LoadingStatus from "./LoadingStatus";
 import ProjectCover from "./ProjectCover";
 import { usePortfolio } from "../context/portfolioContext";
 import { getProjectById } from "../api";
@@ -61,8 +62,8 @@ const ProjectDetail = () => {
     error: null,
   });
   const [retryNonce, setRetryNonce] = useState(0);
-  const [copyStatus, setCopyStatus] = useState("idle");
-  const copyTimerRef = useRef(null);
+  const [copyState, setCopyState] = useState({ id: null, status: "idle" });
+  const copyStatus = copyState.id === id ? copyState.status : "idle";
   const defaultTitleRef = useRef(
     typeof document !== "undefined" && document.title
       ? document.title
@@ -72,20 +73,6 @@ const ProjectDetail = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [id]);
-
-  useEffect(() => {
-    if (copyTimerRef.current) {
-      clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = null;
-    }
-    setCopyStatus("idle");
-  }, [id]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const originalTitle = defaultTitleRef.current;
@@ -179,53 +166,6 @@ const ProjectDetail = () => {
       ? projectsList[currentIndex + 1]
       : null;
 
-  const setTransientCopyStatus = useCallback((status, durationMs) => {
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    setCopyStatus(status);
-    copyTimerRef.current = setTimeout(() => {
-      setCopyStatus("idle");
-      copyTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const handleCopyLink = async () => {
-    const shareUrl = window.location.href;
-    let succeeded = false;
-
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        succeeded = true;
-      } catch {
-        succeeded = false;
-      }
-    } else {
-      let textarea = null;
-      try {
-        textarea = document.createElement("textarea");
-        textarea.value = shareUrl;
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "absolute";
-        textarea.style.left = "-9999px";
-        document.body.appendChild(textarea);
-        textarea.select();
-        succeeded = Boolean(document.execCommand?.("copy"));
-      } catch {
-        succeeded = false;
-      } finally {
-        if (textarea?.parentNode) {
-          textarea.parentNode.removeChild(textarea);
-        }
-      }
-    }
-
-    if (succeeded) {
-      setTransientCopyStatus("copied", 2000);
-    } else {
-      setTransientCopyStatus("unavailable", 4000);
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="portfolio-app project-detail-page">
@@ -235,13 +175,9 @@ const ProjectDetail = () => {
           id="main-content"
           tabIndex={-1}
           className="project-detail-main project-detail-centered"
+          aria-busy="true"
         >
-          <div className="loader" role="status" aria-live="polite" aria-busy="true">
-            <span className="loader-text">LOADING_PROJECT_DATA</span>
-            <div className="loader-bar" aria-hidden="true">
-              <div className="loader-bar-fill" />
-            </div>
-          </div>
+          <LoadingStatus label="LOADING_PROJECT_DATA" />
         </main>
       </div>
     );
@@ -344,12 +280,6 @@ const ProjectDetail = () => {
   const hasValidGithub = isValidExternalUrl(project.github);
   const hasValidLive = isValidExternalUrl(project.live);
   const statusClass = getStatusClassName(project.status);
-  const copyLiveMessage =
-    copyStatus === "copied"
-      ? "Project link copied to clipboard."
-      : copyStatus === "unavailable"
-        ? "Clipboard unavailable. Copy the URL from your browser address bar."
-        : "";
 
   return (
     <div className="portfolio-app project-detail-page">
@@ -369,41 +299,27 @@ const ProjectDetail = () => {
           </Link>
 
           <div className="project-detail-controls">
-            <div className="project-detail-copy-wrap">
-              <button
-                type="button"
-                className={`copy-link-btn ${copyStatus === "copied" ? "copied" : ""} ${
-                  copyStatus === "unavailable" ? "unavailable" : ""
-                }`.trim()}
-                onClick={handleCopyLink}
-              >
-                {copyStatus === "copied" ? (
-                  <Check size={15} aria-hidden="true" />
-                ) : copyStatus === "unavailable" ? (
-                  <AlertCircle size={15} aria-hidden="true" />
-                ) : (
-                  <Link2 size={15} aria-hidden="true" />
-                )}
-                <span>
-                  {copyStatus === "copied"
-                    ? "COPIED!"
-                    : copyStatus === "unavailable"
-                      ? "COPY UNAVAILABLE"
-                      : "COPY LINK"}
-                </span>
-              </button>
-              <span className="sr-only" role="status" aria-live="polite">
-                {copyLiveMessage}
-              </span>
-            </div>
+            <CopyButton
+              key={id}
+              value={() => window.location.href}
+              idleLabel="COPY LINK"
+              copiedLabel="COPIED!"
+              idleIcon={<Link2 size={15} />}
+              copiedIcon={<Check size={15} />}
+              successMessage="Project link copied to clipboard."
+              errorMessage="Unable to copy project link. Clipboard is unavailable."
+              className={`copy-link-btn${copyStatus === "error" ? " unavailable" : ""}`}
+              copiedClassName="copied"
+              onStatusChange={(nextStatus) => setCopyState({ id, status: nextStatus })}
+            />
 
             <span className={`project-status project-detail-status ${statusClass}`}>
               <span className="status-indicator" />
               <span>{project.status}</span>
             </span>
           </div>
-          {copyStatus === "unavailable" && (
-            <p className="copy-fallback-hint project-copy-fallback-hint" role="status">
+          {copyStatus === "error" && (
+            <p className="copy-fallback-hint project-copy-fallback-hint">
               Clipboard unavailable — copy the link directly from your browser address bar.
             </p>
           )}
