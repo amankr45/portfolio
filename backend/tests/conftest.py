@@ -57,6 +57,7 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(
     bind=engine,
     autoflush=False,
+    expire_on_commit=False,
 )
 
 

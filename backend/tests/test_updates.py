@@ -4,6 +4,8 @@ Tests for REST Update Endpoints, Skill Delete, Contact Patch, and File Uploads.
 
 from io import BytesIO
 
+from sqlalchemy import event
+
 from tests.factories.achievement_factory import achievement_factory
 from tests.factories.certificate_factory import certificate_factory
 from tests.factories.contact_factory import contact_factory
@@ -71,6 +73,175 @@ class TestProjectUpdate:
     def test_patch_missing_project_returns_404(self, client):
         response = client.patch("/projects/99999", json={"title": "Missing Project"})
         assert response.status_code == 404
+
+    def test_patch_title_only_with_unchanged_children_query_count_and_stable_ids(
+        self,
+        client,
+        db_session,
+    ):
+        payload = project_factory(
+            code_name="PROJECT_BENCH",
+            technologies=[
+                {"technology": "Python"},
+                {"technology": "FastAPI"},
+                {"technology": "SQLAlchemy"},
+                {"technology": "React"},
+                {"technology": "PostgreSQL"},
+            ],
+            highlights=[
+                {"highlight": "Sub-50ms API responses"},
+                {"highlight": "Repository pattern"},
+                {"highlight": "Automated CI/CD"},
+                {"highlight": "Dockerized deployment"},
+            ],
+        )
+        created = client.post("/projects", json=payload)
+        assert created.status_code == 201
+        created_data = created.json()
+        project_id = created_data["id"]
+        original_tech_ids = [t["id"] for t in created_data["technologies"]]
+        original_highlight_ids = [h["id"] for h in created_data["highlights"]]
+
+        executed_sql: list[str] = []
+        bind = db_session.get_bind()
+
+        def capture_sql(conn, cursor, statement, parameters, context, executemany):
+            executed_sql.append(statement.strip())
+
+        event.listen(bind, "before_cursor_execute", capture_sql)
+        try:
+            full_patch_payload = {
+                **payload,
+                "title": "Updated Benchmark Title",
+            }
+            response = client.patch(
+                f"/projects/{project_id}",
+                json=full_patch_payload,
+            )
+        finally:
+            event.remove(bind, "before_cursor_execute", capture_sql)
+
+        assert response.status_code == 200
+        updated_data = response.json()
+        assert updated_data["title"] == "Updated Benchmark Title"
+        assert [t["id"] for t in updated_data["technologies"]] == original_tech_ids
+        assert [h["id"] for h in updated_data["highlights"]] == original_highlight_ids
+        assert len(executed_sql) <= 4, f"Expected <= 4 SQL statements, got {len(executed_sql)}: {executed_sql}"
+        assert sum(1 for sql in executed_sql if sql.upper().startswith("SELECT")) == 3
+        assert sum(1 for sql in executed_sql if sql.upper().startswith("UPDATE")) == 1
+        assert not any(
+            sql.upper().startswith(("INSERT", "DELETE")) for sql in executed_sql
+        ), f"Unexpected INSERT/DELETE statements: {executed_sql}"
+
+    def test_patch_incremental_child_edits_preserve_untouched_ids(
+        self,
+        client,
+        db_session,
+    ):
+        payload = project_factory(
+            code_name="PROJECT_DIFF_CHILDREN",
+            technologies=[
+                {"technology": "Python"},
+                {"technology": "FastAPI"},
+                {"technology": "React"},
+            ],
+            highlights=[
+                {"highlight": "First highlight"},
+                {"highlight": "Second highlight"},
+                {"highlight": "Third highlight"},
+            ],
+        )
+        created = client.post("/projects", json=payload)
+        assert created.status_code == 201
+        created_data = created.json()
+        project_id = created_data["id"]
+        tech_ids_by_name = {t["technology"]: t["id"] for t in created_data["technologies"]}
+        original_highlight_ids = [h["id"] for h in created_data["highlights"]]
+
+        executed_sql: list[str] = []
+        bind = db_session.get_bind()
+
+        def capture_sql(conn, cursor, statement, parameters, context, executemany):
+            executed_sql.append(statement.strip())
+
+        # Add one technology and edit one highlight in place
+        event.listen(bind, "before_cursor_execute", capture_sql)
+        try:
+            response = client.patch(
+                f"/projects/{project_id}",
+                json={
+                    "technologies": [
+                        {"technology": "Python"},
+                        {"technology": "FastAPI"},
+                        {"technology": "React"},
+                        {"technology": "Docker"},
+                    ],
+                    "highlights": [
+                        {"highlight": "First highlight"},
+                        {"highlight": "Second highlight updated"},
+                        {"highlight": "Third highlight"},
+                    ],
+                },
+            )
+        finally:
+            event.remove(bind, "before_cursor_execute", capture_sql)
+
+        assert response.status_code == 200
+        data = response.json()
+        assert [t["technology"] for t in data["technologies"]] == [
+            "Python",
+            "FastAPI",
+            "React",
+            "Docker",
+        ]
+        # Existing technologies retain their IDs
+        for tech in data["technologies"][:3]:
+            assert tech["id"] == tech_ids_by_name[tech["technology"]]
+        # All highlights retain their IDs (in-place update)
+        assert [h["id"] for h in data["highlights"]] == original_highlight_ids
+        assert [h["highlight"] for h in data["highlights"]] == [
+            "First highlight",
+            "Second highlight updated",
+            "Third highlight",
+        ]
+        assert sum(1 for sql in executed_sql if sql.upper().startswith("INSERT")) == 1
+        assert sum(1 for sql in executed_sql if sql.upper().startswith("UPDATE")) == 1
+        assert not any(sql.upper().startswith("DELETE") for sql in executed_sql)
+
+        # Remove one technology and one trailing highlight
+        executed_sql.clear()
+        event.listen(bind, "before_cursor_execute", capture_sql)
+        try:
+            response2 = client.patch(
+                f"/projects/{project_id}",
+                json={
+                    "technologies": [
+                        {"technology": "Python"},
+                        {"technology": "React"},
+                        {"technology": "Docker"},
+                    ],
+                    "highlights": [
+                        {"highlight": "First highlight"},
+                        {"highlight": "Second highlight updated"},
+                    ],
+                },
+            )
+        finally:
+            event.remove(bind, "before_cursor_execute", capture_sql)
+
+        assert response2.status_code == 200
+        data2 = response2.json()
+        assert [t["technology"] for t in data2["technologies"]] == [
+            "Python",
+            "React",
+            "Docker",
+        ]
+        assert data2["technologies"][0]["id"] == tech_ids_by_name["Python"]
+        assert data2["technologies"][1]["id"] == tech_ids_by_name["React"]
+        assert [h["id"] for h in data2["highlights"]] == original_highlight_ids[:2]
+        assert sum(1 for sql in executed_sql if sql.upper().startswith("DELETE")) == 2
+        assert not any(sql.upper().startswith("INSERT") for sql in executed_sql)
+        assert not any(sql.upper().startswith("UPDATE") for sql in executed_sql)
 
 
 class TestSkillAndCategoryUpdates:

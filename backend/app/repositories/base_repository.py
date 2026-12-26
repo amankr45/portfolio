@@ -113,9 +113,7 @@ class BaseRepository(
         Update an entity.
         """
 
-        self.db.flush()
         self.db.commit()
-        self.db.refresh(entity)
 
         return entity
 

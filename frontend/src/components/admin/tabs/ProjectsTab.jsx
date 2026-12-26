@@ -197,8 +197,18 @@ export default function ProjectsTab({ notify }) {
         await loadProjects(res.data?.id);
       } else {
         const res = await updateProject(selectedId, payload);
+        const updatedProject = res.data;
         notify('Project updated successfully.');
-        await loadProjects(res.data?.id || selectedId);
+        if (updatedProject) {
+          setProjects((prev) =>
+            prev
+              .map((p) => (p.id === updatedProject.id ? updatedProject : p))
+              .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+          );
+          setSelectedId(updatedProject.id);
+          setIsNew(false);
+          setForm(mapProjectToForm(updatedProject));
+        }
       }
     } catch (err) {
       notify(err?.message || 'Failed to save project.', 'error');
