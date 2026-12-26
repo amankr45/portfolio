@@ -2,9 +2,10 @@ import React, { useState, useRef, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
-  AlertCircle, Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Check, Cloud, Container, Copy, Database, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
+  Code2, Layers, GraduationCap, GitBranch, ExternalLink,
+  ArrowRight, Send, Mail, MapPin,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
+  Database, Container, Cloud, Check, Copy, AlertCircle, X
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -65,19 +66,6 @@ const validateContactForm = (values) => {
     errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
   }
   return errors;
-};
-
-const getStatusSlug = (status = "") =>
-  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
-
-const formatProjectStatus = (status = "") => {
-  const normalized = getStatusSlug(status);
-  const labels = {
-    deployed: "Deployed",
-    active: "Active",
-    "in-dev": "In Dev",
-  };
-  return labels[normalized] || status.replace(/_/g, " ");
 };
 
 const iconMap = {
@@ -573,7 +561,8 @@ const Projects = ({ projectsData = [] }) => {
                 key={project.id}
                 className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
                 style={{
-                  "--reveal-duration": "0.4s",
+                  "--reveal-y": "24px",
+                  "--reveal-duration": "0.45s",
                   "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
                 }}
               >
@@ -760,6 +749,7 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
+  const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
