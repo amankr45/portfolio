@@ -46,6 +46,7 @@ export {
   createSocialLink,
   updateSocialLink,
   deleteSocialLink,
+  getContactSummary,
   getContacts,
   createContact,
   updateContact,

@@ -206,4 +206,9 @@ export const achievementsData = [
   },
 ];
 
+export const experiencesData = [];
+
+export const educationsData = [];
+
+export const certificatesData = [];
 
