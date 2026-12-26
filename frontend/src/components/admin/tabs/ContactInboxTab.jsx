@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { deleteContact, getContacts, updateContact } from '../../../api';
+import ConfirmDialog from '../ConfirmDialog';
 
 const PAGE_SIZE = 50;
 
@@ -29,6 +30,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const loadContacts = useCallback(
     async (targetOffset = offset, targetStatus = statusFilter) => {
@@ -167,6 +169,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
       }
 
       notify('Message deleted.');
+      setConfirmDeleteOpen(false);
 
       if (remaining.length === 0 && offset > 0) {
         const targetOffset =
@@ -180,6 +183,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
       }
     } catch (err) {
       notify(err?.message || 'Failed to delete message.', 'error');
+      setConfirmDeleteOpen(false);
     } finally {
       setBusy(false);
     }
@@ -292,7 +296,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
               <button
                 type="button"
                 className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                onClick={handleDelete}
+                onClick={() => setConfirmDeleteOpen(true)}
                 disabled={busy}
               >
                 <Trash2 size={15} />
@@ -368,6 +372,19 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
           </>
         )}
       </main>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen && Boolean(active)}
+        variant="danger"
+        title={`Delete message "${active?.subject || 'Untitled'}"?`}
+        description={`This will permanently delete the contact message from ${active?.name || 'this sender'}${active?.email ? ` (${active.email})` : ''}. This action cannot be undone.`}
+        confirmLabel="Delete Message"
+        cancelLabel="Cancel"
+        loading={busy}
+        loadingLabel="Deleting..."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </>
   );
 }

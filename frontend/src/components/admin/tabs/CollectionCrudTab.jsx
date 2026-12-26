@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import FileUploadDropzone from '../FileUploadDropzone';
+import ConfirmDialog from '../ConfirmDialog';
+import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 
-export default function CollectionCrudTab({ config, notify }) {
+export default function CollectionCrudTab({ config, notify, onDirtyChange }) {
   const {
     title,
     singular,
@@ -21,7 +23,15 @@ export default function CollectionCrudTab({ config, notify }) {
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState(emptyItem);
+  const [baseline, setBaseline] = useState(emptyItem);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  const isDirty = useUnsavedChanges(form, baseline, {
+    enabled: !loading,
+    onDirtyChange,
+  });
 
   const normalizeForForm = (item) => {
     const next = { ...emptyItem };
@@ -48,21 +58,26 @@ export default function CollectionCrudTab({ config, notify }) {
       if (selectIdAfter) {
         const found = list.find((i) => i.id === selectIdAfter);
         if (found) {
+          const normalized = normalizeForForm(found);
           setIsNew(false);
           setSelectedId(found.id);
-          setForm(normalizeForForm(found));
+          setForm(normalized);
+          setBaseline(normalized);
           return;
         }
       }
 
       if (list.length > 0 && !isNew) {
         const current = list.find((i) => i.id === selectedId) || list[0];
+        const normalized = normalizeForForm(current);
         setSelectedId(current.id);
-        setForm(normalizeForForm(current));
+        setForm(normalized);
+        setBaseline(normalized);
       } else if (list.length === 0) {
         setIsNew(true);
         setSelectedId(null);
         setForm(emptyItem);
+        setBaseline(emptyItem);
       }
     } catch (err) {
       notify(err?.message || `Failed to load ${title.toLowerCase()}.`, 'error');
@@ -89,26 +104,52 @@ export default function CollectionCrudTab({ config, notify }) {
     );
   }, [items, search, getRowTitle, getRowCode]);
 
-  const handleSelect = (item) => {
+  const applySelect = (item) => {
+    const normalized = normalizeForForm(item);
     setIsNew(false);
     setSelectedId(item.id);
-    setForm(normalizeForForm(item));
+    setForm(normalized);
+    setBaseline(normalized);
+  };
+
+  const handleSelect = (item) => {
+    if (!isNew && selectedId === item.id) return;
+    if (isDirty) {
+      setPendingAction({
+        title: `Discard unsaved ${singular.toLowerCase()} edits?`,
+        description: `Switching to "${getRowTitle(item) || singular}" will discard your unsaved changes.`,
+        confirmLabel: 'Discard & Switch',
+        action: () => applySelect(item),
+      });
+      return;
+    }
+    applySelect(item);
+  };
+
+  const applyNew = () => {
+    const nextForm = { ...emptyItem, display_order: items.length };
+    setIsNew(true);
+    setSelectedId(null);
+    setForm(nextForm);
+    setBaseline(nextForm);
   };
 
   const handleNew = () => {
-    setIsNew(true);
-    setSelectedId(null);
-    setForm({ ...emptyItem, display_order: items.length });
+    if (isNew && !isDirty) return;
+    if (isDirty) {
+      setPendingAction({
+        title: `Discard unsaved ${singular.toLowerCase()} edits?`,
+        description: `Creating a new ${singular.toLowerCase()} will discard your current unsaved changes.`,
+        confirmLabel: 'Discard & Create New',
+        action: applyNew,
+      });
+      return;
+    }
+    applyNew();
   };
 
   const handleDiscard = () => {
-    if (isNew) {
-      if (items.length > 0) handleSelect(items[0]);
-      else setForm(emptyItem);
-    } else {
-      const existing = items.find((i) => i.id === selectedId);
-      if (existing) setForm(normalizeForForm(existing));
-    }
+    setForm(baseline);
   };
 
   const buildPayload = () => {
@@ -154,14 +195,19 @@ export default function CollectionCrudTab({ config, notify }) {
     try {
       await api.remove(selectedId);
       notify(`${singular} deleted.`);
+      setConfirmDeleteOpen(false);
       setSelectedId(null);
       await loadItems();
     } catch (err) {
       notify(err?.message || `Failed to delete ${singular.toLowerCase()}.`, 'error');
+      setConfirmDeleteOpen(false);
     } finally {
       setSaving(false);
     }
   };
+
+  const selectedItem = items.find((i) => i.id === selectedId);
+  const selectedTitle = (selectedItem && getRowTitle(selectedItem)) || singular;
 
   const formId = `crud-form-${title.toLowerCase().replace(/\s+/g, '-')}`;
 
@@ -234,12 +280,18 @@ export default function CollectionCrudTab({ config, notify }) {
             {!isNew && selectedId && (
               <span className="cms-code-badge">ID_{selectedId}</span>
             )}
+            {isDirty && (
+              <span className="cms-unsaved-badge">
+                <span className="cms-unsaved-dot" aria-hidden="true" />
+                <span>Unsaved changes</span>
+              </span>
+            )}
           </div>
           {!isNew && selectedId && (
             <button
               type="button"
               className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-              onClick={handleDelete}
+              onClick={() => setConfirmDeleteOpen(true)}
               disabled={saving}
             >
               <Trash2 size={15} />
@@ -348,7 +400,7 @@ export default function CollectionCrudTab({ config, notify }) {
               type="button"
               className="cms-btn cms-btn-secondary"
               onClick={handleDiscard}
-              disabled={saving}
+              disabled={saving || !isDirty}
             >
               Discard
             </button>
@@ -363,6 +415,34 @@ export default function CollectionCrudTab({ config, notify }) {
           </div>
         </footer>
       </main>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen && !isNew && Boolean(selectedId)}
+        variant="danger"
+        title={`Delete "${selectedTitle}"?`}
+        description={`This will permanently delete this ${singular.toLowerCase()} record from your portfolio. This action cannot be undone.`}
+        confirmLabel={`Delete ${singular}`}
+        cancelLabel="Cancel"
+        loading={saving}
+        loadingLabel="Deleting..."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        variant="warning"
+        title={pendingAction?.title}
+        description={pendingAction?.description}
+        confirmLabel={pendingAction?.confirmLabel}
+        cancelLabel="Stay Here"
+        onConfirm={() => {
+          const action = pendingAction?.action;
+          setPendingAction(null);
+          action?.();
+        }}
+        onCancel={() => setPendingAction(null)}
+      />
     </>
   );
 }

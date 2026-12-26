@@ -7,6 +7,8 @@ import {
   updateProject,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import ConfirmDialog from '../ConfirmDialog';
+import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 
 const EMPTY_PROJECT = {
   title: '',
@@ -48,16 +50,32 @@ const mapProjectToForm = (project) => ({
   ),
 });
 
-export default function ProjectsTab({ notify }) {
+export default function ProjectsTab({ notify, onDirtyChange }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState(EMPTY_PROJECT);
+  const [baseline, setBaseline] = useState(EMPTY_PROJECT);
   const [techInput, setTechInput] = useState('');
   const [highlightInput, setHighlightInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  const currentSnapshot = useMemo(
+    () => ({ form, techInput, highlightInput }),
+    [form, techInput, highlightInput]
+  );
+  const baselineSnapshot = useMemo(
+    () => ({ form: baseline, techInput: '', highlightInput: '' }),
+    [baseline]
+  );
+  const isDirty = useUnsavedChanges(currentSnapshot, baselineSnapshot, {
+    enabled: !loading,
+    onDirtyChange,
+  });
 
   const loadProjects = async (selectIdAfter) => {
     setLoading(true);
@@ -69,21 +87,32 @@ export default function ProjectsTab({ notify }) {
       if (selectIdAfter) {
         const found = list.find((p) => p.id === selectIdAfter);
         if (found) {
+          const mapped = mapProjectToForm(found);
           setSelectedId(found.id);
           setIsNew(false);
-          setForm(mapProjectToForm(found));
+          setForm(mapped);
+          setBaseline(mapped);
+          setTechInput('');
+          setHighlightInput('');
           return;
         }
       }
 
       if (list.length > 0 && !isNew) {
         const current = list.find((p) => p.id === selectedId) || list[0];
+        const mapped = mapProjectToForm(current);
         setSelectedId(current.id);
-        setForm(mapProjectToForm(current));
+        setForm(mapped);
+        setBaseline(mapped);
+        setTechInput('');
+        setHighlightInput('');
       } else if (list.length === 0) {
         setSelectedId(null);
         setIsNew(true);
         setForm(EMPTY_PROJECT);
+        setBaseline(EMPTY_PROJECT);
+        setTechInput('');
+        setHighlightInput('');
       }
     } catch (err) {
       notify(err?.message || 'Failed to load projects.', 'error');
@@ -108,33 +137,59 @@ export default function ProjectsTab({ notify }) {
     );
   }, [projects, search]);
 
-  const handleSelect = (project) => {
+  const applySelect = (project) => {
+    const mapped = mapProjectToForm(project);
     setIsNew(false);
     setSelectedId(project.id);
-    setForm(mapProjectToForm(project));
+    setForm(mapped);
+    setBaseline(mapped);
+    setTechInput('');
+    setHighlightInput('');
+  };
+
+  const handleSelect = (project) => {
+    if (!isNew && selectedId === project.id) return;
+    if (isDirty) {
+      setPendingAction({
+        title: 'Discard unsaved project edits?',
+        description: `Switching to "${project.title}" will discard your unsaved changes.`,
+        confirmLabel: 'Discard & Switch',
+        action: () => applySelect(project),
+      });
+      return;
+    }
+    applySelect(project);
+  };
+
+  const applyNew = () => {
+    const nextForm = { ...EMPTY_PROJECT, display_order: projects.length };
+    setIsNew(true);
+    setSelectedId(null);
+    setForm(nextForm);
+    setBaseline(nextForm);
     setTechInput('');
     setHighlightInput('');
   };
 
   const handleNew = () => {
-    setIsNew(true);
-    setSelectedId(null);
-    setForm({ ...EMPTY_PROJECT, display_order: projects.length });
-    setTechInput('');
-    setHighlightInput('');
+    if (isNew && !isDirty) return;
+    if (isDirty) {
+      setPendingAction({
+        title: 'Discard unsaved project edits?',
+        description:
+          'Starting a new project will discard your current unsaved changes.',
+        confirmLabel: 'Discard & Create New',
+        action: applyNew,
+      });
+      return;
+    }
+    applyNew();
   };
 
   const handleDiscard = () => {
-    if (isNew) {
-      if (projects.length > 0) {
-        handleSelect(projects[0]);
-      } else {
-        setForm(EMPTY_PROJECT);
-      }
-    } else {
-      const existing = projects.find((p) => p.id === selectedId);
-      if (existing) setForm(mapProjectToForm(existing));
-    }
+    setForm(baseline);
+    setTechInput('');
+    setHighlightInput('');
   };
 
   const addTech = () => {
@@ -213,14 +268,20 @@ export default function ProjectsTab({ notify }) {
     try {
       await deleteProject(selectedId);
       notify('Project deleted.');
+      setConfirmDeleteOpen(false);
       setSelectedId(null);
       await loadProjects();
     } catch (err) {
       notify(err?.message || 'Failed to delete project.', 'error');
+      setConfirmDeleteOpen(false);
     } finally {
       setSaving(false);
     }
   };
+
+  const selectedProject = projects.find((p) => p.id === selectedId);
+  const selectedTechCount = (selectedProject?.technologies || []).length;
+  const selectedHighlightCount = (selectedProject?.highlights || []).length;
 
   return (
     <>
@@ -288,12 +349,18 @@ export default function ProjectsTab({ notify }) {
             {form.code_name && (
               <span className="cms-code-badge">{form.code_name}</span>
             )}
+            {isDirty && (
+              <span className="cms-unsaved-badge">
+                <span className="cms-unsaved-dot" aria-hidden="true" />
+                <span>Unsaved changes</span>
+              </span>
+            )}
           </div>
           {!isNew && selectedId && (
             <button
               type="button"
               className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-              onClick={handleDelete}
+              onClick={() => setConfirmDeleteOpen(true)}
               disabled={saving}
             >
               <Trash2 size={15} />
@@ -571,7 +638,7 @@ export default function ProjectsTab({ notify }) {
               type="button"
               className="cms-btn cms-btn-secondary"
               onClick={handleDiscard}
-              disabled={saving}
+              disabled={saving || !isDirty}
             >
               Discard
             </button>
@@ -586,6 +653,39 @@ export default function ProjectsTab({ notify }) {
           </div>
         </footer>
       </main>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen && !isNew && Boolean(selectedId)}
+        variant="danger"
+        title={`Delete "${selectedProject?.title || form.title || 'this project'}"?`}
+        description="This will permanently delete this project from your portfolio. This action cannot be undone."
+        details={`Cascade impact: ${selectedTechCount} ${
+          selectedTechCount === 1 ? 'technology' : 'technologies'
+        } and ${selectedHighlightCount} ${
+          selectedHighlightCount === 1 ? 'highlight' : 'highlights'
+        } linked to this project will also be permanently removed.`}
+        confirmLabel="Delete Project"
+        cancelLabel="Cancel"
+        loading={saving}
+        loadingLabel="Deleting..."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        variant="warning"
+        title={pendingAction?.title}
+        description={pendingAction?.description}
+        confirmLabel={pendingAction?.confirmLabel}
+        cancelLabel="Stay Here"
+        onConfirm={() => {
+          const action = pendingAction?.action;
+          setPendingAction(null);
+          action?.();
+        }}
+        onCancel={() => setPendingAction(null)}
+      />
     </>
   );
 }
