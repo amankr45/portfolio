@@ -28,7 +28,7 @@ import {
   deleteSocialLink,
   getAchievements,
   getCertificates,
-  getContacts,
+  getContactSummary,
   getCurrentAdmin,
   getEducation,
   getExperience,
@@ -303,9 +303,8 @@ export default function AdminDashboard() {
     const init = async () => {
       try {
         await getCurrentAdmin();
-        const res = await getContacts();
-        const list = res.data || [];
-        setUnreadCount(list.filter((c) => (c.status || 'unread') === 'unread').length);
+        const res = await getContactSummary();
+        setUnreadCount(res.data?.unread ?? 0);
       } catch {
         // 401 is handled globally by the API client
       }

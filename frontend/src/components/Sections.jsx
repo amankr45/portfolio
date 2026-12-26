@@ -569,8 +569,11 @@ const Projects = ({ projectsData = [] }) => {
             return (
               <article
                 key={project.id}
-                className={`project-card ${isInView ? "is-visible" : ""}`}
-                style={{ transitionDelay: `${Math.min(0.1 * i, 0.3)}s` }}
+                className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+                style={{
+                  "--reveal-duration": "0.4s",
+                  "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+                }}
               >
                 <Link
                   to={`/projects/${project.id}`}
@@ -816,6 +819,7 @@ const Contact = ({ personalInfo }) => {
     }
     setError(null);
     setFieldErrors({});
+    setSubmitting(true);
 
     try {
       await createContact({

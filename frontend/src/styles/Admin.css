@@ -470,6 +470,36 @@
   overflow-y: auto;
 }
 
+.cms-filter-select {
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.cms-list-footer {
+  padding: 10px 14px;
+  border-top: 1px solid var(--cms-border-strong);
+  background: var(--cms-surface-low);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cms-pagination-meta {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--cms-outline);
+  white-space: nowrap;
+}
+
+.cms-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .cms-list-row {
   width: 100%;
   text-align: left;

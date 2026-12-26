@@ -403,6 +403,26 @@ const formatValidationDetailMessage = (detail) => {
  * @returns {Object.<string, string>} Map of field name to error message
  */
 export const getFieldErrors = (error, allowedFields = null) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
   const details = error?.details ?? error?.response?.data?.details;
   if (!Array.isArray(details)) return {};
 
@@ -419,13 +439,75 @@ export const getFieldErrors = (error, allowedFields = null) => {
     if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
     if (fieldErrors[fieldName]) continue;
 
-    const message = formatValidationDetailMessage(item);
+    const message = formatFieldValidationMessage(fieldName, item);
     if (message) {
       fieldErrors[fieldName] = message;
     }
   }
 
   return fieldErrors;
+};
+
+/**
+ * Format a single Pydantic/FastAPI validation error item into plain user text
+ */
+const formatFieldValidationMessage = (field, item) => {
+  const type = item?.type || '';
+  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
+  const ctx = item?.ctx || {};
+
+  if (type === 'string_too_short' && ctx.min_length != null) {
+    return `Must be at least ${ctx.min_length} characters.`;
+  }
+
+  if (type === 'string_too_long' && ctx.max_length != null) {
+    return `Must be at most ${ctx.max_length} characters.`;
+  }
+
+  if (type === 'missing') {
+    return 'This field is required.';
+  }
+
+  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (msg) {
+    return msg.replace(/^Value error,\s*/i, '');
+  }
+
+  return 'Invalid value.';
+};
+
+/**
+ * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ *
+ * Maps each item in error.details using the last entry in `loc`
+ * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
+ *
+ * @param {Object} error - Standardized API client error or Axios error
+ * @returns {Object<string, string>} Map of field names to readable error messages
+ */
+export const parseValidationErrors = (error) => {
+  const details = error?.details || error?.response?.data?.details;
+  if (!Array.isArray(details) || details.length === 0) {
+    return {};
+  }
+
+  return details.reduce((acc, item) => {
+    const loc = item?.loc;
+    if (!Array.isArray(loc) || loc.length === 0) {
+      return acc;
+    }
+
+    const field = String(loc[loc.length - 1]);
+    if (!field || field === 'body' || acc[field]) {
+      return acc;
+    }
+
+    acc[field] = formatFieldValidationMessage(field, item);
+    return acc;
+  }, {});
 };
 
 /**
