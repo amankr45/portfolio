@@ -28,7 +28,7 @@ from app.core.file_storage import (
     delete_file,
     save_file,
 )
-from app.core.security import create_access_token
+from app.core.auth import create_access_token
 from app.core.upload_config import (
     MAX_FILE_SIZE,
     MAX_UPLOAD_REQUEST_BODY_SIZE,
@@ -469,7 +469,7 @@ def test_upload_chunked_transfer_without_content_length_rejected_with_413():
     from app.main import app
 
     before_files = _list_temp_files()
-    token = create_access_token(subject=TEST_ADMIN_USERNAME)
+    token, _ = create_access_token(subject=TEST_ADMIN_USERNAME)
     boundary = "----ChunkedBoundary"
     header_part = (
         f"--{boundary}\r\n"
@@ -548,7 +548,7 @@ def test_live_server_oversized_upload_bounded_memory_and_chunked_rejection():
     before_files = _list_temp_files()
     port = _get_free_port()
     backend_dir = Path(__file__).resolve().parent.parent
-    token = create_access_token(subject=TEST_ADMIN_USERNAME)
+    token, _ = create_access_token(subject=TEST_ADMIN_USERNAME)
 
     server_script = (
         "import json, tracemalloc, uvicorn\n"

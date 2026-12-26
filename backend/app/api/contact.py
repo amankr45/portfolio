@@ -7,8 +7,8 @@ REST API endpoints for Contact.
 from fastapi import APIRouter, Depends, Query, status
 
 from app.constants.contact import ContactStatus
+from app.core.auth import require_admin
 from app.core.dependencies import get_contact_service
-from app.core.security import require_admin
 
 from app.schemas.contact import (
     ContactConstraintsResponse,
