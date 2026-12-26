@@ -53,8 +53,6 @@ export const getProjects = () => apiClient.get('/projects');
 
 export const getProjectById = (id) => apiClient.get(`/projects/${id}`);
 
-export const getFeaturedProjects = () => apiClient.get('/projects/featured');
-
 export const createProject = (data) => apiClient.post('/projects', data);
 
 export const updateProject = (id, data) =>
@@ -76,11 +74,6 @@ export const updateSkillCategory = (id, data) =>
 
 export const deleteSkillCategory = (id) =>
   apiClient.delete(`/skill-categories/${id}`);
-
-export const getSkills = () => apiClient.get('/skill-categories');
-
-export const getSkillsByCategory = (categoryId) =>
-  apiClient.get(`/skill-categories/${categoryId}/skills`);
 
 export const createSkill = (categoryId, data) =>
   apiClient.post(`/skill-categories/${categoryId}/skills`, data);
@@ -122,9 +115,6 @@ export const deleteEducation = (id) => apiClient.delete(`/educations/${id}`);
 
 export const getCertificates = () => apiClient.get('/certificates');
 
-export const getFeaturedCertificates = () =>
-  apiClient.get('/certificates/featured');
-
 export const createCertificate = (data) => apiClient.post('/certificates', data);
 
 export const updateCertificate = (id, data) =>
@@ -138,9 +128,6 @@ export const deleteCertificate = (id) => apiClient.delete(`/certificates/${id}`)
 
 export const getAchievements = () => apiClient.get('/achievements');
 
-export const getFeaturedAchievements = () =>
-  apiClient.get('/achievements/featured');
-
 export const createAchievement = (data) => apiClient.post('/achievements', data);
 
 export const updateAchievement = (id, data) =>
@@ -153,9 +140,6 @@ export const deleteAchievement = (id) => apiClient.delete(`/achievements/${id}`)
 // ==========================================================
 
 export const getSocialLinks = () => apiClient.get('/social-links');
-
-export const getFeaturedSocialLinks = () =>
-  apiClient.get('/social-links/featured');
 
 export const createSocialLink = (data) => apiClient.post('/social-links', data);
 
@@ -177,8 +161,6 @@ export const getContacts = ({ limit = 50, offset = 0, status } = {}) => {
   }
   return apiClient.get('/contacts', { params });
 };
-
-export const getContactConstraints = () => apiClient.get('/contacts/constraints');
 
 export const createContact = (data) => apiClient.post('/contacts', data);
 

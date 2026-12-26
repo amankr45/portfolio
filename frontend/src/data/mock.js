@@ -212,15 +212,3 @@ export const educationsData = [];
 
 export const certificatesData = [];
 
-export const contactData = {
-  title: "Get in Touch",
-  description: "Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.",
-  formFields: [
-    { name: "name", label: "Your Name", type: "text", placeholder: "Enter your name..." },
-    { name: "email", label: "Your Email", type: "email", placeholder: "Enter your email..." },
-    { name: "subject", label: "Subject", type: "text", placeholder: "What's this about?" },
-    { name: "message", label: "Message", type: "textarea", placeholder: "Tell me about your project..." },
-  ],
-};
-
-

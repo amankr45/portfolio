@@ -66,7 +66,7 @@ const normalizeMockSkills = (skills) => ({
 /**
  * Format an ISO date string (YYYY-MM-DD) as "Mon YYYY" without timezone drift.
  */
-export const formatMonthYear = (dateStr) => {
+const formatMonthYear = (dateStr) => {
   if (!dateStr) return '';
   if (typeof dateStr === 'string') {
     const match = dateStr.match(/^(\d{4})-(\d{2})(?:-\d{2})?/);
@@ -87,7 +87,7 @@ export const formatMonthYear = (dateStr) => {
 /**
  * Format a start/end date pair into a readable range like "Jan 2025 - Present".
  */
-export const formatDateRange = (startDate, endDate, isCurrent = false) => {
+const formatDateRange = (startDate, endDate, isCurrent = false) => {
   const start = formatMonthYear(startDate);
   if (!start) return '';
   if (isCurrent || !endDate) {
@@ -110,54 +110,6 @@ export const resolveAssetUrl = (url) => {
 };
 
 /**
- * Validate that a resume URL points to a real document rather than an empty value,
- * "#" placeholder, or non-document profile link.
- */
-export const isValidResumeUrl = (url) => {
-  if (!url || typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === '#' || trimmed.startsWith('#')) return false;
-
-  const lower = trimmed.toLowerCase();
-  if (lower.startsWith('javascript:') || lower.startsWith('data:')) return false;
-
-  if (trimmed.startsWith('/uploads/resumes/')) {
-    return lower.endsWith('.pdf');
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return false;
-    }
-    const pathname = parsed.pathname.toLowerCase();
-    const hostname = parsed.hostname.toLowerCase();
-
-    if (
-      pathname.endsWith('.pdf') ||
-      pathname.endsWith('.doc') ||
-      pathname.endsWith('.docx') ||
-      pathname.includes('/uploads/resumes/') ||
-      pathname.includes('/resume') ||
-      pathname.includes('/cv')
-    ) {
-      return true;
-    }
-
-    if (
-      hostname === 'drive.google.com' ||
-      hostname === 'docs.google.com'
-    ) {
-      return true;
-    }
-
-    return false;
-  } catch {
-    return false;
-  }
-};
-
-/**
  * Validate external HTTP/HTTPS URLs (rejects '#', empty strings, and non-HTTP schemes)
  */
 export const isValidExternalUrl = (url) => {
@@ -166,12 +118,6 @@ export const isValidExternalUrl = (url) => {
   if (!trimmed || trimmed === '#') return false;
   return /^https?:\/\//i.test(trimmed);
 };
-
-/**
- * Return trimmed valid external URL or null
- */
-export const sanitizeExternalUrl = (url) =>
-  isValidExternalUrl(url) ? url.trim() : null;
 
 /**
  * Validate social link URLs (supports http://, https://, and mailto:)
@@ -183,6 +129,7 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
+const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
 /**
  * Normalize a project status string into a CSS modifier class name
  */
@@ -430,37 +377,6 @@ const formatValidationDetailMessage = (field, item) => {
 };
 
 /**
- * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
- *
- * Maps each item in error.details using the last entry in `loc`
- * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
- *
- * @param {Object} error - Standardized API client error or Axios error
- * @returns {Object<string, string>} Map of field names to readable error messages
- */
-export const parseValidationErrors = (error) => {
-  const details = error?.details || error?.response?.data?.details;
-  if (!Array.isArray(details) || details.length === 0) {
-    return {};
-  }
-
-  return details.reduce((acc, item) => {
-    const loc = item?.loc;
-    if (!Array.isArray(loc) || loc.length === 0) {
-      return acc;
-    }
-
-    const field = String(loc[loc.length - 1]);
-    if (!field || field === 'body' || acc[field]) {
-      return acc;
-    }
-
-    acc[field] = formatValidationDetailMessage(field, item);
-    return acc;
-  }, {});
-};
-
-/**
  * Extract normalized field-level validation errors from an API error object.
  * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
  *
@@ -469,7 +385,6 @@ export const parseValidationErrors = (error) => {
  * @returns {Object.<string, string>} Map of field name to error message
  */
 const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
 export const getFieldErrors = (error, allowedFields = null) => {
   if (!error || typeof error !== 'object') return {};
 
@@ -513,7 +428,6 @@ export const getFieldErrors = (error, allowedFields = null) => {
 
   return parsed;
 };
-
 /**
  * Adapt backend errors to user-friendly messages
  */
@@ -577,22 +491,4 @@ export const getErrorMessage = (error) => {
   if (normalizedMessage) return normalizedMessage;
 
   return 'Failed to load portfolio data. Please try again.';
-};
-
-/**
- * Merge partial data with existing data
- * Useful for incremental updates
- */
-export const mergePortfolioData = (existing, partial) => {
-  return {
-    personalInfo: { ...existing.personalInfo, ...partial.personalInfo },
-    projectsData: partial.projectsData || existing.projectsData,
-    skillsData: partial.skillsData || existing.skillsData,
-    achievementsData: partial.achievementsData || existing.achievementsData,
-    experiencesData: partial.experiencesData || existing.experiencesData,
-    educationsData: partial.educationsData || existing.educationsData,
-    certificatesData: partial.certificatesData || existing.certificatesData,
-    metrics: partial.metrics || existing.metrics,
-    aboutData: partial.aboutData || existing.aboutData,
-  };
 };

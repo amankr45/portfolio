@@ -584,7 +584,7 @@ const Projects = ({ projectsData = [] }) => {
                     <span className="project-codename">{project.codeName}</span>
                     <div className="project-badges">
                       {project.featured && (
-                        <span className="project-featured-badge">FEATURED</span>
+                        <span className="project-featured-badge">Featured</span>
                       )}
                       <span className={`project-status status-${statusKey}`}>
                         <span className="status-indicator" />
