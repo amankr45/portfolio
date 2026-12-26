@@ -621,7 +621,7 @@ body {
   gap: 5px;
   padding: 5px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   background: var(--bg-card);
   color: var(--text-secondary);
   font-family: var(--font-mono);
@@ -633,7 +633,7 @@ body {
 
 .hero-social-pill:hover {
   color: var(--accent);
-  border-color: var(--border-accent);
+  border-color: var(--accent);
   background: var(--accent-glow);
 }
 
@@ -906,7 +906,7 @@ body {
   padding: 1.15rem 1.4rem;
   border-radius: 10px;
   background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
@@ -1325,7 +1325,7 @@ body {
   letter-spacing: 0.05em;
   color: var(--text-secondary);
   background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
@@ -1334,7 +1334,7 @@ body {
 
 .filter-chip:hover {
   color: var(--text-primary);
-  border-color: var(--border-accent);
+  border-color: var(--accent-dim);
   background: rgba(0, 229, 255, 0.06);
 }
 
@@ -1362,7 +1362,7 @@ body {
   letter-spacing: 0.06em;
   color: var(--text-secondary);
   background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
   border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
@@ -1371,7 +1371,7 @@ body {
 
 .featured-toggle-btn:hover {
   color: var(--accent);
-  border-color: var(--border-accent);
+  border-color: var(--accent);
 }
 
 .featured-toggle-btn.active {
@@ -1396,7 +1396,7 @@ body {
   letter-spacing: 0.06em;
   color: var(--accent-dim);
   background: transparent;
-  border: 1px solid var(--border-accent);
+  border: 1px solid var(--border-interactive);
   border-radius: 6px;
   padding: 5px 10px;
   cursor: pointer;
@@ -2060,7 +2060,7 @@ body {
 
 a.contact-link-item:hover {
   color: var(--accent);
-  border-color: var(--border-accent);
+  border-color: var(--accent);
   background: var(--accent-glow);
 }
 
@@ -2081,7 +2081,7 @@ a.contact-link-item:hover {
 }
 
 .contact-email-card:hover {
-  border-color: var(--border-accent);
+  border-color: var(--accent-dim);
 }
 
 .contact-email-link {
@@ -2129,13 +2129,6 @@ a.contact-link-item:hover {
 .copy-email-btn:hover {
   background: var(--accent-glow);
   border-color: var(--accent);
-}
-
-.copy-email-btn:focus-visible,
-.banner-copy-btn:focus-visible,
-.banner-dismiss-btn:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .copy-fallback-hint {
@@ -2681,7 +2674,7 @@ a.contact-link-item:hover {
 .error-boundary-button.secondary {
   background: transparent;
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-interactive);
 }
 
 .error-boundary-button.secondary:hover {

@@ -13,6 +13,7 @@
   --cms-surface-highest: #31353b;
   --cms-border: #2c3539;
   --cms-border-strong: #3d494c;
+  --cms-border-interactive: #6e7d82;
   --cms-outline: #869397;
   --cms-text: #e0e2ea;
   --cms-text-variant: #bcc9cd;
@@ -218,7 +219,7 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 6px;
-  border: 1px solid var(--cms-border-strong);
+  border: 1px solid var(--cms-border-interactive);
   background: transparent;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
@@ -446,7 +447,7 @@
   padding: 7px 12px 7px 32px;
   border-radius: 6px;
   background: var(--cms-surface);
-  border: 1px solid var(--cms-border-strong);
+  border: 1px solid var(--cms-border-interactive);
   color: var(--cms-text);
   font-size: 13px;
   outline: none;
@@ -662,7 +663,7 @@
   padding: 9px 12px;
   border-radius: 6px;
   background: var(--cms-surface);
-  border: 1px solid var(--cms-border-strong);
+  border: 1px solid var(--cms-border-interactive);
   color: var(--cms-text);
   font-family: var(--font-body, 'Inter', sans-serif);
   font-size: 14px;
@@ -731,7 +732,7 @@
   width: 36px;
   height: 20px;
   border-radius: 999px;
-  border: 1px solid var(--cms-border-strong);
+  border: 1px solid var(--cms-border-interactive);
   background: var(--cms-surface-high);
   cursor: pointer;
   flex-shrink: 0;
@@ -764,7 +765,7 @@
   padding: 8px 10px;
   border-radius: 6px;
   background: var(--cms-surface);
-  border: 1px solid var(--cms-border-strong);
+  border: 1px solid var(--cms-border-interactive);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -832,7 +833,7 @@
   padding: 16px;
   border-radius: 8px;
   background: var(--cms-surface-low);
-  border: 1px dashed var(--cms-border-strong);
+  border: 1px dashed var(--cms-border-interactive);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -936,7 +937,7 @@
 
 .cms-btn-secondary {
   background: var(--cms-surface);
-  border-color: var(--cms-border-strong);
+  border-color: var(--cms-border-interactive);
   color: var(--cms-text);
 }
 
