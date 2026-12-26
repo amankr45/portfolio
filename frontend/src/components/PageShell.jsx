@@ -13,6 +13,7 @@ const PageShell = ({
   className = "",
   mainId = "main-content",
   mainClassName = "",
+  mainProps = {},
   children,
 }) => {
   const wrapperClass = className ? `portfolio-app ${className}` : "portfolio-app";
@@ -26,6 +27,7 @@ const PageShell = ({
         id={mainId}
         tabIndex={-1}
         className={mainClassName || undefined}
+        {...mainProps}
       >
         {children}
       </main>

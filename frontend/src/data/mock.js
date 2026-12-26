@@ -206,6 +206,12 @@ export const achievementsData = [
   },
 ];
 
+export const experiencesData = [];
+
+export const educationsData = [];
+
+export const certificatesData = [];
+
 export const contactData = {
   title: "Get in Touch",
   description: "Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.",

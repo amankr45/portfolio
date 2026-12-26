@@ -5,7 +5,6 @@ import { Hero } from "./components/Header";
 import PageShell from "./components/PageShell";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
-import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
@@ -26,19 +25,6 @@ const RouteFallback = () => (
     </div>
   </main>
 );
-
-const getFallbackPortfolioData = () => ({
-  personalInfo: mockData.personalInfo,
-  metrics: mockData.metrics,
-  aboutData: mockData.aboutData,
-  projectsData: mockData.projectsData,
-  skillsData: mockData.skillsData,
-  achievementsData: mockData.achievementsData,
-  experiencesData: mockData.experiencesData,
-  educationsData: mockData.educationsData,
-  certificatesData: mockData.certificatesData,
-  socialLinksData: mockData.socialLinksData,
-});
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -65,7 +51,7 @@ const PortfolioProvider = ({ children }) => {
       setIsOffline(true);
 
       // Fallback to mock data
-      setData(getFallbackPortfolioData());
+      setData(adaptPortfolioResponse(null));
     } finally {
       setLoading(false);
       setRetrying(false);
