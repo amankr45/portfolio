@@ -13,7 +13,10 @@ import { Header } from "./Header";
 import CopyButton from "./CopyButton";
 import LoadingStatus from "./LoadingStatus";
 import ProjectCover from "./ProjectCover";
-import { usePortfolio } from "../context/portfolioContext";
+import {
+  shouldFetchProjectFallback,
+  usePortfolio,
+} from "../context/portfolioContext";
 import { getProjectById } from "../api";
 import * as mockData from "../data/mock";
 import {
@@ -25,6 +28,8 @@ import {
 const ProjectDetail = () => {
   const { id } = useParams();
   const portfolio = usePortfolio();
+  const isPortfolioLoading = Boolean(portfolio?.loading);
+  const isPortfolioOffline = Boolean(portfolio?.isOffline);
   const projectsList = portfolio?.data?.projectsData?.length
     ? portfolio.data.projectsData
     : mockData.projectsData;
@@ -47,7 +52,16 @@ const ProjectDetail = () => {
   }, [id]);
 
   useEffect(() => {
-    if (contextProject || !isValidNumericId) return;
+    if (
+      !shouldFetchProjectFallback({
+        contextProject,
+        isValidNumericId,
+        isPortfolioLoading,
+        isPortfolioOffline,
+      })
+    ) {
+      return;
+    }
 
     let cancelled = false;
 
@@ -82,11 +96,21 @@ const ProjectDetail = () => {
     return () => {
       cancelled = true;
     };
-  }, [id, numericId, isValidNumericId, contextProject]);
+  }, [
+    id,
+    numericId,
+    isValidNumericId,
+    contextProject,
+    isPortfolioLoading,
+    isPortfolioOffline,
+  ]);
 
   const project = contextProject || (fetched.id === id ? fetched.project : null);
   const isNotFound =
-    !contextProject && (!isValidNumericId || (fetched.id === id && fetched.notFound));
+    !contextProject &&
+    (!isValidNumericId ||
+      (!isPortfolioLoading && isPortfolioOffline) ||
+      (fetched.id === id && fetched.notFound));
   const isLoading = !project && !isNotFound;
 
   const currentIndex = project

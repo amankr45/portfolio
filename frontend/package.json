@@ -14,7 +14,7 @@
     "check": "npm run lint && npm test && npm run build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run && node --test scripts/test-portfolio-provider.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.7.0",

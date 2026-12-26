@@ -1,16 +1,15 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
-import NotFound from "./components/NotFound";
-import { getPortfolio } from "./api";
-import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
-import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
+import PortfolioProvider from "./context/PortfolioProvider";
+import { usePortfolio } from "./context/portfolioContext";
 import { scrollToSection } from "./utils/scrollToSection";
 
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
+const NotFound = lazy(() => import("./components/NotFound"));
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
@@ -25,53 +24,19 @@ const RouteFallback = () => (
   </main>
 );
 
-const PortfolioProvider = ({ children }) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isOffline, setIsOffline] = useState(false);
-  const [retrying, setRetrying] = useState(false);
-
-  const fetchPortfolio = useCallback(async () => {
-    try {
-      const response = await getPortfolio();
-
-      // Transform backend response to frontend format
-      const adaptedData = adaptPortfolioResponse(response.data);
-      setData(adaptedData);
-      setError(null);
-      setIsOffline(false);
-
-      console.log("✓ Portfolio loaded from API");
-    } catch (err) {
-      const errorMessage = getErrorMessage(err);
-      console.warn("API unavailable, using mock data:", errorMessage);
-      setError(errorMessage);
-      setIsOffline(true);
-
-      // Fallback to mock data
-      setData(adaptPortfolioResponse(null));
-    } finally {
-      setLoading(false);
-      setRetrying(false);
-    }
-  }, []);
-
-  const retryFetch = useCallback(() => {
-    setRetrying(true);
-    return fetchPortfolio();
-  }, [fetchPortfolio]);
-
-  useEffect(() => {
-    fetchPortfolio();
-  }, [fetchPortfolio]);
-
-  return (
-    <PortfolioContext.Provider value={{ data, loading, error, isOffline, retrying, retryFetch }}>
-      {children}
-    </PortfolioContext.Provider>
-  );
-};
+const ProjectDetailFallback = () => (
+  <div className="portfolio-app project-detail-page">
+    <Header />
+    <main className="project-detail-main project-detail-centered" aria-busy="true">
+      <div className="loader" role="status" aria-live="polite" aria-atomic="true">
+        <span className="loader-text">LOADING_PROJECT_DATA</span>
+        <div className="loader-bar" aria-hidden="true">
+          <div className="loader-bar-fill" />
+        </div>
+      </div>
+    </main>
+  </div>
+);
 
 const Portfolio = () => {
   const { data, loading, error, isOffline, retrying, retryFetch } = usePortfolio();
@@ -204,36 +169,31 @@ function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/admin/*"
-              element={
-                <ProtectedRoute>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/projects/:id"
-              element={
-                <PortfolioProvider>
-                  <ProjectDetail />
-                </PortfolioProvider>
-              }
-            />
-            <Route
-              path="/"
-              element={
-                <PortfolioProvider>
-                  <Portfolio />
-                </PortfolioProvider>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        <PortfolioProvider>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/admin/*"
+                element={
+                  <ProtectedRoute>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id"
+                element={
+                  <Suspense fallback={<ProjectDetailFallback />}>
+                    <ProjectDetail />
+                  </Suspense>
+                }
+              />
+              <Route path="/" element={<Portfolio />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </PortfolioProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );

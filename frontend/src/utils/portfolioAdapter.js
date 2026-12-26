@@ -194,7 +194,6 @@ export const getStatusClassName = (status) =>
  */
 export const adaptProject = (project) => {
   if (!project) return null;
-  const status = project.status || 'ACTIVE';
   return {
     id: project.id,
     title: project.title,
