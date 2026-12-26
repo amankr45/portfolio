@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "../utils/router";
 
 const hasVisibleText = (node) => {
   if (typeof node === "string") {
@@ -18,6 +19,9 @@ const hasVisibleText = (node) => {
 
 const AccessibleLink = ({
   href,
+  to,
+  replace,
+  state,
   children,
   icon,
   iconPosition = "start",
@@ -71,6 +75,31 @@ const AccessibleLink = ({
       })
     : null;
 
+  const linkContent = (
+    <>
+      {iconPosition !== "end" && decorativeIcon}
+      {children}
+      {iconPosition === "end" && decorativeIcon}
+      {srText && <span className="sr-only">{srText}</span>}
+    </>
+  );
+
+  if (to) {
+    return (
+      <Link
+        to={to}
+        replace={replace}
+        state={state}
+        target={resolvedTarget}
+        rel={resolvedRel}
+        aria-label={resolvedAriaLabel}
+        {...rest}
+      >
+        {linkContent}
+      </Link>
+    );
+  }
+
   return (
     <a
       href={href}
@@ -79,10 +108,7 @@ const AccessibleLink = ({
       aria-label={resolvedAriaLabel}
       {...rest}
     >
-      {iconPosition !== "end" && decorativeIcon}
-      {children}
-      {iconPosition === "end" && decorativeIcon}
-      {srText && <span className="sr-only">{srText}</span>}
+      {linkContent}
     </a>
   );
 };

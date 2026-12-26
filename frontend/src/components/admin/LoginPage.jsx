@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from '../../utils/router';
+import { useLocation, useNavigate } from '../../utils/router';
 import { AlertCircle, ArrowLeft, Lock, Terminal } from 'lucide-react';
 import { loginAdmin } from '../../api';
+import AccessibleLink from '../AccessibleLink';
+import DecorativeIcon from '../DecorativeIcon';
 import '../../styles/Admin.css';
 
 export default function LoginPage() {
@@ -51,7 +53,7 @@ export default function LoginPage() {
         <form className="cms-login-form" onSubmit={handleSubmit}>
           {error && (
             <div className="cms-login-error" role="alert">
-              <AlertCircle size={16} />
+              <DecorativeIcon icon={AlertCircle} size={16} />
               <span>{error}</span>
             </div>
           )}
@@ -93,17 +95,16 @@ export default function LoginPage() {
             className="cms-btn cms-btn-primary"
             disabled={submitting}
           >
-            <Lock size={15} />
+            <DecorativeIcon icon={Lock} size={15} />
             <span>{submitting ? 'Authenticating...' : 'Sign In to CMS'}</span>
           </button>
 
           <div className="cms-login-footer">
-            <Link to="/" className="cms-login-back">
-              <ArrowLeft size={14} />
+            <AccessibleLink to="/" icon={<ArrowLeft size={14} />} className="cms-login-back">
               <span>Back to Portfolio</span>
-            </Link>
+            </AccessibleLink>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Terminal size={13} />
+              <DecorativeIcon icon={Terminal} size={13} />
               JWT_AUTH
             </span>
           </div>

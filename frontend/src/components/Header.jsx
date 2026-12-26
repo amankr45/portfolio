@@ -3,6 +3,7 @@ import { Menu, X, ExternalLink, ArrowRight, Terminal, FileText } from "lucide-re
 import { navLinks } from "../data/mock";
 import { GitHubIcon } from "./BrandIcons";
 import AccessibleLink from "./AccessibleLink";
+import DecorativeIcon from "./DecorativeIcon";
 import { isValidExternalUrl, isValidSocialUrl } from "../utils/portfolioAdapter";
 import { scrollToSection } from "../utils/scrollToSection";
 import { useLocation, useNavigate } from "../utils/router";
@@ -214,7 +215,7 @@ const Header = ({ personalInfo }) => {
           }}
           className="header-brand"
         >
-          <Terminal size={18} className="brand-icon" />
+          <DecorativeIcon icon={Terminal} size={18} className="brand-icon" />
           <span>Aman Kumar</span>
         </a>
 
@@ -252,7 +253,7 @@ const Header = ({ personalInfo }) => {
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
         >
-          {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+          {mobileOpen ? <DecorativeIcon icon={X} size={22} /> : <DecorativeIcon icon={Menu} size={22} />}
         </button>
       </div>
 
@@ -362,7 +363,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 scrollToSection("#contact");
               }}
             >
-              Get in Touch <ArrowRight size={16} />
+              Get in Touch <DecorativeIcon icon={ArrowRight} size={16} />
             </a>
             {hasValidResume && (
               <AccessibleLink
@@ -372,7 +373,7 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
                 iconPosition="end"
                 className="cta-resume"
               >
-                <FileText size={15} aria-hidden="true" focusable="false" /> View Resume
+                <DecorativeIcon icon={FileText} size={15} /> View Resume
               </AccessibleLink>
             )}
             {hasValidGithub && (

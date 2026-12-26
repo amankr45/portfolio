@@ -197,11 +197,14 @@ const request = async (method, url, data, config = {}) => {
         response.statusText || `Request failed with status code ${response.status}`
       );
       const details = parsedData && typeof parsedData === 'object' ? parsedData.details || null : null;
+      const fieldErrors =
+        parsedData && typeof parsedData === 'object' ? parsedData.field_errors || null : null;
 
       console.error('[API] Response error:', {
         status: response.status,
         message: errorMessage,
         details: parsedData && typeof parsedData === 'object' ? parsedData.details : undefined,
+        fieldErrors: fieldErrors ?? undefined,
       });
 
       // Handle 401 Unauthorized globally
@@ -230,6 +233,7 @@ const request = async (method, url, data, config = {}) => {
         status: response.status,
         message: errorMessage,
         details,
+        fieldErrors,
         originalError,
       });
     }

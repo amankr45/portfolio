@@ -17,6 +17,7 @@ import {
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import CopyButton from "./CopyButton";
+import DecorativeIcon from "./DecorativeIcon";
 import ProjectCover from "./ProjectCover";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 
@@ -110,7 +111,7 @@ const SectionHeader = ({ title, subtitle, headingId }) => {
       className={`section-header reveal-up ${isInView ? "is-visible" : ""}`}
     >
       <h2 id={headingId} className="section-tag">
-        <ChevronRight size={14} aria-hidden="true" />
+        <DecorativeIcon icon={ChevronRight} size={14} />
         <span>{title}</span>
       </h2>
       {subtitle && <p className="section-subtitle">{subtitle}</p>}
@@ -287,7 +288,7 @@ const CareerTimeline = ({
                     {primaryEducationSummary}
                   </span>
                 </div>
-                <ArrowRight size={18} className="career-preview-arrow" />
+                <DecorativeIcon icon={ArrowRight} size={18} className="career-preview-arrow" />
               </button>
               <button
                 type="button"
@@ -300,7 +301,7 @@ const CareerTimeline = ({
                     {certificateCountLabel}
                   </span>
                 </div>
-                <ArrowRight size={18} className="career-preview-arrow" />
+                <DecorativeIcon icon={ArrowRight} size={18} className="career-preview-arrow" />
               </button>
             </div>
           </div>
@@ -515,7 +516,7 @@ const Projects = ({ projectsData = [] }) => {
               onClick={() => setFeaturedOnly((prev) => !prev)}
               aria-pressed={featuredOnly}
             >
-              <Star size={14} />
+              <DecorativeIcon icon={Star} size={14} />
               <span>FEATURED</span>
             </button>
 
@@ -529,7 +530,7 @@ const Projects = ({ projectsData = [] }) => {
                 className="filter-reset-btn"
                 onClick={resetFilters}
               >
-                <RotateCcw size={13} />
+                <DecorativeIcon icon={RotateCcw} size={13} />
                 <span>RESET</span>
               </button>
             )}
@@ -548,7 +549,7 @@ const Projects = ({ projectsData = [] }) => {
             className="filter-reset-cta"
             onClick={resetFilters}
           >
-            <RotateCcw size={15} />
+            <DecorativeIcon icon={RotateCcw} size={15} />
             <span>Reset Filters</span>
           </button>
         </div>
@@ -566,18 +567,13 @@ const Projects = ({ projectsData = [] }) => {
                   "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
                 }}
               >
-                <Link
-                  to={`/projects/${project.id}`}
-                  className="project-cover-link"
-                  aria-label={`View ${project.title} details`}
-                >
-                  <ProjectCover
-                    image={project.image}
-                    title={project.title}
-                    codeName={project.codeName}
-                    variant="card"
-                  />
-                </Link>
+                <ProjectCover
+                  image={project.image}
+                  title={project.title}
+                  codeName={project.codeName}
+                  variant="card"
+                  decorative
+                />
 
                 <div className="project-card-body">
                   <div className="project-card-header">
@@ -601,7 +597,7 @@ const Projects = ({ projectsData = [] }) => {
                   <ul className="project-highlights">
                     {(project.highlights || []).map((h, j) => (
                       <li key={j}>
-                        <ChevronRight size={12} className="hl-arrow" />
+                        <DecorativeIcon icon={ChevronRight} size={12} className="hl-arrow" />
                         {h}
                       </li>
                     ))}
@@ -612,9 +608,15 @@ const Projects = ({ projectsData = [] }) => {
                     ))}
                   </div>
                   <div className="project-links">
-                    <Link to={`/projects/${project.id}`} className="project-link details">
-                      View Details <ArrowRight size={14} />
-                    </Link>
+                    <AccessibleLink
+                      to={`/projects/${project.id}`}
+                      icon={<ArrowRight size={14} />}
+                      iconPosition="end"
+                      srSuffix={project.title ? `for ${project.title}` : undefined}
+                      className="project-link details"
+                    >
+                      View Details
+                    </AccessibleLink>
                     {isValidExternalUrl(project.github) && (
                       <AccessibleLink
                         href={project.github}
@@ -668,7 +670,7 @@ const Skills = ({ skillsData }) => {
               }}
             >
               <h3 className="skill-cat-header">
-                <CatIcon size={18} className="cat-icon" aria-hidden="true" />
+                <DecorativeIcon icon={CatIcon} size={18} className="cat-icon" />
                 <span>{cat.name}</span>
               </h3>
               <div className="skill-list">
@@ -721,7 +723,7 @@ const Achievements = ({ achievementsData }) => {
               }}
             >
               <div className="ach-icon-wrap">
-                <Icon size={22} />
+                <DecorativeIcon icon={Icon} size={22} />
               </div>
               {hasMetric && (
                 <div className="ach-metric">
@@ -869,7 +871,7 @@ const Contact = ({ personalInfo }) => {
               </AccessibleLink>
             )}
             <div className="contact-meta-item">
-              <MapPin size={18} aria-hidden="true" />
+              <DecorativeIcon icon={MapPin} size={18} />
               <span>{personalInfo.location}</span>
             </div>
           </div>
@@ -889,7 +891,7 @@ const Contact = ({ personalInfo }) => {
                 <div className="form-error">
                   <div className="form-error-top">
                     <div className="form-banner-message">
-                      <AlertCircle size={16} aria-hidden="true" />
+                      <DecorativeIcon icon={AlertCircle} size={16} />
                       <span>{error}</span>
                     </div>
                     <div className="form-banner-actions">
@@ -913,7 +915,7 @@ const Contact = ({ personalInfo }) => {
                         }}
                         aria-label="Dismiss error banner"
                       >
-                        <X size={16} aria-hidden="true" />
+                        <DecorativeIcon icon={X} size={16} />
                       </button>
                     </div>
                   </div>
@@ -1026,9 +1028,9 @@ const Contact = ({ personalInfo }) => {
             </div>
           </div>
           <button type="submit" className="submit-btn" disabled={submitting}>
-            <Send size={16} />
+            <DecorativeIcon icon={Send} size={16} />
             {submitting ? "Sending..." : "Send Message"}
-            <ArrowRight size={14} />
+            <DecorativeIcon icon={ArrowRight} size={14} />
           </button>
         </form>
       </div>
