@@ -4,6 +4,7 @@ Certificate Service
 Business logic for Certificate.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -68,9 +69,11 @@ class CertificateService:
             display_order=data.display_order,
         )
 
-        return self.repository.save(
+        saved = self.repository.save(
             certificate,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def find_all(
         self,
@@ -139,7 +142,9 @@ class CertificateService:
             else:
                 setattr(certificate, field, value)
 
-        return self.repository.update(certificate)
+        updated = self.repository.update(certificate)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -152,3 +157,4 @@ class CertificateService:
         self.repository.delete(
             certificate,
         )
+        portfolio_cache.invalidate()

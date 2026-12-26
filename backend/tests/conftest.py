@@ -41,6 +41,7 @@ os.environ.setdefault(
     TEST_ADMIN_PASSWORD_HASH,
 )
 
+from app.core.portfolio_cache import portfolio_cache
 from app.core.security import create_access_token
 from app.db.base import Base
 from app.db.session import get_db
@@ -80,6 +81,18 @@ def setup_test_database():
     Base.metadata.drop_all(
         bind=engine,
     )
+
+
+@pytest.fixture(autouse=True)
+def reset_portfolio_cache():
+    """
+    Reset the in-process portfolio cache between tests so transactional
+    rollbacks never leak cached portfolio data across test cases.
+    """
+
+    portfolio_cache.reset()
+    yield
+    portfolio_cache.reset()
 
 
 @pytest.fixture()

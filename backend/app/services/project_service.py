@@ -4,6 +4,7 @@ Project Service
 Business logic for Project.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -85,9 +86,11 @@ class ProjectService:
                 )
             )
 
-        return self.repository.save(
+        saved = self.repository.save(
             project,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def find_all(
         self,
@@ -172,7 +175,9 @@ class ProjectService:
                     )
                 )
 
-        return self.repository.update(project)
+        updated = self.repository.update(project)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -185,3 +190,4 @@ class ProjectService:
         self.repository.delete(
             project,
         )
+        portfolio_cache.invalidate()

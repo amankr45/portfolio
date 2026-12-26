@@ -4,6 +4,7 @@ Skill Category Service
 Business logic for Skill Category.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.models.skill_category import SkillCategory
 from app.repositories.skill_category_repository import SkillCategoryRepository
 from app.schemas.skill_category import (
@@ -51,7 +52,9 @@ class SkillCategoryService:
             display_order=data.display_order,
         )
 
-        return self.repository.save(category)
+        saved = self.repository.save(category)
+        portfolio_cache.invalidate()
+        return saved
 
     def find_all(self):
         """
@@ -102,7 +105,9 @@ class SkillCategoryService:
             if value is not None:
                 setattr(category, field, value)
 
-        return self.repository.update(category)
+        updated = self.repository.update(category)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -113,6 +118,7 @@ class SkillCategoryService:
         """
 
         self.repository.delete(category)
+        portfolio_cache.invalidate()
 
 
     def get_skill_categories(self):

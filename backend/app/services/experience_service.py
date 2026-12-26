@@ -4,6 +4,7 @@ Experience Service
 Business logic for Experience.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -65,9 +66,11 @@ class ExperienceService:
             display_order=data.display_order,
         )
 
-        return self.repository.save(
+        saved = self.repository.save(
             experience,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def find_all(
         self,
@@ -131,7 +134,9 @@ class ExperienceService:
             else:
                 setattr(experience, field, value)
 
-        return self.repository.update(experience)
+        updated = self.repository.update(experience)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -144,3 +149,4 @@ class ExperienceService:
         self.repository.delete(
             experience,
         )
+        portfolio_cache.invalidate()

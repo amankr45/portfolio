@@ -2,6 +2,7 @@
 Personal Information Service
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -57,9 +58,11 @@ class PersonalInfoService:
             status=data.status,
         )
 
-        return self.repository.save(
+        saved = self.repository.save(
             profile,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def get_profile(
         self,
@@ -97,4 +100,6 @@ class PersonalInfoService:
             else:
                 setattr(profile, field, value)
 
-        return self.repository.update(profile)
+        updated = self.repository.update(profile)
+        portfolio_cache.invalidate()
+        return updated

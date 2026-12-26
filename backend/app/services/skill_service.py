@@ -4,6 +4,7 @@ Skill Service
 Business logic for Skill.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -66,9 +67,11 @@ class SkillService:
             category_id=category_id,
         )
 
-        return self.skill_repository.save(
+        saved = self.skill_repository.save(
             skill,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def find_by_category(
         self,
@@ -140,7 +143,9 @@ class SkillService:
                 continue
             setattr(skill, field, value)
 
-        return self.skill_repository.update(skill)
+        updated = self.skill_repository.update(skill)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -153,6 +158,7 @@ class SkillService:
         self.skill_repository.delete(
             skill,
         )
+        portfolio_cache.invalidate()
 
     def get_skills_by_category(
         self,

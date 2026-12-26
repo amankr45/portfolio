@@ -4,6 +4,7 @@ Education Service
 Business logic for Education.
 """
 
+from app.core.portfolio_cache import portfolio_cache
 from app.exception.duplicate_resource_exception import (
     DuplicateResourceException,
 )
@@ -66,9 +67,11 @@ class EducationService:
             display_order=data.display_order,
         )
 
-        return self.repository.save(
+        saved = self.repository.save(
             education,
         )
+        portfolio_cache.invalidate()
+        return saved
 
     def find_all(
         self,
@@ -132,7 +135,9 @@ class EducationService:
             else:
                 setattr(education, field, value)
 
-        return self.repository.update(education)
+        updated = self.repository.update(education)
+        portfolio_cache.invalidate()
+        return updated
 
     def delete(
         self,
@@ -145,3 +150,4 @@ class EducationService:
         self.repository.delete(
             education,
         )
+        portfolio_cache.invalidate()
