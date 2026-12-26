@@ -114,7 +114,6 @@ const SafeCardImage = ({
     </div>
   );
 };
-
 const iconMap = {
   code: Code2,
   layers: Layers,

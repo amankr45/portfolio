@@ -280,6 +280,7 @@ export const adaptProject = (project) => {
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
     status,
+    statusKey: normalizeStatusKey(status),
     featured: Boolean(project.featured),
   };
 };
@@ -510,6 +511,12 @@ const formatValidationDetailMessage = (fieldName, detail) => {
 
 /**
  * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ *
+ * Maps each item in error.details using the last entry in `loc`
+ * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
+ *
+ * @param {Object} error - Standardized API client error or Axios error
+ * @returns {Object<string, string>} Map of field names to readable error messages
  */
 export const parseValidationErrors = (error) => {
   const details = error?.details || error?.response?.data?.details;
@@ -564,7 +571,6 @@ export const getErrorMessage = (error) => {
       return [...new Set(detailMessages)].join(' ');
     }
   }
-
   // Translate Axios timeout failures into plain language
   if (
     code === 'ECONNABORTED' ||
@@ -642,7 +648,6 @@ export const getFieldErrors = (error, allowedFields = null) => {
 
   return parsed;
 };
-
 /**
  * Merge partial data with existing data
  * Useful for incremental updates
