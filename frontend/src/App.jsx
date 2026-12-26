@@ -10,10 +10,10 @@ import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapte
 import { scrollToSection } from "./utils/scrollToSection";
 import useDocumentMeta, { DEFAULT_DOCUMENT_META } from "./hooks/useDocumentMeta";
 
-const LoginPage = lazy(() => import("./components/admin/LoginPage"));
-const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 const NotFound = lazy(() => import("./components/NotFound"));
+const LoginPage = lazy(() => import("./components/admin/LoginPage"));
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
 const RouteFallback = () => (
   <main className="portfolio-app loading-screen">

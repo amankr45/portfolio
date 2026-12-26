@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "../utils/router";
 import {
   ArrowLeft,
@@ -10,6 +10,8 @@ import {
   Link2,
 } from "lucide-react";
 import { Header } from "./Header";
+import CopyButton from "./CopyButton";
+import LoadingStatus from "./LoadingStatus";
 import ProjectCover from "./ProjectCover";
 import { usePortfolio } from "../context/portfolioContext";
 import { getProjectById } from "../api";
@@ -41,18 +43,10 @@ const ProjectDetail = () => {
     project: null,
     notFound: false,
   });
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [id]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     if (contextProject || !isValidNumericId) return;
@@ -126,43 +120,12 @@ const ProjectDetail = () => {
       ? projectsList[currentIndex + 1]
       : null;
 
-  const handleCopyLink = async () => {
-    const shareProjectId = project?.id ?? id;
-    const shareUrl = `${API_BASE_URL.replace(/\/+$/, "")}/share/projects/${shareProjectId}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-      } else {
-        const textarea = document.createElement("textarea");
-        textarea.value = shareUrl;
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "absolute";
-        textarea.style.left = "-9999px";
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand("copy");
-        document.body.removeChild(textarea);
-      }
-    } catch {
-      // Clipboard may be blocked in restricted browser contexts; still show feedback
-    }
-
-    setCopied(true);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-  };
-
   if (isLoading) {
     return (
       <div className="portfolio-app project-detail-page">
         <Header />
-        <main className="project-detail-main project-detail-centered">
-          <div className="loader">
-            <span className="loader-text">LOADING_PROJECT_DATA</span>
-            <div className="loader-bar">
-              <div className="loader-bar-fill" />
-            </div>
-          </div>
+        <main className="project-detail-main project-detail-centered" aria-busy="true">
+          <LoadingStatus label="LOADING_PROJECT_DATA" />
         </main>
       </div>
     );
@@ -226,14 +189,19 @@ const ProjectDetail = () => {
           </Link>
 
           <div className="project-detail-controls">
-            <button
-              type="button"
-              className={`copy-link-btn ${copied ? "copied" : ""}`}
-              onClick={handleCopyLink}
-            >
-              {copied ? <Check size={15} /> : <Link2 size={15} />}
-              <span>{copied ? "COPIED!" : "COPY LINK"}</span>
-            </button>
+            <CopyButton
+              value={() =>
+                `${API_BASE_URL.replace(/\/+$/, "")}/share/projects/${project?.id ?? id}`
+              }
+              idleLabel="COPY LINK"
+              copiedLabel="COPIED!"
+              idleIcon={<Link2 size={15} />}
+              copiedIcon={<Check size={15} />}
+              successMessage="Project link copied to clipboard."
+              errorMessage="Unable to copy project link. Clipboard is unavailable."
+              className="copy-link-btn"
+              copiedClassName="copied"
+            />
 
             <span className={`project-status project-detail-status ${statusClass}`}>
               <span className="status-indicator" />
