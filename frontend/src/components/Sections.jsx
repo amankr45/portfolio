@@ -13,6 +13,7 @@ import {
   isValidExternalUrl,
   normalizeCategoryKey,
   normalizeStatusKey,
+  formatProjectStatus,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import CopyButton from "./CopyButton";
@@ -748,7 +749,6 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
