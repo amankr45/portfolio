@@ -14,6 +14,7 @@ from app.repositories.contact_repository import ContactRepository
 from app.schemas.contact import (
     ContactBulkActionResponse,
     ContactCreate,
+    ContactListResponse,
     ContactSummaryResponse,
 )
 
@@ -127,14 +128,35 @@ class ContactService:
 
     def find_all(
         self,
+        limit: int = 50,
+        offset: int = 0,
         status: ContactStatus | str | None = None,
-    ) -> list[Contact]:
+    ) -> ContactListResponse:
         """
-        Return contacts optionally filtered by status.
+        Return a paginated list of contacts optionally filtered by status.
         """
 
-        return self.repository.find_filtered(
-            status=_normalize_status(status),
+        status_value = _normalize_status(status)
+
+        items = self.repository.find_paginated(
+            limit=limit,
+            offset=offset,
+            status=status_value,
+        )
+        total = self.repository.count_by_status(status_value)
+        unread = (
+            total
+            if status_value == ContactStatus.UNREAD.value
+            else self.repository.count_by_status(ContactStatus.UNREAD.value)
+        )
+
+        return ContactListResponse(
+            items=items,
+            total=total,
+            unread=unread,
+            limit=limit,
+            offset=offset,
+            has_more=(offset + len(items)) < total,
         )
 
     def bulk_update_status(

@@ -85,6 +85,39 @@ class ContactRepository(
 
         return stmt
 
+    def count_by_status(
+        self,
+        status: str | None = None,
+    ) -> int:
+        """
+        Return contact count, optionally filtered by status using ix_contacts_status.
+        """
+
+        stmt = select(func.count()).select_from(Contact)
+        if status is not None:
+            stmt = stmt.where(Contact.status == status)
+
+        return int(self.db.execute(stmt).scalar_one())
+
+    def find_paginated(
+        self,
+        limit: int = 50,
+        offset: int = 0,
+        status: str | None = None,
+    ) -> list[Contact]:
+        """
+        Return a bounded page of contacts ordered by newest first.
+        """
+
+        stmt = self._apply_filters(select(Contact), status=status)
+        stmt = (
+            stmt.order_by(Contact.created_at.desc(), Contact.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+
+        return list(self.db.execute(stmt).scalars().all())
+
     def find_filtered(
         self,
         status: str | None = None,

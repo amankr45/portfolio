@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
-
 from app.constants.contact import ContactStatus
 from app.core.dependencies import get_contact_service
 from app.core.security import require_admin
@@ -19,6 +18,7 @@ from app.schemas.contact import (
     ContactBulkStatusRequest,
     ContactConstraintsResponse,
     ContactCreate,
+    ContactListResponse,
     ContactResponse,
     ContactSummaryResponse,
     ContactUpdate,
@@ -140,18 +140,24 @@ def bulk_delete_contacts(
 
 @router.get(
     "",
-    response_model=list[ContactResponse],
+    response_model=ContactListResponse,
     dependencies=[Depends(require_admin)],
 )
 def get_all_contacts(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     status_filter: ContactStatus | None = Query(default=None, alias="status"),
     service: ContactService = Depends(get_contact_service),
 ):
     """
-    Return all contacts, optionally filtered by status.
+    Return a paginated list of contacts ordered by newest first.
     """
 
-    return service.find_all(status=status_filter)
+    return service.find_all(
+        limit=limit,
+        offset=offset,
+        status=status_filter,
+    )
 
 
 @router.get(

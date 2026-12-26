@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Mail,
   Reply,
@@ -26,6 +28,8 @@ const STATUS_FILTERS = [
   { key: 'read', label: 'Read', countKey: 'read' },
   { key: 'archived', label: 'Archived', countKey: 'archived' },
 ];
+
+const PAGE_SIZE = 50;
 
 const statusClass = (status) => {
   if (status === 'unread') return 'primary';
@@ -73,6 +77,9 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
     read: 0,
     archived: 0,
   });
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -93,15 +100,27 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
   );
 
   const loadInbox = useCallback(
-    async (targetStatus = statusFilter) => {
+    async (targetOffset = offset, targetStatus = statusFilter) => {
       setLoading(true);
       try {
         const [contactsRes, summaryRes] = await Promise.all([
-          getContacts(targetStatus ? { status: targetStatus } : {}),
+          getContacts({
+            limit: PAGE_SIZE,
+            offset: targetOffset,
+            status: targetStatus || undefined,
+          }),
           getContactSummary().catch(() => null),
         ]);
-        const list = normalizeContactsPayload(contactsRes.data);
+        const payload = contactsRes.data || {};
+        const list = normalizeContactsPayload(payload);
+        const serverTotal =
+          typeof payload.total === 'number' ? payload.total : list.length;
+        const serverHasMore = Boolean(payload.has_more);
+
         setContacts(list);
+        setTotal(serverTotal);
+        setHasMore(serverHasMore);
+        setOffset(targetOffset);
 
         if (summaryRes?.data && typeof summaryRes.data.total === 'number') {
           applySummary({
@@ -125,11 +144,11 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         setLoading(false);
       }
     },
-    [applySummary, notify, statusFilter]
+    [applySummary, notify, offset, statusFilter]
   );
 
   useEffect(() => {
-    loadInbox('');
+    loadInbox(0, '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -168,7 +187,19 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
     if (nextStatus === statusFilter) return;
     setStatusFilter(nextStatus);
     setCheckedIds(new Set());
-    loadInbox(nextStatus);
+    loadInbox(0, nextStatus);
+  };
+
+  const handlePreviousPage = () => {
+    if (offset === 0 || loading || busy) return;
+    setCheckedIds(new Set());
+    loadInbox(Math.max(0, offset - PAGE_SIZE), statusFilter);
+  };
+
+  const handleNextPage = () => {
+    if (!hasMore || loading || busy) return;
+    setCheckedIds(new Set());
+    loadInbox(offset + PAGE_SIZE, statusFilter);
   };
 
   const toggleRowCheck = (id) => {
@@ -216,25 +247,38 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
       }
 
       if (statusFilter && statusFilter !== nextStatus) {
-        setContacts((prev) => {
-          const remaining = prev.filter((item) => !idSet.has(item.id));
+        const remaining = contacts.filter((item) => !idSet.has(item.id));
+        const nextTotal =
+          res.data?.summary && typeof res.data.summary[statusFilter] === 'number'
+            ? res.data.summary[statusFilter]
+            : Math.max(0, total - (contacts.length - remaining.length));
+
+        if (remaining.length === 0 && offset > 0) {
+          const targetOffset =
+            nextTotal > offset ? offset : Math.max(0, offset - PAGE_SIZE);
+          setCheckedIds(new Set());
+          await loadInbox(targetOffset, statusFilter);
+        } else {
+          setContacts(remaining);
+          setTotal(nextTotal);
+          setHasMore(offset + remaining.length < nextTotal);
           setSelectedId((prevSelected) => {
             if (prevSelected && remaining.some((c) => c.id === prevSelected)) {
               return prevSelected;
             }
             return remaining.length > 0 ? remaining[0].id : null;
           });
-          return remaining;
-        });
+          setCheckedIds(new Set());
+        }
       } else {
         setContacts((prev) =>
           prev.map((item) =>
             idSet.has(item.id) ? { ...item, status: nextStatus } : item
           )
         );
+        setCheckedIds(new Set());
       }
 
-      setCheckedIds(new Set());
       notify(
         `${affected} ${affected === 1 ? 'message' : 'messages'} marked as ${nextStatus}.`
       );
@@ -263,18 +307,31 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         applySummary(res.data.summary);
       }
 
-      setContacts((prev) => {
-        const remaining = prev.filter((item) => !idSet.has(item.id));
+      const remaining = contacts.filter((item) => !idSet.has(item.id));
+      const summaryKey = statusFilter || 'total';
+      const nextTotal =
+        res.data?.summary && typeof res.data.summary[summaryKey] === 'number'
+          ? res.data.summary[summaryKey]
+          : Math.max(0, total - (contacts.length - remaining.length));
+
+      setCheckedIds(new Set());
+
+      if (remaining.length === 0 && offset > 0) {
+        const targetOffset =
+          nextTotal > offset ? offset : Math.max(0, offset - PAGE_SIZE);
+        await loadInbox(targetOffset, statusFilter);
+      } else {
+        setContacts(remaining);
+        setTotal(nextTotal);
+        setHasMore(offset + remaining.length < nextTotal);
         setSelectedId((prevSelected) => {
           if (prevSelected && remaining.some((c) => c.id === prevSelected)) {
             return prevSelected;
           }
           return remaining.length > 0 ? remaining[0].id : null;
         });
-        return remaining;
-      });
+      }
 
-      setCheckedIds(new Set());
       notify(
         `${affected} ${affected === 1 ? 'message' : 'messages'} deleted.`
       );
@@ -340,16 +397,23 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
       }
 
       if (statusFilter && nextStatus !== statusFilter) {
-        setContacts((prev) => {
-          const remaining = prev.filter((c) => c.id !== active.id);
-          setSelectedId(remaining.length > 0 ? remaining[0].id : null);
-          return remaining;
-        });
+        const remaining = contacts.filter((c) => c.id !== active.id);
+        const nextTotal = Math.max(0, total - 1);
         setCheckedIds((prev) => {
           const next = new Set(prev);
           next.delete(active.id);
           return next;
         });
+        if (remaining.length === 0 && offset > 0) {
+          const targetOffset =
+            nextTotal > offset ? offset : Math.max(0, offset - PAGE_SIZE);
+          await loadInbox(targetOffset, statusFilter);
+        } else {
+          setContacts(remaining);
+          setTotal(nextTotal);
+          setHasMore(offset + remaining.length < nextTotal);
+          setSelectedId(remaining.length > 0 ? remaining[0].id : null);
+        }
       } else {
         setContacts((prev) =>
           prev.map((item) => (item.id === active.id ? updated : item))
@@ -379,23 +443,35 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
       }
       applySummary(nextSummary);
 
-      setContacts((prev) => {
-        const remaining = prev.filter((c) => c.id !== active.id);
-        setSelectedId(remaining.length > 0 ? remaining[0].id : null);
-        return remaining;
-      });
+      const nextTotal = Math.max(0, total - 1);
+      const remaining = contacts.filter((c) => c.id !== active.id);
+
       setCheckedIds((prev) => {
         const next = new Set(prev);
         next.delete(active.id);
         return next;
       });
       notify('Message deleted.');
+
+      if (remaining.length === 0 && offset > 0) {
+        const targetOffset =
+          nextTotal > offset ? offset : Math.max(0, offset - PAGE_SIZE);
+        await loadInbox(targetOffset, statusFilter);
+      } else {
+        setContacts(remaining);
+        setTotal(nextTotal);
+        setHasMore(offset + remaining.length < nextTotal);
+        setSelectedId(remaining.length > 0 ? remaining[0].id : null);
+      }
     } catch (err) {
       notify(err?.message || 'Failed to delete message.', 'error');
     } finally {
       setBusy(false);
     }
   };
+
+  const rangeStart = total === 0 || contacts.length === 0 ? 0 : offset + 1;
+  const rangeEnd = total === 0 ? 0 : offset + contacts.length;
 
   return (
     <>
@@ -567,6 +643,32 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
             })
           )}
         </div>
+
+        <footer className="cms-list-footer" aria-label="Contact inbox pagination">
+          <span className="cms-pagination-meta">
+            {total > 0 ? `${rangeStart}–${rangeEnd} of ${total}` : '0 of 0'}
+          </span>
+          <div className="cms-pagination-actions">
+            <button
+              type="button"
+              className="cms-btn cms-btn-secondary cms-btn-sm"
+              onClick={handlePreviousPage}
+              disabled={loading || busy || offset === 0}
+            >
+              <ChevronLeft size={14} />
+              <span>Previous</span>
+            </button>
+            <button
+              type="button"
+              className="cms-btn cms-btn-secondary cms-btn-sm"
+              onClick={handleNextPage}
+              disabled={loading || busy || !hasMore}
+            >
+              <span>Next</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </footer>
       </section>
 
       <main className="cms-editor-pane">

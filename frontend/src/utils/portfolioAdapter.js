@@ -401,6 +401,26 @@ const formatValidationDetailMessage = (detail) => {
  * @returns {Object.<string, string>} Map of field name to error message
  */
 export const getFieldErrors = (error, allowedFields = null) => {
+  if (!error || typeof error !== 'object') return {};
+
+  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  if (
+    directFieldErrors &&
+    typeof directFieldErrors === 'object' &&
+    !Array.isArray(directFieldErrors)
+  ) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value;
+      }
+    }
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
   const details = error?.details ?? error?.response?.data?.details;
   if (!Array.isArray(details)) return {};
 
@@ -483,7 +503,7 @@ export const parseValidationErrors = (error) => {
       return acc;
     }
 
-    acc[field] = formatValidationDetailMessage(field, item);
+    acc[field] = formatFieldValidationMessage(field, item);
     return acc;
   }, {});
 };

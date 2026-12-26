@@ -170,16 +170,12 @@ export const deleteSocialLink = (id) => apiClient.delete(`/social-links/${id}`);
 
 export const getContactSummary = () => apiClient.get('/contacts/summary');
 
-export const getContacts = (params = {}) => {
-  const queryParams = {};
-  if (params && typeof params === 'object') {
-    if (params.status) queryParams.status = params.status;
-    if (params.limit !== undefined) queryParams.limit = params.limit;
-    if (params.offset !== undefined) queryParams.offset = params.offset;
+export const getContacts = ({ limit = 50, offset = 0, status } = {}) => {
+  const params = { limit, offset };
+  if (status) {
+    params.status = status;
   }
-  return apiClient.get('/contacts', {
-    params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
-  });
+  return apiClient.get('/contacts', { params });
 };
 
 export const exportContactsCsv = ({ status, q } = {}) =>

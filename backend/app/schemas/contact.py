@@ -147,6 +147,19 @@ class ContactSummaryResponse(BaseModel):
     archived: int
 
 
+class ContactListResponse(BaseModel):
+    """
+    Paginated response schema for contact inbox listing.
+    """
+
+    items: list[ContactResponse]
+    total: int
+    unread: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
 def _validate_positive_contact_ids(contact_ids: list[int]) -> list[int]:
     for contact_id in contact_ids:
         if contact_id <= 0:
