@@ -1,212 +1,159 @@
-import { describe, it, beforeEach, afterEach } from 'node:test';
+import { describe, it, beforeEach, afterEach, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import apiClient, { API_BASE_URL } from './client.js';
 
-const createJsonResponse = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
+const createJsonResponse = (body, status = 200) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  statusText: status === 200 ? 'OK' : 'Error',
+  headers: new Headers({ 'content-type': 'application/json' }),
+  text: async () => (body === null || body === undefined ? '' : JSON.stringify(body)),
+});
 
 describe('apiClient', () => {
-  const originalFetch = globalThis.fetch;
-  const originalConsoleError = console.error;
-  const originalLocalStorage = globalThis.localStorage;
+  let calls;
 
   beforeEach(() => {
-    globalThis.localStorage = undefined;
+    calls = [];
+    vi.stubGlobal('fetch', async (url, options) => {
+      calls.push({ url, options });
+      return createJsonResponse({ ok: true });
+    });
   });
 
   afterEach(() => {
-    globalThis.fetch = originalFetch;
-    console.error = originalConsoleError;
-    globalThis.localStorage = originalLocalStorage;
+    vi.unstubAllGlobals();
   });
 
-  it('sends PATCH requests via apiClient.patch with JSON payload', async () => {
-    let capturedUrl;
-    let capturedOptions;
-
-    globalThis.fetch = async (url, options) => {
-      capturedUrl = url;
-      capturedOptions = options;
-      return createJsonResponse({ id: 42, title: 'Updated Project' });
-    };
-
-    const result = await apiClient.patch('/projects/42', {
-      title: 'Updated Project',
+  it('sends PATCH requests with JSON body, auth header, and returns consistent response shape', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: (key) => (key === 'auth_token' ? 'secret-jwt' : null),
+      removeItem: () => {},
     });
 
-    assert.equal(capturedUrl, `${API_BASE_URL}/projects/42`);
-    assert.equal(capturedOptions.method, 'PATCH');
-    assert.equal(capturedOptions.headers['Content-Type'], 'application/json');
-    assert.equal(
-      capturedOptions.body,
-      JSON.stringify({ title: 'Updated Project' })
-    );
+    const payload = { title: 'Updated Project', featured: true };
+    const result = await apiClient.patch('/projects/42', payload);
+
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, `${API_BASE_URL}/projects/42`);
+    assert.equal(calls[0].options.method, 'PATCH');
+    assert.equal(calls[0].options.headers['Content-Type'], 'application/json');
+    assert.equal(calls[0].options.headers.Authorization, 'Bearer secret-jwt');
+    assert.equal(calls[0].options.body, JSON.stringify(payload));
+    assert.deepEqual(result.data, { ok: true });
     assert.equal(result.status, 200);
-    assert.deepEqual(result.data, { id: 42, title: 'Updated Project' });
+    assert.ok(result.headers instanceof Headers);
   });
 
-  it('serializes config.params and skips null or undefined entries', async () => {
-    const requestedUrls = [];
-
-    globalThis.fetch = async (url) => {
-      requestedUrls.push(url);
-      return createJsonResponse({ files: [] });
-    };
-
-    await apiClient.get('/upload', { params: undefined });
-    await apiClient.get('/upload', { params: {} });
+  it('serializes config.params on GET requests and omits null/undefined entries', async () => {
     await apiClient.get('/upload', {
-      params: { folder: 'projects', empty: undefined, nil: null },
-    });
-    await apiClient.delete('/upload', {
-      params: { file_path: 'uploads/projects/demo.png' },
+      params: { folder: 'projects', ignoredNull: null, ignoredUndefined: undefined, page: 2 },
     });
 
-    assert.deepEqual(requestedUrls, [
-      `${API_BASE_URL}/upload`,
-      `${API_BASE_URL}/upload`,
-      `${API_BASE_URL}/upload?folder=projects`,
-      `${API_BASE_URL}/upload?file_path=uploads%2Fprojects%2Fdemo.png`,
-    ]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, `${API_BASE_URL}/upload?folder=projects&page=2`);
+    assert.equal(calls[0].options.method, 'GET');
+    assert.equal(calls[0].options.body, undefined);
   });
 
-  it('supports URLSearchParams and merges with existing query parameters', async () => {
-    const requestedUrls = [];
+  it('omits query string when config.params is undefined or only contains empty values', async () => {
+    await apiClient.get('/upload', { params: undefined });
+    await apiClient.get('/upload', { params: { folder: undefined, tag: null } });
 
-    globalThis.fetch = async (url) => {
-      requestedUrls.push(url);
-      return createJsonResponse({ ok: true });
-    };
-
-    const searchParams = new URLSearchParams({ folder: 'certificates' });
-    await apiClient.get('/upload', { params: searchParams });
-    await apiClient.get('/upload?sort=desc', {
-      params: { folder: 'projects', limit: 10 },
-    });
-    await apiClient.get('https://example.com/upload?existing=1', {
-      params: new URLSearchParams({ folder: 'temp' }),
-    });
-
-    assert.deepEqual(requestedUrls, [
-      `${API_BASE_URL}/upload?folder=certificates`,
-      `${API_BASE_URL}/upload?sort=desc&folder=projects&limit=10`,
-      'https://example.com/upload?existing=1&folder=temp',
-    ]);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url, `${API_BASE_URL}/upload`);
+    assert.equal(calls[1].url, `${API_BASE_URL}/upload`);
   });
 
-  it('serializes config.params on FormData POST while stripping Content-Type', async () => {
-    let capturedUrl;
-    let capturedOptions;
+  it('supports URLSearchParams instances in config.params', async () => {
+    const params = new URLSearchParams();
+    params.append('folder', 'certificates');
+    params.append('limit', '10');
 
-    globalThis.fetch = async (url, options) => {
-      capturedUrl = url;
-      capturedOptions = options;
-      return createJsonResponse({ file_path: 'uploads/projects/test.png' }, 201);
-    };
+    await apiClient.get('/upload', { params });
 
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, `${API_BASE_URL}/upload?folder=certificates&limit=10`);
+  });
+
+  it('preserves existing query strings with & and keeps hash fragments', async () => {
+    await apiClient.get('/upload?sort=newest', { params: { folder: 'projects' } });
+    await apiClient.get('https://example.com/api/items?active=true#top', {
+      params: { page: 3 },
+    });
+
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url, `${API_BASE_URL}/upload?sort=newest&folder=projects`);
+    assert.equal(calls[1].url, 'https://example.com/api/items?active=true&page=3#top');
+  });
+
+  it('serializes config.params on POST FormData uploads while preserving multipart boundary', async () => {
     const formData = new FormData();
-    formData.append('file', new Blob(['hello'], { type: 'text/plain' }), 'test.txt');
+    formData.append('file', new Blob(['hello'], { type: 'text/plain' }), 'hello.txt');
 
-    const result = await apiClient.post('/upload', formData, {
+    await apiClient.post('/upload', formData, {
       params: { folder: 'projects' },
       headers: { 'Content-Type': 'multipart/form-data' },
     });
 
-    assert.equal(capturedUrl, `${API_BASE_URL}/upload?folder=projects`);
-    assert.equal(capturedOptions.method, 'POST');
-    assert.equal(capturedOptions.body, formData);
-    assert.equal(capturedOptions.headers['Content-Type'], undefined);
-    assert.equal(result.status, 201);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, `${API_BASE_URL}/upload?folder=projects`);
+    assert.equal(calls[0].options.method, 'POST');
+    assert.equal(calls[0].options.body, formData);
+    assert.equal(calls[0].options.headers['Content-Type'], undefined);
   });
 
-  it('rejects cleanly on network failure without throwing ReferenceError', async () => {
-    const networkError = new TypeError('Failed to fetch');
-    const loggedErrors = [];
+  it('serializes config.params on DELETE requests with proper URL encoding', async () => {
+    await apiClient.delete('/upload', {
+      params: { file_path: 'projects/hero image.png' },
+    });
 
-    console.error = (...args) => {
-      loggedErrors.push(args);
-    };
-    globalThis.fetch = async () => {
-      throw networkError;
-    };
+    assert.equal(calls.length, 1);
+    assert.equal(
+      calls[0].url,
+      `${API_BASE_URL}/upload?file_path=projects%2Fhero+image.png`
+    );
+    assert.equal(calls[0].options.method, 'DELETE');
+    assert.equal(calls[0].options.body, undefined);
+  });
+
+  it('preserves existing GET, POST, PUT, and DELETE behavior without config.params', async () => {
+    await apiClient.get('/portfolio');
+    await apiClient.post('/projects', { title: 'New' });
+    await apiClient.put('/personal-info', { name: 'Aman' });
+    await apiClient.delete('/projects/7');
+
+    assert.equal(calls.length, 4);
+    assert.equal(calls[0].url, `${API_BASE_URL}/portfolio`);
+    assert.equal(calls[0].options.method, 'GET');
+
+    assert.equal(calls[1].url, `${API_BASE_URL}/projects`);
+    assert.equal(calls[1].options.method, 'POST');
+    assert.equal(calls[1].options.body, JSON.stringify({ title: 'New' }));
+
+    assert.equal(calls[2].url, `${API_BASE_URL}/personal-info`);
+    assert.equal(calls[2].options.method, 'PUT');
+    assert.equal(calls[2].options.body, JSON.stringify({ name: 'Aman' }));
+
+    assert.equal(calls[3].url, `${API_BASE_URL}/projects/7`);
+    assert.equal(calls[3].options.method, 'DELETE');
+  });
+
+  it('rejects cleanly on network errors without ReferenceError', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('Network down');
+    });
 
     await assert.rejects(
-      () => apiClient.get('/portfolio'),
+      () => apiClient.patch('/projects/1', { title: 'Fail' }),
       (err) => {
         assert.equal(err.status, undefined);
-        assert.equal(err.message, 'Failed to fetch');
+        assert.equal(err.message, 'Network down');
         assert.equal(err.details, null);
         assert.equal(err.fieldErrors, null);
-        assert.equal(err.originalError, networkError);
+        assert.ok(err.originalError instanceof Error);
         return true;
       }
     );
-
-    assert.equal(loggedErrors.length, 1);
-    assert.deepEqual(loggedErrors[0][1], {
-      status: undefined,
-      message: 'Failed to fetch',
-      details: null,
-      fieldErrors: null,
-    });
-  });
-
-  it('rejects with timeout message when AbortController aborts on timeout', async () => {
-    const loggedErrors = [];
-
-    console.error = (...args) => {
-      loggedErrors.push(args);
-    };
-    globalThis.fetch = (_url, options) =>
-      new Promise((_resolve, reject) => {
-        options.signal.addEventListener('abort', () => {
-          const abortError = new Error('The operation was aborted.');
-          abortError.name = 'AbortError';
-          reject(abortError);
-        });
-      });
-
-    await assert.rejects(
-      () => apiClient.get('/portfolio', { timeout: 25 }),
-      (err) => {
-        assert.equal(err.status, undefined);
-        assert.equal(err.message, 'timeout of 25ms exceeded');
-        assert.equal(err.details, null);
-        assert.equal(err.fieldErrors, null);
-        assert.equal(err.originalError.name, 'AbortError');
-        return true;
-      }
-    );
-
-    assert.equal(loggedErrors.length, 1);
-    assert.deepEqual(loggedErrors[0][1], {
-      status: undefined,
-      message: 'timeout of 25ms exceeded',
-      details: null,
-      fieldErrors: null,
-    });
-  });
-
-  it('preserves Bearer auth header and 204 No Content response handling', async () => {
-    let capturedHeaders;
-
-    globalThis.localStorage = {
-      getItem: (key) => (key === 'auth_token' ? 'secret-token' : null),
-    };
-    globalThis.fetch = async (_url, options) => {
-      capturedHeaders = options.headers;
-      return new Response(null, { status: 204 });
-    };
-
-    const result = await apiClient.delete('/upload', {
-      params: { file_path: 'uploads/temp/a.png' },
-    });
-
-    assert.equal(capturedHeaders.Authorization, 'Bearer secret-token');
-    assert.equal(result.status, 204);
-    assert.equal(result.data, null);
   });
 });

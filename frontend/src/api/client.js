@@ -14,62 +14,62 @@ export const API_BASE_URL = import.meta.env?.VITE_BACKEND_URL || 'http://localho
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
-const appendQueryParams = (url, params) => {
+const serializeParams = (params) => {
   if (!params) {
-    return url;
+    return '';
+  }
+
+  if (params instanceof URLSearchParams) {
+    return params.toString();
+  }
+
+  if (typeof params !== 'object') {
+    return '';
   }
 
   const searchParams = new URLSearchParams();
-
-  if (params instanceof URLSearchParams) {
-    for (const [key, value] of params.entries()) {
-      if (value !== undefined && value !== null) {
-        searchParams.append(key, value);
-      }
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null || value === undefined) {
+      continue;
     }
-  } else if (typeof params === 'object') {
-    for (const [key, value] of Object.entries(params)) {
-      if (value === undefined || value === null) {
-        continue;
-      }
-      if (Array.isArray(value)) {
-        for (const item of value) {
-          if (item !== undefined && item !== null) {
-            searchParams.append(key, String(item));
-          }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== null && item !== undefined) {
+          searchParams.append(key, String(item));
         }
-      } else {
-        searchParams.append(key, String(value));
       }
+    } else {
+      searchParams.append(key, String(value));
     }
   }
-
-  const queryString = searchParams.toString();
-  if (!queryString) {
-    return url;
-  }
-
-  const hashIndex = url.indexOf('#');
-  const baseWithoutHash = hashIndex === -1 ? url : url.slice(0, hashIndex);
-  const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
-  const separator =
-    baseWithoutHash.endsWith('?') || baseWithoutHash.endsWith('&')
-      ? ''
-      : baseWithoutHash.includes('?')
-        ? '&'
-        : '?';
-
-  return `${baseWithoutHash}${separator}${queryString}${hash}`;
+  return searchParams.toString();
 };
 
 const buildUrl = (url, params) => {
-  const urlWithParams = appendQueryParams(url, params);
-  if (/^https?:\/\//i.test(urlWithParams)) {
-    return urlWithParams;
+  let fullUrl;
+  if (/^https?:\/\//i.test(url)) {
+    fullUrl = url;
+  } else {
+    const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
+    const path = url.startsWith('/') ? url : `/${url}`;
+    fullUrl = `${base}${path}`;
   }
-  const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
-  const path = urlWithParams.startsWith('/') ? urlWithParams : `/${urlWithParams}`;
-  return `${base}${path}`;
+
+  const queryString = serializeParams(params);
+  if (!queryString) {
+    return fullUrl;
+  }
+
+  const hashIndex = fullUrl.indexOf('#');
+  const baseWithoutHash = hashIndex === -1 ? fullUrl : fullUrl.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : fullUrl.slice(hashIndex);
+  const separator = baseWithoutHash.includes('?')
+    ? baseWithoutHash.endsWith('?') || baseWithoutHash.endsWith('&')
+      ? ''
+      : '&'
+    : '?';
+
+  return `${baseWithoutHash}${separator}${queryString}${hash}`;
 };
 
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
@@ -147,14 +147,13 @@ const normalizeHeaders = (customHeaders, isFormData) => {
 
 const request = async (method, url, data, config = {}) => {
   const upperMethod = method.toUpperCase();
-  const requestUrl = appendQueryParams(url, config.params);
   const fullUrl = buildUrl(url, config.params);
   const timeout = config.timeout ?? DEFAULT_TIMEOUT;
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
   const headers = normalizeHeaders(config.headers, isFormData);
 
   if (import.meta.env?.DEV) {
-    console.debug(`[API] ${upperMethod} ${requestUrl}`);
+    console.debug(`[API] ${upperMethod} ${url}`);
   }
 
   const controller = new AbortController();
@@ -236,7 +235,7 @@ const request = async (method, url, data, config = {}) => {
     }
 
     if (import.meta.env?.DEV) {
-      console.debug(`[API] Response ${response.status} from ${requestUrl}`);
+      console.debug(`[API] Response ${response.status} from ${url}`);
     }
 
     return {
@@ -252,8 +251,8 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: null,
-      fieldErrors: null,
+      details: undefined,
+      fieldErrors: undefined,
     });
 
     return Promise.reject({

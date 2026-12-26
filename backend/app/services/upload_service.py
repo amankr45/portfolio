@@ -22,6 +22,7 @@ from app.core.file_storage import (
 )
 from app.core.upload_config import (
     EXTENSION_CONTENT_TYPES,
+    MAX_FILE_SIZE,
     UPLOAD_CHUNK_SIZE,
 )
 from app.schemas.file import (
@@ -245,10 +246,13 @@ class UploadService:
             .strip()
             .lower()
         )
-        if (
-            content_type not in ALLOWED_CONTENT_TYPES
-            or content_type != expected_content_type
-        ):
+        if content_type != expected_content_type:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Unsupported or mismatched file type.",
+            )
+
+        if file.size is not None and file.size > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Maximum file size is 10 MB.",
@@ -284,11 +288,8 @@ class UploadService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty.",
-            )
-
-        validator = CONTENT_VALIDATORS[expected_content_type]
-        if not validator(saved_path, file_size):
-            saved_path.unlink(missing_ok=True)
+            ) from exc
+        except _InvalidFileContentError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="File content does not match the declared file type.",

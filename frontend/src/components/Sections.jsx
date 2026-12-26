@@ -2,10 +2,9 @@ import React, { useState, useRef, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
-  Code2, Layers, GraduationCap, GitBranch, ExternalLink,
+  AlertCircle, Check, Cloud, Code2, Container, Copy, Database, Layers, GraduationCap, GitBranch, ExternalLink,
   ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
-  Database, Container, Cloud, Check, Copy, AlertCircle, X
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -14,6 +13,7 @@ import {
   isValidExternalUrl,
   normalizeCategoryKey,
   normalizeStatusKey,
+  formatProjectStatus,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import CopyButton from "./CopyButton";
@@ -749,7 +749,6 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
-  const copyTimersRef = useRef({});
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
