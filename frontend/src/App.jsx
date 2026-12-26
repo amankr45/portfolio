@@ -8,10 +8,10 @@ import PortfolioProvider from "./context/PortfolioProvider";
 import { usePortfolio } from "./context/portfolioContext";
 import { scrollToSection } from "./utils/scrollToSection";
 
-const LoginPage = lazy(() => import("./components/admin/LoginPage"));
-const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 const NotFound = lazy(() => import("./components/NotFound"));
+const LoginPage = lazy(() => import("./components/admin/LoginPage"));
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
 const RouteFallback = () => (
   <main className="portfolio-app loading-screen">
@@ -27,10 +27,10 @@ const RouteFallback = () => (
 const ProjectDetailFallback = () => (
   <div className="portfolio-app project-detail-page">
     <Header />
-    <main className="project-detail-main project-detail-centered">
-      <div className="loader">
+    <main className="project-detail-main project-detail-centered" aria-busy="true">
+      <div className="loader" role="status" aria-live="polite" aria-atomic="true">
         <span className="loader-text">LOADING_PROJECT_DATA</span>
-        <div className="loader-bar">
+        <div className="loader-bar" aria-hidden="true">
           <div className="loader-bar-fill" />
         </div>
       </div>
