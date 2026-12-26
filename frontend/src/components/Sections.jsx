@@ -68,19 +68,6 @@ const validateContactForm = (values) => {
   return errors;
 };
 
-const getStatusSlug = (status = "") =>
-  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
-
-const formatProjectStatus = (status = "") => {
-  const normalized = getStatusSlug(status);
-  const labels = {
-    deployed: "Deployed",
-    active: "Active",
-    "in-dev": "In Dev",
-  };
-  return labels[normalized] || status.replace(/_/g, " ");
-};
-
 const iconMap = {
   code: Code2,
   layers: Layers,
