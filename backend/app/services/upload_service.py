@@ -23,8 +23,11 @@ from app.core.file_storage import (
 from app.core.upload_config import (
     ALLOWED_CONTENT_TYPES,
     EXTENSION_CONTENT_TYPES,
+    MAX_FILE_SIZE,
+    UPLOAD_CHUNK_SIZE,
 )
 from app.schemas.file import (
+    FileListResponse,
     FileUploadResponse,
 )
 
@@ -245,48 +248,56 @@ class UploadService:
             .strip()
             .lower()
         )
-        if content_type not in ALLOWED_CONTENT_TYPES:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Unsupported file type.",
-            )
-
         if content_type != expected_content_type:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Unsupported or mismatched file type.",
             )
 
+        if file.size is not None and file.size > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Maximum file size is 10 MB.",
+            )
+
+        if file.size is not None and file.size == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded file is empty.",
+            )
+
+        validator = CONTENT_VALIDATORS[expected_content_type]
+
+        def _validate_streamed_file(temp_path: Path, total_bytes: int) -> None:
+            if total_bytes == 0:
+                raise _EmptyUploadError()
+            if not validator(temp_path, total_bytes):
+                raise _InvalidFileContentError()
+
         try:
             file_path, file_size = save_file(
                 file=file,
                 folder=folder,
+                max_size=MAX_FILE_SIZE,
+                validator=_validate_streamed_file,
             )
         except FileSizeLimitExceededError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Maximum file size is 10 MB.",
             ) from exc
-
-        saved_path = Path(file_path)
-
-        if file_size == 0:
-            saved_path.unlink(missing_ok=True)
+        except _EmptyUploadError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty.",
-            )
-
-        contents = saved_path.read_bytes()
-        validator = CONTENT_VALIDATORS[expected_content_type]
-        if not validator(saved_path.read_bytes()):
-            saved_path.unlink(missing_ok=True)
+            ) from exc
+        except _InvalidFileContentError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="File content does not match the declared file type.",
-            )
+            ) from exc
 
-        filename = saved_path.name
+        filename = Path(file_path).name
 
         return FileUploadResponse(
             filename=filename,
@@ -322,9 +333,17 @@ class UploadService:
     def list_files(
         self,
         folder: UploadFolder | None = None,
-    ) -> list[dict]:
+        limit: int = 24,
+        offset: int = 0,
+    ) -> FileListResponse:
         """
-        List uploaded files in storage.
+        List uploaded files in storage with pagination.
         """
 
-        return list_stored_files(folder=folder)
+        return FileListResponse(
+            **list_stored_files(
+                folder=folder,
+                limit=limit,
+                offset=offset,
+            )
+        )

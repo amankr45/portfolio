@@ -14,13 +14,28 @@ export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhos
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
-const buildUrl = (url) => {
-  if (/^https?:\/\//i.test(url)) {
-    return url;
+const buildUrl = (url, params) => {
+  const baseUrl = /^https?:\/\//i.test(url)
+    ? url
+    : `${`${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '')}${url.startsWith('/') ? url : `/${url}`}`;
+
+  if (!params || typeof params !== 'object') {
+    return baseUrl;
   }
-  const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
-  const path = url.startsWith('/') ? url : `/${url}`;
-  return `${base}${path}`;
+
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null) {
+      searchParams.append(key, String(value));
+    }
+  }
+
+  const queryString = searchParams.toString();
+  if (!queryString) {
+    return baseUrl;
+  }
+
+  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${queryString}`;
 };
 
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
@@ -98,7 +113,7 @@ const normalizeHeaders = (customHeaders, isFormData) => {
 
 const request = async (method, url, data, config = {}) => {
   const upperMethod = method.toUpperCase();
-  const fullUrl = buildUrl(url);
+  const fullUrl = buildUrl(url, config.params);
   const timeout = config.timeout ?? DEFAULT_TIMEOUT;
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
   const headers = normalizeHeaders(config.headers, isFormData);
@@ -202,15 +217,15 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details,
-      fieldErrors: errorResponse?.field_errors,
+      details: undefined,
+      fieldErrors: undefined,
     });
 
     return Promise.reject({
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details || null,
-      fieldErrors: errorResponse?.field_errors || null,
+      details: null,
+      fieldErrors: null,
       originalError: error,
     });
   } finally {

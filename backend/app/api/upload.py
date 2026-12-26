@@ -18,6 +18,7 @@ from app.constants.upload_folder import (
 )
 from app.core.security import require_admin
 from app.schemas.file import (
+    FileListResponse,
     FileUploadResponse,
 )
 from app.services.upload_service import (
@@ -40,6 +41,7 @@ def get_upload_service() -> UploadService:
 
 @router.get(
     "",
+    response_model=FileListResponse,
     dependencies=[Depends(require_admin)],
 )
 def list_uploaded_files(
@@ -47,15 +49,30 @@ def list_uploaded_files(
         default=None,
         description="Optional upload folder filter.",
     ),
+    limit: int = Query(
+        default=24,
+        ge=1,
+        le=100,
+        description="Maximum number of files to return.",
+    ),
+    offset: int = Query(
+        default=0,
+        ge=0,
+        description="Number of files to skip.",
+    ),
     service: UploadService = Depends(
         get_upload_service,
     ),
 ):
     """
-    List uploaded files.
+    List uploaded files with pagination.
     """
 
-    return service.list_files(folder=folder)
+    return service.list_files(
+        folder=folder,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post(

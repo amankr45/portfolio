@@ -4,6 +4,7 @@ Portfolio API
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import re
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -116,9 +117,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+UUID_HEX_STEM_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+
+
 class HardenedStaticFiles(StaticFiles):
     """
-    StaticFiles mount that attaches defensive headers to uploaded files.
+    StaticFiles mount that attaches defensive and cache headers to uploaded files.
     """
 
     async def get_response(
@@ -131,9 +135,17 @@ class HardenedStaticFiles(StaticFiles):
         response.headers["Content-Security-Policy"] = (
             "default-src 'none'; sandbox"
         )
-        extension = Path(path).suffix.lower()
+        file_path = Path(path)
+        extension = file_path.suffix.lower()
         if extension not in ALLOWED_IMAGE_EXTENSIONS:
             response.headers["Content-Disposition"] = "attachment"
+        if response.status_code == 200:
+            if UUID_HEX_STEM_PATTERN.fullmatch(file_path.stem):
+                response.headers["Cache-Control"] = (
+                    "public, max-age=31536000, immutable"
+                )
+            else:
+                response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 
 

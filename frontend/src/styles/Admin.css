@@ -1046,6 +1046,22 @@
   margin-top: 4px;
 }
 
+.cms-media-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cms-border);
+}
+
+.cms-media-count {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: var(--cms-outline);
+}
+
 /* Contact Reader */
 .cms-message-card {
   background: var(--cms-surface);

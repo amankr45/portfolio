@@ -25,3 +25,27 @@ class FileUploadResponse(BaseModel):
     content_type: str
 
     file_size: int
+
+
+class FileListItem(FileUploadResponse):
+    """
+    Metadata for an uploaded file returned in paginated listings.
+    """
+
+    folder: str
+
+
+class FileListResponse(BaseModel):
+    """
+    Paginated response returned by GET /upload.
+    """
+
+    items: list[FileListItem]
+
+    total: int
+
+    limit: int
+
+    offset: int
+
+    has_more: bool

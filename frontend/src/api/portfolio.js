@@ -183,10 +183,15 @@ export const deleteContact = (id) => apiClient.delete(`/contacts/${id}`);
 // File Uploads
 // ==========================================================
 
-export const getUploadedFiles = (folder) =>
-  apiClient.get('/upload', {
-    params: folder ? { folder } : undefined,
+export const getUploadedFiles = (folder, { limit, offset } = {}) => {
+  const params = {};
+  if (folder) params.folder = folder;
+  if (limit !== undefined) params.limit = limit;
+  if (offset !== undefined) params.offset = offset;
+  return apiClient.get('/upload', {
+    params: Object.keys(params).length > 0 ? params : undefined,
   });
+};
 
 export const uploadFile = (file, folder = 'temp') => {
   const formData = new FormData();
