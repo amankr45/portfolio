@@ -31,13 +31,18 @@ class TestGetPortfolio:
         assert isinstance(data["skills"], list)
         assert isinstance(data["achievements"], list)
 
-        # Aggregated career collections
+        # Aggregated career collections and social links
         assert isinstance(data["experiences"], list)
         assert isinstance(data["educations"], list)
         assert isinstance(data["certificates"], list)
+        assert isinstance(data["social_links"], list)
         assert len(data["experiences"]) >= 1
         assert len(data["educations"]) >= 1
         assert len(data["certificates"]) >= 2
+        assert len(data["social_links"]) >= 4
+        assert [s["display_order"] for s in data["social_links"]] == sorted(
+            s["display_order"] for s in data["social_links"]
+        )
 
         # Verify seeded resume PDF is served statically
         pdf_response = client.get(data["personal_info"]["resume_url"])
@@ -143,6 +148,32 @@ class TestGetPortfolio:
         assert cert_second.status_code == 201
         assert cert_first.status_code == 201
 
+        # Create social links out of display_order
+        social_second = client.post(
+            "/social-links",
+            json={
+                "platform": "LinkedIn",
+                "url": "https://linkedin.com/in/amankr45",
+                "icon": "linkedin",
+                "username": "amankr45",
+                "featured": True,
+                "display_order": 2,
+            },
+        )
+        social_first = client.post(
+            "/social-links",
+            json={
+                "platform": "GitHub",
+                "url": "https://github.com/amankr45",
+                "icon": "github",
+                "username": "amankr45",
+                "featured": True,
+                "display_order": 1,
+            },
+        )
+        assert social_second.status_code == 201
+        assert social_first.status_code == 201
+
         response = client.get("/portfolio")
         assert response.status_code == 200
         data = response.json()
@@ -159,4 +190,8 @@ class TestGetPortfolio:
         assert [c["title"] for c in data["certificates"]] == [
             "FastAPI Architecture",
             "Docker Mastery",
+        ]
+        assert [s["platform"] for s in data["social_links"]] == [
+            "GitHub",
+            "LinkedIn",
         ]
