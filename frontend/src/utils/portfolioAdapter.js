@@ -30,6 +30,18 @@ export const normalizeStatusKey = (status) => {
 };
 
 /**
+ * Format a project status for display.
+ */
+export const formatProjectStatus = (status) => {
+  if (!status || typeof status !== 'string') return '';
+  return status
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+};
+
+/**
  * Normalize a skill category name for case-insensitive icon lookup.
  */
 export const normalizeCategoryKey = (name) => {
@@ -467,8 +479,6 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
@@ -513,6 +523,12 @@ const formatValidationDetailMessage = (fieldName, detail) => {
 
 /**
  * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ *
+ * Maps each item in error.details using the last entry in `loc`
+ * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
+ *
+ * @param {Object} error - Standardized API client error or Axios error
+ * @returns {Object<string, string>} Map of field names to readable error messages
  */
 export const parseValidationErrors = (error) => {
   const details = error?.details || error?.response?.data?.details;
@@ -539,7 +555,13 @@ export const parseValidationErrors = (error) => {
 /**
  * Extract normalized field-level validation errors from an API error object.
  * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
+ *
+ * @param {Object} error - Standardized API error or Axios error
+ * @param {string[]|null} [allowedFields] - Optional list of form field names to match
+ * @returns {Object.<string, string>} Map of field name to error message
  */
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
 export const getFieldErrors = (error, allowedFields = null) => {
   if (!error || typeof error !== 'object') return {};
 
@@ -600,13 +622,16 @@ export const getErrorMessage = (error) => {
         error.originalError?.message ||
         '';
   const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
-
   const details = error.details ?? error.response?.data?.details;
   const baseMessage = error.message || error.response?.data?.error;
 
   if (Array.isArray(details) && details.length > 0) {
     const detailMessages = details
-      .map((item) => formatValidationDetailMessage(null, item))
+      .map((item) => {
+        const loc = Array.isArray(item?.loc) ? item.loc : [];
+        const field = loc.length > 0 ? String(loc[loc.length - 1]) : '';
+        return formatValidationDetailMessage(field, item);
+      })
       .filter(Boolean);
     if (
       detailMessages.length > 0 &&
