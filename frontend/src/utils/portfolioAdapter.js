@@ -5,8 +5,10 @@
  * Handles snake_case to camelCase conversion and data restructuring
  */
 
-import { API_BASE_URL } from '../api/client';
+import { resolveAssetUrl } from '../api/portfolio';
 import * as mockData from '../data/mock';
+
+export { resolveAssetUrl };
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -95,18 +97,6 @@ export const formatDateRange = (startDate, endDate, isCurrent = false) => {
   }
   const end = formatMonthYear(endDate);
   return end ? `${start} - ${end}` : start;
-};
-
-/**
- * Resolve backend-relative upload paths (e.g. /uploads/resumes/...) against API_BASE_URL.
- */
-export const resolveAssetUrl = (url) => {
-  if (!url || typeof url !== 'string') return '';
-  const trimmed = url.trim();
-  if (trimmed.startsWith('/uploads/')) {
-    return `${API_BASE_URL.replace(/\/$/, '')}${trimmed}`;
-  }
-  return trimmed;
 };
 
 /**
@@ -397,36 +387,58 @@ export const adaptPortfolioResponse = (backendData) => {
 };
 
 /**
- * Format a single Pydantic/FastAPI validation error item into plain user text
+ * Format a single Pydantic/FastAPI validation error item into plain user text.
+ * Supports both single-argument detail formatting and two-argument (fieldName, detail) formatting.
  */
-const formatValidationDetailMessage = (field, item) => {
-  if (!item) return 'Invalid value.';
-  if (typeof item === 'string') return item;
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
-  const ctx = item?.ctx || {};
-
-  if (type === 'string_too_short' && ctx.min_length != null) {
-    return `Must be at least ${ctx.min_length} characters.`;
+const formatValidationDetailMessage = (fieldOrDetail, maybeDetail) => {
+  if (maybeDetail === undefined) {
+    const detail = fieldOrDetail;
+    if (!detail) return null;
+    if (typeof detail === 'string') return detail;
+    if (typeof detail.msg === 'string' && detail.msg.trim()) {
+      return detail.msg.replace(/^Value error,\s*/i, '').trim();
+    }
+    return null;
   }
 
-  if (type === 'string_too_long' && ctx.max_length != null) {
-    return `Must be at most ${ctx.max_length} characters.`;
-  }
+  const fieldName = fieldOrDetail;
+  const detail = maybeDetail;
+  if (!detail) return 'Invalid value.';
+  if (typeof detail === 'string') return detail;
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg.trim() : '';
 
-  if (type === 'missing') {
+  if (errType === 'missing') {
     return 'This field is required.';
   }
 
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    (fieldName === 'email' && (errType === 'value_error' || /email/i.test(rawMsg))) ||
+    (errType === 'value_error' && rawMsg.toLowerCase().includes('email address'))
+  ) {
     return 'Please enter a valid email address.';
   }
 
-  if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
   }
 
-  return 'Invalid value.';
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
 };
 
 /**

@@ -11,10 +11,12 @@ import apiClient, { API_BASE_URL } from './client';
  * into an absolute HTTP URL suitable for HttpUrl validation and previews.
  */
 export const resolveAssetUrl = (fileUrl) => {
-  if (!fileUrl) return '';
-  if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
+  if (!fileUrl || typeof fileUrl !== 'string') return '';
+  const trimmed = fileUrl.trim();
+  if (!trimmed || trimmed === '#' || trimmed.startsWith('#')) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
   const normalizedBase = API_BASE_URL.replace(/\/+$/, '');
-  const normalizedPath = fileUrl.startsWith('/') ? fileUrl : `/${fileUrl}`;
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return `${normalizedBase}${normalizedPath}`;
 };
 
