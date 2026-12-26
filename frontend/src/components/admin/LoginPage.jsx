@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from '../../utils/router';
-import { AlertCircle, ArrowLeft, Lock, Terminal } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Clock, Lock, Terminal } from 'lucide-react';
 import { loginAdmin } from '../../api';
+import { getSafeAdminReturnPath, setAuthToken } from '../../utils/auth';
 import '../../styles/Admin.css';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/admin';
+  const from = getSafeAdminReturnPath(location.state?.from);
+  const isSessionExpired = location.state?.reason === 'expired';
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +30,7 @@ export default function LoginPage() {
       if (!token) {
         throw new Error('Missing access token in response.');
       }
-      localStorage.setItem('auth_token', token);
+      setAuthToken(token);
       navigate(from, { replace: true });
     } catch (err) {
       setError(err?.message || 'Invalid username or password.');
@@ -49,9 +51,16 @@ export default function LoginPage() {
         </div>
 
         <form className="cms-login-form" onSubmit={handleSubmit}>
+          {isSessionExpired && (
+            <div className="cms-login-notice" role="status" aria-live="polite">
+              <Clock size={16} aria-hidden="true" />
+              <span>Your session has expired. Please sign in again to continue.</span>
+            </div>
+          )}
+
           {error && (
             <div className="cms-login-error" role="alert">
-              <AlertCircle size={16} />
+              <AlertCircle size={16} aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}

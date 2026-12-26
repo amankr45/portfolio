@@ -10,6 +10,8 @@
  * - Development debug logging
  */
 
+import { clearAuthToken, emitSessionExpired, getAuthToken } from '../utils/auth';
+
 export const API_BASE_URL = import.meta.env?.VITE_BACKEND_URL || 'http://localhost:8000';
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
@@ -137,7 +139,7 @@ const normalizeHeaders = (customHeaders, isFormData) => {
   }
 
   // Add auth token if available
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
+  const token = getAuthToken();
   if (token && !Object.keys(headers).some((k) => k.toLowerCase() === 'authorization')) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -206,15 +208,15 @@ const request = async (method, url, data, config = {}) => {
 
       // Handle 401 Unauthorized globally
       if (response.status === 401) {
-        if (typeof localStorage !== 'undefined') {
-          localStorage.removeItem('auth_token');
-        }
-        if (
+        clearAuthToken();
+        const isLoginRequest =
+          typeof url === 'string' && /\/auth\/login(?:$|\?)/.test(url);
+        const isOnLoginPage =
           typeof window !== 'undefined' &&
           window.location &&
-          window.location.pathname !== '/login'
-        ) {
-          window.location.href = '/login';
+          window.location.pathname === '/login';
+        if (!isLoginRequest && !isOnLoginPage) {
+          emitSessionExpired({ reason: 'expired' });
         }
       }
 

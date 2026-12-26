@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "./utils/router";
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -9,6 +9,7 @@ import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
+import { clearAuthToken, getAuthStatus, subscribeSessionExpired } from "./utils/auth";
 
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
@@ -189,12 +190,58 @@ const Portfolio = () => {
   );
 };
 
+const AuthEventListener = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const locationRef = useRef(location);
+
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
+
+  useEffect(() => {
+    return subscribeSessionExpired(({ reason = "expired" } = {}) => {
+      const current = locationRef.current;
+      if (current.pathname === "/login") {
+        return;
+      }
+      navigate("/login", {
+        replace: true,
+        state: {
+          from: {
+            pathname: current.pathname,
+            search: current.search,
+            hash: current.hash,
+          },
+          reason,
+        },
+      });
+    });
+  }, [navigate]);
+
+  return null;
+};
+
 const ProtectedRoute = ({ children }) => {
   const location = useLocation();
-  const token = localStorage.getItem("auth_token");
+  const { authenticated, expired } = getAuthStatus();
 
-  if (!token) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  useEffect(() => {
+    if (expired) {
+      clearAuthToken();
+    }
+  }, [expired]);
+
+  if (!authenticated) {
+    const redirectState = {
+      from: {
+        pathname: location.pathname,
+        search: location.search,
+        hash: location.hash,
+      },
+      ...(expired ? { reason: "expired" } : {}),
+    };
+    return <Navigate to="/login" state={redirectState} replace />;
   }
 
   return children;
@@ -204,6 +251,7 @@ function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
+        <AuthEventListener />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
