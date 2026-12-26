@@ -4,15 +4,18 @@ Contact API
 REST API endpoints for Contact.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Query, status
 
+from app.constants.contact import ContactStatus
 from app.core.auth import require_admin
 from app.core.dependencies import get_contact_service
 
 from app.schemas.contact import (
     ContactConstraintsResponse,
     ContactCreate,
+    ContactListResponse,
     ContactResponse,
+    ContactSummaryResponse,
     ContactUpdate,
     get_contact_constraints,
 )
@@ -54,18 +57,40 @@ def create_contact(
 
 
 @router.get(
-    "",
-    response_model=list[ContactResponse],
+    "/summary",
+    response_model=ContactSummaryResponse,
     dependencies=[Depends(require_admin)],
 )
-def get_all_contacts(
+def get_contact_summary(
     service: ContactService = Depends(get_contact_service),
 ):
     """
-    Return all contacts.
+    Return total and unread contact counts.
     """
 
-    return service.find_all()
+    return service.get_summary()
+
+
+@router.get(
+    "",
+    response_model=ContactListResponse,
+    dependencies=[Depends(require_admin)],
+)
+def get_all_contacts(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    status_filter: ContactStatus | None = Query(default=None, alias="status"),
+    service: ContactService = Depends(get_contact_service),
+):
+    """
+    Return a paginated list of contacts ordered by newest first.
+    """
+
+    return service.find_all(
+        limit=limit,
+        offset=offset,
+        status=status_filter,
+    )
 
 
 @router.get(
