@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from 'node:test';
+import { describe, it, beforeEach, afterEach, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import apiClient, { API_BASE_URL } from './client.js';
 
@@ -11,32 +11,25 @@ const createJsonResponse = (body, status = 200) => ({
 });
 
 describe('apiClient', () => {
-  const originalFetch = globalThis.fetch;
-  const originalLocalStorage = globalThis.localStorage;
   let calls;
 
   beforeEach(() => {
     calls = [];
-    globalThis.fetch = async (url, options) => {
+    vi.stubGlobal('fetch', async (url, options) => {
       calls.push({ url, options });
       return createJsonResponse({ ok: true });
-    };
+    });
   });
 
   afterEach(() => {
-    globalThis.fetch = originalFetch;
-    if (originalLocalStorage === undefined) {
-      delete globalThis.localStorage;
-    } else {
-      globalThis.localStorage = originalLocalStorage;
-    }
+    vi.unstubAllGlobals();
   });
 
   it('sends PATCH requests with JSON body, auth header, and returns consistent response shape', async () => {
-    globalThis.localStorage = {
+    vi.stubGlobal('localStorage', {
       getItem: (key) => (key === 'auth_token' ? 'secret-jwt' : null),
       removeItem: () => {},
-    };
+    });
 
     const payload = { title: 'Updated Project', featured: true };
     const result = await apiClient.patch('/projects/42', payload);
@@ -147,9 +140,9 @@ describe('apiClient', () => {
   });
 
   it('rejects cleanly on network errors without ReferenceError', async () => {
-    globalThis.fetch = async () => {
+    vi.stubGlobal('fetch', async () => {
       throw new Error('Network down');
-    };
+    });
 
     await assert.rejects(
       () => apiClient.patch('/projects/1', { title: 'Fail' }),
