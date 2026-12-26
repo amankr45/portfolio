@@ -3,8 +3,9 @@ import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
   Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin, Check, Copy, AlertCircle, X,
-  ChevronRight, Braces, Server, Database, Container, Cloud, Wrench, Star, RotateCcw
+  ArrowRight, Send, Mail, MapPin,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
+  Check, Copy, AlertCircle, X, Database, Container, Cloud
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -403,6 +404,7 @@ const CareerTimeline = ({
 
 const Projects = ({ projectsData = [] }) => {
   const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [selectedTech, setSelectedTech] = useState("ALL");
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [featuredOnly, setFeaturedOnly] = useState(false);
@@ -552,10 +554,17 @@ const Projects = ({ projectsData = [] }) => {
         </div>
       ) : (
         <div className="projects-grid">
-          {filteredProjects.map((project) => {
+          {filteredProjects.map((project, i) => {
             const statusKey = project.statusKey || normalizeStatusKey(project.status);
             return (
-              <article key={project.id} className="project-card">
+              <article
+                key={project.id}
+                className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+                style={{
+                  "--reveal-duration": "0.4s",
+                  "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+                }}
+              >
                 <Link
                   to={`/projects/${project.id}`}
                   className="project-cover-link"
@@ -740,7 +749,7 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const copyTimersRef = useRef({});
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
