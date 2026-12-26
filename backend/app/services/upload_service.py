@@ -246,10 +246,7 @@ class UploadService:
             .strip()
             .lower()
         )
-        if (
-            content_type not in ALLOWED_CONTENT_TYPES
-            or content_type != expected_content_type
-        ):
+        if content_type not in ALLOWED_CONTENT_TYPES or content_type != expected_content_type:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Unsupported or mismatched file type.",
