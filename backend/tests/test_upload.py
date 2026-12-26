@@ -740,11 +740,6 @@ def test_upload_exact_max_size_boundary(
     Uploads whose size equals MAX_FILE_SIZE (10 MB) exactly must be accepted.
     """
 
-    pdf_header = b"%PDF-1.4\n"
-    pdf_trailer = b"\n%%EOF\n"
-    padding_size = MAX_FILE_SIZE - len(pdf_header) - len(pdf_trailer)
-    boundary_payload = pdf_header + (b"0" * padding_size) + pdf_trailer
-
     upload_file = _make_upload_file(
         _ChunkedZeroStream(
             MAX_FILE_SIZE,
