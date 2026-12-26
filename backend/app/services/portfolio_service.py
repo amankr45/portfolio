@@ -47,7 +47,7 @@ class PortfolioService:
 
         return PortfolioResponse(
             personal_info=self.personal_info_service.get_profile(),
-            projects=self.project_service.find_all(),
+            projects=self.project_service.find_public(),
             skills=self.skill_category_service.get_skill_categories(),
             achievements=self.achievement_service.find_all(),
             experiences=self.experience_service.find_all(),

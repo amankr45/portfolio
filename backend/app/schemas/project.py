@@ -42,6 +42,8 @@ class ProjectCreate(BaseModel):
 
     status: str
 
+    is_published: bool = True
+
     featured: bool = False
 
     display_order: int = 0
@@ -82,6 +84,8 @@ class ProjectUpdate(BaseModel):
 
     status: str | None = None
 
+    is_published: bool | None = None
+
     featured: bool | None = None
 
     display_order: int | None = None
@@ -111,6 +115,8 @@ class ProjectResponse(BaseModel):
     image_url: HttpUrl | None
 
     status: str
+
+    is_published: bool
 
     featured: bool
 

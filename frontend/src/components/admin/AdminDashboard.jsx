@@ -45,6 +45,7 @@ import SkillsTab from './tabs/SkillsTab';
 import CollectionCrudTab from './tabs/CollectionCrudTab';
 import MediaUploadsTab from './tabs/MediaUploadsTab';
 import ContactInboxTab from './tabs/ContactInboxTab';
+import ConfirmDialog from './ConfirmDialog';
 import '../../styles/Admin.css';
 
 const NAV_ITEMS = [
@@ -274,10 +275,22 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('projects');
   const [unreadCount, setUnreadCount] = useState(0);
   const [toast, setToast] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type });
   }, []);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return undefined;
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -299,20 +312,49 @@ export default function AdminDashboard() {
     init();
   }, []);
 
-  const handleSignOut = () => {
+  const performSignOut = () => {
     localStorage.removeItem('auth_token');
     navigate('/login', { replace: true });
   };
 
+  const handleSignOut = () => {
+    if (hasUnsavedChanges) {
+      setPendingNavigation({ type: 'signout' });
+      return;
+    }
+    performSignOut();
+  };
+
+  const handleTabSelect = (nextTabId) => {
+    if (nextTabId === activeTab) return;
+    if (hasUnsavedChanges) {
+      setPendingNavigation({ type: 'tab', tabId: nextTabId });
+      return;
+    }
+    setActiveTab(nextTabId);
+  };
+
+  const handleConfirmNavigation = () => {
+    const target = pendingNavigation;
+    setPendingNavigation(null);
+    setHasUnsavedChanges(false);
+    if (!target) return;
+    if (target.type === 'tab') {
+      setActiveTab(target.tabId);
+    } else if (target.type === 'signout') {
+      performSignOut();
+    }
+  };
+
   const renderActiveTab = () => {
     if (activeTab === 'profile') {
-      return <ProfileTab notify={notify} />;
+      return <ProfileTab notify={notify} onDirtyChange={setHasUnsavedChanges} />;
     }
     if (activeTab === 'projects') {
-      return <ProjectsTab notify={notify} />;
+      return <ProjectsTab notify={notify} onDirtyChange={setHasUnsavedChanges} />;
     }
     if (activeTab === 'skills') {
-      return <SkillsTab notify={notify} />;
+      return <SkillsTab notify={notify} onDirtyChange={setHasUnsavedChanges} />;
     }
     if (activeTab === 'media') {
       return <MediaUploadsTab notify={notify} />;
@@ -327,7 +369,14 @@ export default function AdminDashboard() {
     }
     const config = COLLECTION_CONFIGS[activeTab];
     if (config) {
-      return <CollectionCrudTab key={activeTab} config={config} notify={notify} />;
+      return (
+        <CollectionCrudTab
+          key={activeTab}
+          config={config}
+          notify={notify}
+          onDirtyChange={setHasUnsavedChanges}
+        />
+      );
     }
     return null;
   };
@@ -379,7 +428,7 @@ export default function AdminDashboard() {
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       className={`cms-nav-item ${isActive ? 'active' : ''}`}
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => handleTabSelect(item.id)}
                     >
                       <span className="cms-nav-item-left">
                         <Icon size={17} />
@@ -403,6 +452,17 @@ export default function AdminDashboard() {
 
         {renderActiveTab()}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingNavigation)}
+        variant="warning"
+        title="Discard unsaved changes?"
+        description="You have unsaved edits in the current editor. Leaving now will permanently discard those changes."
+        confirmLabel="Discard changes"
+        cancelLabel="Stay here"
+        onConfirm={handleConfirmNavigation}
+        onCancel={() => setPendingNavigation(null)}
+      />
 
       {toast && (
         <div className={`cms-toast ${toast.type}`} role="status">

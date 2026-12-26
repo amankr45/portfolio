@@ -409,26 +409,36 @@ const Projects = ({ projectsData = [] }) => {
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [featuredOnly, setFeaturedOnly] = useState(false);
 
+  const visibleProjects = useMemo(() => {
+    return projectsData.filter((project) => {
+      if (project.isPublished === false || project.is_published === false) {
+        return false;
+      }
+      const normalizedStatus = (project.status || "").trim().toUpperCase();
+      return normalizedStatus !== "DRAFT" && normalizedStatus !== "ARCHIVED";
+    });
+  }, [projectsData]);
+
   const technologies = useMemo(() => {
     const techSet = new Set();
-    projectsData.forEach((project) => {
+    visibleProjects.forEach((project) => {
       (project.techStack || []).forEach((tech) => {
         if (tech) techSet.add(tech);
       });
     });
     return Array.from(techSet);
-  }, [projectsData]);
+  }, [visibleProjects]);
 
   const statuses = useMemo(() => {
     const statusSet = new Set();
-    projectsData.forEach((project) => {
+    visibleProjects.forEach((project) => {
       if (project.status) statusSet.add(project.status);
     });
     return Array.from(statusSet);
-  }, [projectsData]);
+  }, [visibleProjects]);
 
   const filteredProjects = useMemo(() => {
-    return projectsData.filter((project) => {
+    return visibleProjects.filter((project) => {
       const matchesTech =
         selectedTech === "ALL" ||
         (project.techStack || []).includes(selectedTech);
@@ -437,7 +447,7 @@ const Projects = ({ projectsData = [] }) => {
       const matchesFeatured = !featuredOnly || Boolean(project.featured);
       return matchesTech && matchesStatus && matchesFeatured;
     });
-  }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
+  }, [visibleProjects, selectedTech, selectedStatus, featuredOnly]);
 
   const hasActiveFilters =
     selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
@@ -520,7 +530,7 @@ const Projects = ({ projectsData = [] }) => {
             </button>
 
             <span className="filter-result-count" aria-live="polite">
-              SHOWING {filteredProjects.length} OF {projectsData.length}
+              SHOWING {filteredProjects.length} OF {visibleProjects.length}
             </span>
 
             {hasActiveFilters && (
@@ -745,8 +755,6 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
-const CONTACT_FIELDS = ["name", "email", "subject", "message"];
-
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
@@ -793,7 +801,7 @@ const Contact = ({ personalInfo }) => {
       setForm({ name: "", email: "", subject: "", message: "" });
     } catch (err) {
       console.error("Contact submit error:", err);
-      const serverFieldErrors = getFieldErrors(err, CONTACT_FIELDS);
+      const serverFieldErrors = getFieldErrors(err);
       if (Object.keys(serverFieldErrors).length > 0) {
         setFieldErrors(serverFieldErrors);
         setError("Please fix the highlighted fields below.");

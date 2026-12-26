@@ -6,6 +6,7 @@ import {
   resolveAssetUrl,
 } from '../../../api';
 import FileUploadDropzone from '../FileUploadDropzone';
+import ConfirmDialog from '../ConfirmDialog';
 
 const FOLDERS = [
   'projects',
@@ -22,6 +23,8 @@ export default function MediaUploadsTab({ notify }) {
   const [folder, setFolder] = useState('projects');
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadFiles = async (targetFolder = folder) => {
     setLoading(true);
@@ -50,13 +53,18 @@ export default function MediaUploadsTab({ notify }) {
     }
   };
 
-  const handleDelete = async (filePath) => {
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await deleteUploadedFile(filePath);
+      await deleteUploadedFile(deleteTarget.file_path);
+      setDeleteTarget(null);
       notify('File deleted.');
       await loadFiles(folder);
     } catch (err) {
       notify(err?.message || 'Failed to delete file.', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -138,7 +146,7 @@ export default function MediaUploadsTab({ notify }) {
                         <button
                           type="button"
                           className="cms-btn cms-btn-danger-ghost cms-btn-sm"
-                          onClick={() => handleDelete(item.file_path)}
+                          onClick={() => setDeleteTarget(item)}
                           aria-label={`Delete ${item.filename}`}
                         >
                           <Trash2 size={14} />
@@ -152,6 +160,26 @@ export default function MediaUploadsTab({ notify }) {
           )}
         </div>
       </div>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        variant="danger"
+        title="Delete uploaded file?"
+        description={
+          deleteTarget ? (
+            <>
+              Permanently delete{' '}
+              <span className="cms-modal-code">{deleteTarget.filename}</span>{' '}
+              from <strong>{deleteTarget.folder}</strong>? This action cannot be
+              undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        busy={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </main>
   );
 }

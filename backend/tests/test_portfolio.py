@@ -160,3 +160,65 @@ class TestGetPortfolio:
             "FastAPI Architecture",
             "Docker Mastery",
         ]
+
+    def test_get_portfolio_excludes_draft_archived_and_unpublished_projects(
+        self,
+        client,
+    ):
+        from tests.factories.project_factory import project_factory
+
+        profile_res = client.post(
+            "/personal-info",
+            json=personal_info_factory(),
+        )
+        assert profile_res.status_code == 201
+
+        for payload in (
+            project_factory(
+                title="Live Deployed App",
+                code_name="LIVE_APP",
+                status="DEPLOYED",
+                is_published=True,
+                display_order=1,
+            ),
+            project_factory(
+                title="Unpublished App",
+                code_name="UNPUBLISHED_APP",
+                status="DEPLOYED",
+                is_published=False,
+                display_order=2,
+            ),
+            project_factory(
+                title="Draft Case Study",
+                code_name="DRAFT_STUDY",
+                status="DRAFT",
+                is_published=True,
+                display_order=3,
+            ),
+            project_factory(
+                title="Archived CLI",
+                code_name="ARCHIVED_CLI",
+                status="ARCHIVED",
+                is_published=True,
+                display_order=4,
+            ),
+            project_factory(
+                title="Active Published App",
+                code_name="ACTIVE_APP",
+                status="ACTIVE",
+                is_published=True,
+                display_order=5,
+            ),
+        ):
+            res = client.post("/projects", json=payload)
+            assert res.status_code == 201
+
+        portfolio_res = client.get("/portfolio")
+        assert portfolio_res.status_code == 200
+        visible_codes = [p["code_name"] for p in portfolio_res.json()["projects"]]
+        assert visible_codes == ["LIVE_APP", "ACTIVE_APP"]
+
+        # Admin endpoint still returns all 5 projects
+        admin_res = client.get("/projects")
+        assert admin_res.status_code == 200
+        assert len(admin_res.json()) == 5

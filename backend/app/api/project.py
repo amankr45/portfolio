@@ -69,10 +69,10 @@ def get_featured_projects(
     ),
 ):
     """
-    Return featured projects.
+    Return publicly visible featured projects.
     """
 
-    return service.find_featured()
+    return service.find_public_featured()
 
 
 @router.get(

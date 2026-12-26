@@ -211,6 +211,7 @@ export const adaptProject = (project) => {
     image: sanitizeExternalUrl(project.image_url ?? project.image),
     status,
     statusKey: normalizeStatusKey(status),
+    isPublished: project.is_published !== false,
     featured: Boolean(project.featured),
   };
 };
@@ -278,6 +279,7 @@ export const adaptPortfolioResponse = (backendData) => {
           image: sanitizeExternalUrl(project.image_url),
           status,
           statusKey: normalizeStatusKey(status),
+          isPublished: project.is_published !== false,
           featured: project.featured || false,
         };
       })

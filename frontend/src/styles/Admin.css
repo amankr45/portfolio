@@ -21,7 +21,11 @@
   --cms-on-primary-fixed: #001f26;
   --cms-secondary: #5de6ff;
   --cms-tertiary: #ffb873;
+  --cms-warning: #ffb95f;
+  --cms-warning-bg: rgba(255, 185, 95, 0.14);
   --cms-error: #ffb4ab;
+  --cms-error-container: #93000a;
+  --cms-on-error-container: #ffdad6;
   --cms-error-bg: rgba(147, 0, 10, 0.28);
   --cms-success: #4ade80;
 
@@ -521,6 +525,27 @@
   border-left-color: var(--cms-primary);
 }
 
+.cms-list-row.archived {
+  opacity: 0.78;
+}
+
+.cms-row-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cms-row-unsaved {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--cms-warning);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
 .cms-row-title {
   font-size: 14px;
   font-weight: 500;
@@ -572,6 +597,58 @@
 
 .cms-status-pill.muted {
   color: var(--cms-outline);
+}
+
+.cms-status-pill.published {
+  color: var(--cms-primary);
+  background: rgba(6, 182, 212, 0.14);
+  border-color: rgba(76, 215, 246, 0.35);
+}
+
+.cms-status-pill.draft {
+  color: var(--cms-warning);
+  background: var(--cms-warning-bg);
+  border-color: rgba(255, 185, 95, 0.35);
+}
+
+.cms-status-pill.archived {
+  color: var(--cms-outline);
+  background: var(--cms-surface-highest);
+  border-color: var(--cms-border-strong);
+}
+
+/* Unsaved Changes Indicator */
+.cms-unsaved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--cms-warning-bg);
+  border: 1px solid rgba(255, 185, 95, 0.35);
+  color: var(--cms-warning);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cms-unsaved-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cms-warning);
+  flex-shrink: 0;
+}
+
+.cms-footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--cms-warning);
 }
 
 /* 3. Right Editor Pane */
@@ -951,6 +1028,129 @@
 
 .cms-btn-danger-ghost:hover:not(:disabled) {
   background: var(--cms-error-bg);
+}
+
+.cms-btn-danger {
+  background: var(--cms-error-container);
+  border-color: rgba(255, 180, 171, 0.5);
+  color: var(--cms-on-error-container);
+  font-weight: 600;
+}
+
+.cms-btn-danger:hover:not(:disabled) {
+  background: #b00020;
+}
+
+.cms-btn-warning {
+  background: rgba(238, 152, 0, 0.22);
+  border-color: rgba(255, 185, 95, 0.5);
+  color: var(--cms-warning);
+  font-weight: 600;
+}
+
+.cms-btn-warning:hover:not(:disabled) {
+  background: rgba(238, 152, 0, 0.34);
+}
+
+/* Accessible Confirmation Modal */
+.cms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(10, 14, 19, 0.76);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cms-modal-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 12px;
+  background: var(--cms-surface-high);
+  border: 1px solid var(--cms-border-strong);
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.cms-modal-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.cms-modal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cms-modal-icon.danger {
+  background: rgba(147, 0, 10, 0.5);
+  border: 1px solid rgba(255, 180, 171, 0.4);
+  color: var(--cms-error);
+}
+
+.cms-modal-icon.warning {
+  background: var(--cms-warning-bg);
+  border: 1px solid rgba(255, 185, 95, 0.4);
+  color: var(--cms-warning);
+}
+
+.cms-modal-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cms-modal-title {
+  margin: 0;
+  font-family: var(--font-heading, 'Space Grotesk', sans-serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--cms-text);
+}
+
+.cms-modal-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--cms-text-variant);
+}
+
+.cms-modal-desc strong {
+  color: var(--cms-text);
+  font-weight: 600;
+}
+
+.cms-modal-code {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  color: var(--cms-primary);
+}
+
+.cms-modal-actions {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cms-btn:focus-visible,
+.cms-switch:focus-visible,
+.cms-nav-item:focus-visible,
+.cms-list-row:focus-visible {
+  outline: 2px solid var(--cms-primary);
+  outline-offset: 2px;
 }
 
 /* Sticky Footer */

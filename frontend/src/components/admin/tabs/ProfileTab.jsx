@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import {
   createPersonalInfo,
@@ -20,12 +20,40 @@ const EMPTY_PROFILE = {
   status: 'AVAILABLE_FOR_OPPORTUNITIES',
 };
 
-export default function ProfileTab({ notify }) {
+const normalizeProfile = (data = {}) => ({
+  name: data.name ?? '',
+  tagline: data.tagline ?? '',
+  hero_title: data.hero_title ?? '',
+  hero_description: data.hero_description ?? '',
+  email: data.email ?? '',
+  github: data.github ?? '',
+  linkedin: data.linkedin ?? '',
+  location: data.location ?? '',
+  resume_url: data.resume_url ?? '',
+  status: data.status ?? 'AVAILABLE_FOR_OPPORTUNITIES',
+});
+
+export default function ProfileTab({ notify, onDirtyChange }) {
   const [form, setForm] = useState(EMPTY_PROFILE);
   const [initial, setInitial] = useState(EMPTY_PROFILE);
   const [exists, setExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify(normalizeProfile(form)) !==
+      JSON.stringify(normalizeProfile(initial)),
+    [form, initial]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange]);
 
   const loadProfile = async () => {
     setLoading(true);
@@ -97,6 +125,12 @@ export default function ProfileTab({ notify }) {
         <div className="cms-editor-title-group">
           <h2 className="cms-pane-title">Personal Profile</h2>
           <span className="cms-code-badge">PUT /personal-info</span>
+          {isDirty && (
+            <span className="cms-unsaved-badge">
+              <span className="cms-unsaved-dot" aria-hidden="true" />
+              Unsaved changes
+            </span>
+          )}
         </div>
         {form.resume_url && (
           <a
@@ -275,6 +309,12 @@ export default function ProfileTab({ notify }) {
       </form>
 
       <footer className="cms-editor-footer">
+        {isDirty && (
+          <div className="cms-footer-status">
+            <span className="cms-unsaved-dot" aria-hidden="true" />
+            <span>Unsaved changes</span>
+          </div>
+        )}
         <div className="cms-footer-actions">
           <button
             type="button"
