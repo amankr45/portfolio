@@ -2,18 +2,20 @@ import React, { useState, useRef, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
-  AlertCircle, Check, Cloud, Code2, Container, Copy, Database, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin,
+  AlertCircle, Award, Check, Cloud, Code2, Container, Copy, Database, Layers, GraduationCap, GitBranch, ExternalLink,
+  ArrowRight, Send, Mail, MapPin, Pin,
   ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
 } from "lucide-react";
 import { createContact } from "../api";
 import {
+  formatProjectStatus,
   getErrorMessage,
   getFieldErrors,
   isValidExternalUrl,
   normalizeCategoryKey,
   normalizeStatusKey,
-  formatProjectStatus,
+  shouldRenderCardImage,
+  sortFeaturedItems,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import CopyButton from "./CopyButton";
@@ -68,6 +70,37 @@ const validateContactForm = (values) => {
   return errors;
 };
 
+const SafeCardImage = ({
+  src,
+  alt,
+  className,
+  wrapperClassName,
+  width,
+  height,
+  fallback = null,
+}) => {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const canRender = shouldRenderCardImage(src, failedSrc);
+
+  if (!canRender) {
+    return fallback;
+  }
+
+  return (
+    <div className={wrapperClassName}>
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedSrc(src)}
+      />
+    </div>
+  );
+};
 const iconMap = {
   code: Code2,
   layers: Layers,
@@ -192,10 +225,14 @@ const CareerTimeline = ({
   const primaryEducationSummary = primaryEducation
     ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(", ")
     : "View Academic Background";
+  const sortedCertificates = useMemo(
+    () => sortFeaturedItems(certificatesData),
+    [certificatesData]
+  );
   const certificateCountLabel =
-    certificatesData.length === 1
+    sortedCertificates.length === 1
       ? "1 Verified Credential"
-      : `${certificatesData.length} Verified Credentials`;
+      : `${sortedCertificates.length} Verified Credentials`;
 
   return (
     <section id="career" tabIndex={-1} className="career-section">
@@ -255,9 +292,19 @@ const CareerTimeline = ({
                       <span className="timeline-dot" aria-hidden="true" />
                       <article className="timeline-card">
                         <div className="timeline-card-header">
-                          <div>
-                            <h3 className="timeline-title">{exp.position}</h3>
-                            {meta && <p className="timeline-meta">{meta}</p>}
+                          <div className="timeline-card-identity">
+                            <SafeCardImage
+                              src={exp.companyLogo}
+                              alt={`${exp.companyName || exp.position || "Company"} logo`}
+                              wrapperClassName="timeline-logo-wrap"
+                              className="timeline-logo"
+                              width={44}
+                              height={44}
+                            />
+                            <div className="timeline-card-heading">
+                              <h3 className="timeline-title">{exp.position}</h3>
+                              {meta && <p className="timeline-meta">{meta}</p>}
+                            </div>
                           </div>
                           {exp.dateRange && (
                             <span className="timeline-date">{exp.dateRange}</span>
@@ -331,9 +378,19 @@ const CareerTimeline = ({
                       <span className="timeline-dot" aria-hidden="true" />
                       <article className="timeline-card">
                         <div className="timeline-card-header">
-                          <div>
-                            <h3 className="timeline-title">{heading}</h3>
-                            {meta && <p className="timeline-meta">{meta}</p>}
+                          <div className="timeline-card-identity">
+                            <SafeCardImage
+                              src={edu.institutionLogo}
+                              alt={`${edu.institutionName || heading || "Institution"} logo`}
+                              wrapperClassName="timeline-logo-wrap"
+                              className="timeline-logo"
+                              width={44}
+                              height={44}
+                            />
+                            <div className="timeline-card-heading">
+                              <h3 className="timeline-title">{heading}</h3>
+                              {meta && <p className="timeline-meta">{meta}</p>}
+                            </div>
                           </div>
                           {edu.dateRange && (
                             <span className="timeline-date">{edu.dateRange}</span>
@@ -360,14 +417,33 @@ const CareerTimeline = ({
             aria-labelledby="tab-certificates"
             className="career-panel"
           >
-            {certificatesData.length > 0 ? (
+            {sortedCertificates.length > 0 ? (
               <div className="certificates-grid">
-                {certificatesData.map((cert, index) => (
-                  <article key={cert.id} className="certificate-card">
+                {sortedCertificates.map((cert, index) => (
+                  <article
+                    key={cert.id}
+                    className={`certificate-card${cert.featured ? " is-featured" : ""}`}
+                  >
+                    <SafeCardImage
+                      src={cert.imageUrl}
+                      alt={`${cert.title || "Certificate"} preview`}
+                      wrapperClassName="certificate-thumb-wrap"
+                      className="certificate-thumb"
+                      width={400}
+                      height={225}
+                    />
                     <div className="certificate-card-top">
-                      <span className="certificate-tag">
-                        Verified Credential // {String(index + 1).padStart(2, "0")}
-                      </span>
+                      <div className="certificate-card-badges">
+                        <span className="certificate-tag">
+                          Verified Credential // {String(index + 1).padStart(2, "0")}
+                        </span>
+                        {cert.featured && (
+                          <span className="certificate-featured-badge">
+                            <Star size={11} aria-hidden="true" />
+                            FEATURED
+                          </span>
+                        )}
+                      </div>
                       {cert.dateRange && (
                         <span className="certificate-date">{cert.dateRange}</span>
                       )}
@@ -698,31 +774,54 @@ const Skills = ({ skillsData }) => {
   );
 };
 
-const Achievements = ({ achievementsData }) => {
+const Achievements = ({ achievementsData = [] }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
+  const sortedAchievements = useMemo(
+    () => sortFeaturedItems(achievementsData),
+    [achievementsData]
+  );
+
   return (
     <section id="achievements" tabIndex={-1} className="achievements-section">
       <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
-        {achievementsData.map((a, i) => {
-          const Icon = iconMap[a.icon] || Code2;
+        {sortedAchievements.map((a, i) => {
+          const Icon = iconMap[a.icon] || Award;
           const hasMetric = Boolean(a.metric || a.metricLabel);
           const formattedDate = formatAchievementDate(a.achievementDate);
           const issuer = a.issuer ? String(a.issuer).trim() : "";
           const hasMeta = Boolean(formattedDate || issuer);
           return (
-            <div
+            <article
               key={a.id}
-              className={`achievement-card reveal-up ${isInView ? "is-visible" : ""}`}
+              className={`achievement-card${a.featured ? " is-featured" : ""} reveal-up ${isInView ? "is-visible" : ""}`}
               style={{
                 "--reveal-duration": "0.5s",
                 "--reveal-delay": `${0.12 * i}s`,
               }}
             >
-              <div className="ach-icon-wrap">
-                <Icon size={22} />
-              </div>
+              {a.featured && (
+                <div className="ach-card-top">
+                  <span className="ach-featured-badge">
+                    <Pin size={11} aria-hidden="true" />
+                    FEATURED
+                  </span>
+                </div>
+              )}
+              <SafeCardImage
+                src={a.image}
+                alt={`${a.title || "Achievement"} image`}
+                wrapperClassName="ach-media-wrap"
+                className="ach-media-img"
+                width={320}
+                height={200}
+                fallback={
+                  <div className="ach-icon-wrap" aria-hidden="true">
+                    <Icon size={22} />
+                  </div>
+                }
+              />
               {hasMetric && (
                 <div className="ach-metric">
                   {a.metric && <span className="ach-number">{a.metric}</span>}
@@ -737,7 +836,7 @@ const Achievements = ({ achievementsData }) => {
               )}
               <h4 className="ach-title">{a.title}</h4>
               <p className="ach-desc">{a.description}</p>
-            </div>
+            </article>
           );
         })}
       </div>

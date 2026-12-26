@@ -5,8 +5,8 @@
  * Handles snake_case to camelCase conversion and data restructuring
  */
 
-import { API_BASE_URL } from '../api/client';
-import * as mockData from '../data/mock';
+import { API_BASE_URL } from '../api/client.js';
+import * as mockData from '../data/mock.js';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -108,6 +108,88 @@ export const resolveAssetUrl = (url) => {
   }
   return trimmed;
 };
+
+const hasUnsafeControlChar = (value) => {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 31 || code === 127) return true;
+  }
+  return false;
+};
+
+/**
+ * Safely resolve and validate an image or media asset URL.
+ * - Resolves relative /uploads/... paths against API_BASE_URL via resolveAssetUrl.
+ * - Allows valid http:// and https:// URLs.
+ * - Rejects unsafe schemes (javascript:, data:, vbscript:, etc.) and malformed URLs.
+ *
+ * @param {unknown} url
+ * @returns {string|null}
+ */
+export const resolveSafeAssetUrl = (url) => {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#' || trimmed.startsWith('//')) return null;
+  // Reject control characters or backslash path separators
+  if (hasUnsafeControlChar(trimmed) || trimmed.includes('\\')) return null;
+
+  if (trimmed.startsWith('/uploads/')) {
+    if (trimmed.length <= '/uploads/'.length || trimmed.includes('..')) {
+      return null;
+    }
+    const resolved = resolveAssetUrl(trimmed);
+    if (!resolved) return null;
+    if (resolved.startsWith('/uploads/')) {
+      return resolved;
+    }
+    try {
+      const parsed = new URL(resolved);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? resolved : null;
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Sort collection items with featured entries first, preserving displayOrder
+ * ascending within each group and original order on ties.
+ *
+ * @template T
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+export const sortFeaturedItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  return [...items].sort((a, b) => {
+    const featuredDiff = Number(Boolean(b?.featured)) - Number(Boolean(a?.featured));
+    if (featuredDiff !== 0) return featuredDiff;
+    const orderA = Number.isFinite(Number(a?.displayOrder)) ? Number(a.displayOrder) : 0;
+    const orderB = Number.isFinite(Number(b?.displayOrder)) ? Number(b.displayOrder) : 0;
+    return orderA - orderB;
+  });
+};
+
+/**
+ * Determine whether a card image should be rendered or fall back
+ * when the URL is missing or has already failed to load.
+ *
+ * @param {unknown} src
+ * @param {string|null} [failedSrc]
+ * @returns {boolean}
+ */
+export const shouldRenderCardImage = (src, failedSrc = null) =>
+  Boolean(typeof src === 'string' && src.trim() && failedSrc !== src);
 
 /**
  * Validate that a resume URL points to a real document rather than an empty value,
@@ -237,9 +319,9 @@ export const adaptPortfolioResponse = (backendData) => {
       projectsData: normalizeMockProjects(mockData.projectsData),
       skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
-      experiencesData: mockData.experiencesData,
-      educationsData: mockData.educationsData,
-      certificatesData: mockData.certificatesData,
+      experiencesData: [],
+      educationsData: [],
+      certificatesData: [],
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
     };
@@ -306,8 +388,9 @@ export const adaptPortfolioResponse = (backendData) => {
         description: achievement.description,
         issuer: achievement.issuer,
         achievementDate: achievement.achievement_date,
-        image: sanitizeExternalUrl(achievement.image_url),
-        featured: achievement.featured || false,
+        image: resolveSafeAssetUrl(achievement.image_url),
+        featured: Boolean(achievement.featured),
+        displayOrder: achievement.display_order ?? 0,
       }))
     : mockData.achievementsData;
 
@@ -324,10 +407,10 @@ export const adaptPortfolioResponse = (backendData) => {
         currentlyWorking: Boolean(exp.currently_working),
         dateRange: formatDateRange(exp.start_date, exp.end_date, exp.currently_working),
         description: exp.description,
-        companyLogo: exp.company_logo,
+        companyLogo: resolveSafeAssetUrl(exp.company_logo),
         displayOrder: exp.display_order ?? 0,
       }))
-    : mockData.experiencesData;
+    : [];
 
   // Transform educations data
   const educationsData = Array.isArray(backendData?.educations)
@@ -343,10 +426,10 @@ export const adaptPortfolioResponse = (backendData) => {
         dateRange: formatDateRange(edu.start_date, edu.end_date, edu.currently_studying),
         grade: edu.grade,
         description: edu.description,
-        institutionLogo: edu.institution_logo,
+        institutionLogo: resolveSafeAssetUrl(edu.institution_logo),
         displayOrder: edu.display_order ?? 0,
       }))
-    : mockData.educationsData;
+    : [];
 
   // Transform certificates data
   const certificatesData = Array.isArray(backendData?.certificates)
@@ -361,11 +444,11 @@ export const adaptPortfolioResponse = (backendData) => {
           : formatMonthYear(cert.issue_date),
         credentialId: cert.credential_id,
         credentialUrl: cert.credential_url,
-        imageUrl: cert.image_url,
+        imageUrl: resolveSafeAssetUrl(cert.image_url),
         featured: Boolean(cert.featured),
         displayOrder: cert.display_order ?? 0,
       }))
-    : mockData.certificatesData;
+    : [];
 
   // Compute metrics from data
   const metrics = [
@@ -399,34 +482,43 @@ export const adaptPortfolioResponse = (backendData) => {
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
-const formatValidationDetailMessage = (field, item) => {
-  if (!item) return 'Invalid value.';
-  if (typeof item === 'string') return item;
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
-  const ctx = item?.ctx || {};
+const formatValidationDetailMessage = (fieldName, detail) => {
+  if (!detail) return 'Invalid value.';
+  if (typeof detail === 'string') return detail;
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg.trim() : 'Invalid value.';
 
-  if (type === 'string_too_short' && ctx.min_length != null) {
-    return `Must be at least ${ctx.min_length} characters.`;
-  }
-
-  if (type === 'string_too_long' && ctx.max_length != null) {
-    return `Must be at most ${ctx.max_length} characters.`;
-  }
-
-  if (type === 'missing') {
+  if (errType === 'missing') {
     return 'This field is required.';
   }
 
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    errType === 'value_error' &&
+    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
+  ) {
     return 'Please enter a valid email address.';
   }
 
-  if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
   }
 
-  return 'Invalid value.';
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
 };
 
 /**
