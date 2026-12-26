@@ -3,15 +3,21 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "24.x",
+    "npm": ">=11"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check": "npm run lint && npm test && npm run build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "cd .. && if [ -z \"$CI\" ] && [ -e .git ] && command -v git >/dev/null 2>&1; then husky frontend/.husky; fi",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "lint-staged": {
     "*.{js,jsx,mjs}": [
@@ -29,6 +35,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
@@ -38,8 +47,10 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "husky": "^9.1.7",
+    "jsdom": "^31.3.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vitest": "^5.1.2"
   }
 }

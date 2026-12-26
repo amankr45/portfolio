@@ -210,6 +210,12 @@ export const achievementsData = [
   },
 ];
 
+export const experiencesData = [];
+
+export const educationsData = [];
+
+export const certificatesData = [];
+
 export const contactData = {
   title: "Get in Touch",
   description:

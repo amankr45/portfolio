@@ -8,19 +8,21 @@ Run these commands locally before pushing changes so local verification matches 
 
 ### Frontend (`frontend/`)
 
-Matches `.github/workflows/frontend-ci.yml` (Node.js 22):
+Matches `.github/workflows/frontend-ci.yml` (Node.js 24):
 
 ```bash
 cd frontend
 npm ci
 npm run lint
 npm run format:check
+npm test
 npm run build
 ```
 
 - `npm ci` installs dependencies strictly from `frontend/package-lock.json` and runs the `prepare` script to configure the local Git pre-commit hook (`frontend/.husky/pre-commit`, which runs `lint-staged` with ESLint and Prettier on staged frontend files; skipped automatically in CI and non-Git environments).
 - `npm run lint` runs `eslint .` using `frontend/eslint.config.js` (covering `src/` and `scripts/**/*.mjs`).
 - `npm run format:check` runs `prettier --check .` across `frontend/` (run `npm run format` to auto-format files).
+- `npm test` runs the Vitest unit test suite (`vitest run`).
 - `npm run build` runs `vite build` using `frontend/vite.config.js` followed by `npm run check:bundle` (`node scripts/check-bundle.mjs`) to verify dependency and bundle size budgets.
 
 ### Backend (`backend/`)

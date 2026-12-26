@@ -19,7 +19,6 @@ import {
 } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NotFound from "./components/NotFound";
-import * as mockData from "./data/mock";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import {
@@ -42,19 +41,6 @@ const RouteFallback = () => (
     </div>
   </main>
 );
-
-const getFallbackPortfolioData = () => ({
-  personalInfo: mockData.personalInfo,
-  metrics: mockData.metrics,
-  aboutData: mockData.aboutData,
-  projectsData: mockData.projectsData,
-  skillsData: mockData.skillsData,
-  achievementsData: mockData.achievementsData,
-  experiencesData: mockData.experiencesData,
-  educationsData: mockData.educationsData,
-  certificatesData: mockData.certificatesData,
-  socialLinksData: mockData.socialLinksData,
-});
 
 const PortfolioProvider = ({ children }) => {
   const [data, setData] = useState(null);
@@ -81,7 +67,7 @@ const PortfolioProvider = ({ children }) => {
       setIsOffline(true);
 
       // Fallback to mock data
-      setData(getFallbackPortfolioData());
+      setData(adaptPortfolioResponse(null));
     } finally {
       setLoading(false);
       setRetrying(false);
