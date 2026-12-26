@@ -449,7 +449,7 @@ export const parseValidationErrors = (error) => {
       return acc;
     }
 
-    acc[field] = formatFieldValidationMessage(field, item);
+    acc[field] = formatValidationDetailMessage(field, item);
     return acc;
   }, {});
 };

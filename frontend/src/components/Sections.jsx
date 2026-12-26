@@ -64,8 +64,20 @@ const validateContactForm = (values) => {
   } else if (values.message.length > CONTACT_FIELD_LIMITS.message.max) {
     errors.message = `Message must be at most ${CONTACT_FIELD_LIMITS.message.max} characters.`;
   }
-
   return errors;
+};
+
+const getStatusSlug = (status = "") =>
+  status.toLowerCase().trim().replace(/[\s_]+/g, "-");
+
+const formatProjectStatus = (status = "") => {
+  const normalized = getStatusSlug(status);
+  const labels = {
+    deployed: "Deployed",
+    active: "Active",
+    "in-dev": "In Dev",
+  };
+  return labels[normalized] || status.replace(/_/g, " ");
 };
 
 const iconMap = {
