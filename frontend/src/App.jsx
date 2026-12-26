@@ -4,13 +4,14 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/rou
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
-import NotFound from "./components/NotFound";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
+import useDocumentMeta, { DEFAULT_DOCUMENT_META } from "./hooks/useDocumentMeta";
 
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
+const NotFound = lazy(() => import("./components/NotFound"));
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
@@ -77,6 +78,21 @@ const Portfolio = () => {
   const { data, loading, error, isOffline, retrying, retryFetch } = usePortfolio();
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const location = useLocation();
+
+  const personalInfo = data?.personalInfo;
+  const pageTitle = personalInfo?.name
+    ? `${personalInfo.name} | ${personalInfo.tagline || "Software Engineer"}`
+    : DEFAULT_DOCUMENT_META.title;
+  const pageDescription =
+    personalInfo?.heroDescription || DEFAULT_DOCUMENT_META.description;
+
+  useDocumentMeta({
+    title: pageTitle,
+    description: pageDescription,
+    canonical: "/",
+    type: "website",
+    image: DEFAULT_DOCUMENT_META.image,
+  });
 
   useEffect(() => {
     if (loading || !data) return;

@@ -32,6 +32,22 @@ SEED_DATABASE_ON_STARTUP = (
     os.getenv("SEED_DATABASE_ON_STARTUP", "True").lower() == "true"
 )
 
+DEFAULT_PUBLIC_SITE_URL = "http://localhost:5173"
+
+PUBLIC_SITE_URL = (
+    os.getenv("PUBLIC_SITE_URL", DEFAULT_PUBLIC_SITE_URL).strip().rstrip("/")
+    or DEFAULT_PUBLIC_SITE_URL
+)
+
+
+def get_public_site_url() -> str:
+    """
+    Return the configured public frontend base URL without a trailing slash.
+    """
+
+    value = os.getenv("PUBLIC_SITE_URL", PUBLIC_SITE_URL).strip().rstrip("/")
+    return value or DEFAULT_PUBLIC_SITE_URL
+
 # ==========================================================
 # PostgreSQL
 # ==========================================================

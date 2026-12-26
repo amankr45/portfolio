@@ -48,6 +48,9 @@ from app.api.portfolio import (
 from app.api.project import (
     router as project_router,
 )
+from app.api.seo import (
+    router as seo_router,
+)
 from app.api.skill import (
     router as skill_router,
 )
@@ -156,6 +159,7 @@ app.include_router(social_link_router)
 app.include_router(achievement_router)
 app.include_router(upload_router)
 app.include_router(portfolio_router)
+app.include_router(seo_router)
 
 
 @app.get("/")

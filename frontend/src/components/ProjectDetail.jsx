@@ -15,6 +15,8 @@ import LoadingStatus from "./LoadingStatus";
 import ProjectCover from "./ProjectCover";
 import { usePortfolio } from "../context/portfolioContext";
 import { getProjectById } from "../api";
+import { API_BASE_URL } from "../api/client";
+import useDocumentMeta, { DEFAULT_DOCUMENT_META } from "../hooks/useDocumentMeta";
 import * as mockData from "../data/mock";
 import {
   adaptProject,
@@ -88,6 +90,26 @@ const ProjectDetail = () => {
   const isNotFound =
     !contextProject && (!isValidNumericId || (fetched.id === id && fetched.notFound));
   const isLoading = !project && !isNotFound;
+
+  const metaTitle = isNotFound
+    ? "Project Not Found | Aman Kumar"
+    : project
+      ? `${project.title} | Aman Kumar`
+      : DEFAULT_DOCUMENT_META.title;
+  const metaDescription = isNotFound
+    ? "The requested project case study could not be found on Aman Kumar's portfolio."
+    : project?.description || DEFAULT_DOCUMENT_META.description;
+  const metaCanonical = project ? `/projects/${project.id}` : `/projects/${id}`;
+  const metaImage = project?.image || DEFAULT_DOCUMENT_META.image;
+
+  useDocumentMeta({
+    title: metaTitle,
+    description: metaDescription,
+    canonical: metaCanonical,
+    image: metaImage,
+    type: project && !isNotFound ? "article" : "website",
+    robots: isNotFound ? "noindex, nofollow" : null,
+  });
 
   const currentIndex = project
     ? projectsList.findIndex((p) => String(p.id) === String(project.id))
@@ -168,7 +190,9 @@ const ProjectDetail = () => {
 
           <div className="project-detail-controls">
             <CopyButton
-              value={() => window.location.href}
+              value={() =>
+                `${API_BASE_URL.replace(/\/+$/, "")}/share/projects/${project?.id ?? id}`
+              }
               idleLabel="COPY LINK"
               copiedLabel="COPIED!"
               idleIcon={<Link2 size={15} />}

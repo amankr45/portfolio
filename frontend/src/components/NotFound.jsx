@@ -1,9 +1,20 @@
 import React from "react";
 import { Link, useLocation } from "../utils/router";
 import { ArrowLeft, Terminal } from "lucide-react";
+import useDocumentMeta, { DEFAULT_DOCUMENT_META } from "../hooks/useDocumentMeta";
 
 const NotFound = () => {
   const location = useLocation();
+
+  useDocumentMeta({
+    title: "Page Not Found | Aman Kumar",
+    description:
+      "The requested page does not exist on Aman Kumar's portfolio.",
+    canonical: location.pathname || "/",
+    image: DEFAULT_DOCUMENT_META.image,
+    type: "website",
+    robots: "noindex, nofollow",
+  });
 
   return (
     <div className="portfolio-app not-found-page">

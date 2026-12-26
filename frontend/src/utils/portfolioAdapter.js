@@ -399,34 +399,43 @@ export const adaptPortfolioResponse = (backendData) => {
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
-const formatValidationDetailMessage = (field, item) => {
-  if (!item) return 'Invalid value.';
-  if (typeof item === 'string') return item;
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
-  const ctx = item?.ctx || {};
+const formatValidationDetailMessage = (fieldName, detail) => {
+  if (!detail) return 'Invalid value.';
+  if (typeof detail === 'string') return detail;
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg.trim() : 'Invalid value.';
 
-  if (type === 'string_too_short' && ctx.min_length != null) {
-    return `Must be at least ${ctx.min_length} characters.`;
-  }
-
-  if (type === 'string_too_long' && ctx.max_length != null) {
-    return `Must be at most ${ctx.max_length} characters.`;
-  }
-
-  if (type === 'missing') {
+  if (errType === 'missing') {
     return 'This field is required.';
   }
 
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    errType === 'value_error' &&
+    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
+  ) {
     return 'Please enter a valid email address.';
   }
 
-  if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
   }
 
-  return 'Invalid value.';
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
 };
 
 /**
