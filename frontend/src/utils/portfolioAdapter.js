@@ -30,6 +30,18 @@ export const normalizeStatusKey = (status) => {
 };
 
 /**
+ * Format a project status for display.
+ */
+export const formatProjectStatus = (status) => {
+  if (!status || typeof status !== 'string') return '';
+  return status
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+};
+
+/**
  * Normalize a skill category name for case-insensitive icon lookup.
  */
 export const normalizeCategoryKey = (name) => {
@@ -198,6 +210,7 @@ export const adaptProject = (project) => {
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
     status,
+    statusKey: normalizeStatusKey(status),
     featured: Boolean(project.featured),
   };
 };
@@ -383,19 +396,12 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
-const formatValidationDetailMessage = (detail) => {
-  if (!detail) return null;
-  if (typeof detail === 'string') return detail;
-  if (typeof detail.msg === 'string' && detail.msg.trim()) {
-    return detail.msg.replace(/^Value error,\s*/i, '').trim();
-  }
-  return null;
-};
-
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
-const formatFieldValidationMessage = (field, item) => {
+const formatValidationDetailMessage = (field, item) => {
+  if (!item) return 'Invalid value.';
+  if (typeof item === 'string') return item;
   const type = item?.type || '';
   const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
   const ctx = item?.ctx || {};
@@ -449,83 +455,21 @@ export const parseValidationErrors = (error) => {
       return acc;
     }
 
-    acc[field] = formatFieldValidationMessage(field, item);
+    acc[field] = formatValidationDetailMessage(field, item);
     return acc;
   }, {});
 };
 
 /**
- * Adapt backend errors to user-friendly messages
- */
-export const getErrorMessage = (error) => {
-  if (!error) return 'An unknown error occurred. Please try again.';
-
-  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
-  const rawMessage =
-    typeof error === 'string'
-      ? error
-      : error.response?.data?.error ||
-        error.response?.data?.detail ||
-        error.message ||
-        error.originalError?.message ||
-        '';
-
-  const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
-
-  const details = error.details ?? error.response?.data?.details;
-  const baseMessage = error.message || error.response?.data?.error;
-
-  if (Array.isArray(details) && details.length > 0) {
-    const detailMessages = details
-      .map(formatValidationDetailMessage)
-      .filter(Boolean);
-    if (
-      detailMessages.length > 0 &&
-      (!baseMessage || baseMessage === 'Request validation failed')
-    ) {
-      return [...new Set(detailMessages)].join('. ');
-    }
-  }
-
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
-
-  // Translate Axios timeout failures into plain language
-  if (
-    code === 'ECONNABORTED' ||
-    code === 'ETIMEDOUT' ||
-    /timeout/i.test(normalizedMessage)
-  ) {
-    return 'The request timed out while connecting to the server. Please try again.';
-  }
-
-  // Translate Axios / browser network failures into plain language
-  const hasNetworkCode = code === 'ERR_NETWORK';
-  const hasNetworkText =
-    /^network error$/i.test(normalizedMessage) ||
-    /failed to fetch/i.test(normalizedMessage) ||
-    /network request failed/i.test(normalizedMessage);
-  const hasUnansweredRequest =
-    typeof error === 'object' &&
-    !error.status &&
-    !error.response &&
-    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
-
-  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
-    return 'Unable to reach the server right now. Please check your connection and try again.';
-  }
-
-  if (normalizedMessage) return normalizedMessage;
-
-  return 'Failed to load portfolio data. Please try again.';
-};
-
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
-/**
  * Extract normalized field-level validation errors from an API error object.
  * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
+ *
+ * @param {Object} error - Standardized API error or Axios error
+ * @param {string[]|null} [allowedFields] - Optional list of form field names to match
+ * @returns {Object.<string, string>} Map of field name to error message
  */
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+
 export const getFieldErrors = (error, allowedFields = null) => {
   if (!error || typeof error !== 'object') return {};
 
@@ -564,10 +508,75 @@ export const getFieldErrors = (error, allowedFields = null) => {
     const fieldName = parts.map(String).join('.');
     if (!fieldName || parsed[fieldName]) continue;
     if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
-    parsed[fieldName] = formatFieldValidationMessage(fieldName, item);
+    parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
   }
 
   return parsed;
+};
+
+/**
+ * Adapt backend errors to user-friendly messages
+ */
+export const getErrorMessage = (error) => {
+  if (!error) return 'An unknown error occurred. Please try again.';
+
+  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        error.originalError?.message ||
+        '';
+  const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
+  const details = error.details ?? error.response?.data?.details;
+  const baseMessage = error.message || error.response?.data?.error;
+
+  if (Array.isArray(details) && details.length > 0) {
+    const detailMessages = details
+      .map((item) => {
+        const loc = Array.isArray(item?.loc) ? item.loc : [];
+        const field = loc.length > 0 ? String(loc[loc.length - 1]) : '';
+        return formatValidationDetailMessage(field, item);
+      })
+      .filter(Boolean);
+    if (
+      detailMessages.length > 0 &&
+      (!baseMessage || baseMessage === 'Request validation failed')
+    ) {
+      return [...new Set(detailMessages)].join(' ');
+    }
+  }
+
+  // Translate Axios timeout failures into plain language
+  if (
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(normalizedMessage)
+  ) {
+    return 'The request timed out while connecting to the server. Please try again.';
+  }
+
+  // Translate Axios / browser network failures into plain language
+  const hasNetworkCode = code === 'ERR_NETWORK';
+  const hasNetworkText =
+    /^network error$/i.test(normalizedMessage) ||
+    /failed to fetch/i.test(normalizedMessage) ||
+    /network request failed/i.test(normalizedMessage);
+  const hasUnansweredRequest =
+    typeof error === 'object' &&
+    !error.status &&
+    !error.response &&
+    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
+
+  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
+    return 'Unable to reach the server right now. Please check your connection and try again.';
+  }
+
+  if (normalizedMessage) return normalizedMessage;
+
+  return 'Failed to load portfolio data. Please try again.';
 };
 
 /**

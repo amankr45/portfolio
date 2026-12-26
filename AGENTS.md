@@ -8,12 +8,13 @@ Run these commands locally before pushing changes so local verification matches 
 
 ### Frontend (`frontend/`)
 
-Matches `.github/workflows/frontend-ci.yml` (Node.js 22):
+Matches `.github/workflows/frontend-ci.yml` (Node.js 24):
 
 ```bash
 cd frontend
 npm ci
 npm run lint
+npm test
 npm run build
 ```
 
