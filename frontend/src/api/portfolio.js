@@ -178,6 +178,23 @@ export const getContacts = ({ limit = 50, offset = 0, status } = {}) => {
   return apiClient.get('/contacts', { params });
 };
 
+export const exportContactsCsv = ({ status, q } = {}) =>
+  apiClient.get('/contacts/export', {
+    params: { status, q },
+    responseType: 'blob',
+  });
+
+export const bulkUpdateContactStatus = (contactIds, status) =>
+  apiClient.post('/contacts/bulk-status', {
+    contact_ids: contactIds,
+    status,
+  });
+
+export const bulkDeleteContacts = (contactIds) =>
+  apiClient.post('/contacts/bulk-delete', {
+    contact_ids: contactIds,
+  });
+
 export const getContactConstraints = () => apiClient.get('/contacts/constraints');
 
 export const createContact = (data) => apiClient.post('/contacts', data);

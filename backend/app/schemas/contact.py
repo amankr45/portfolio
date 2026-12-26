@@ -6,9 +6,11 @@ Contact Request & Response Schemas.
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.constants.contact import ContactStatus
+
+MAX_BULK_CONTACT_IDS = 100
 
 
 class ContactCreate(BaseModel):
@@ -136,11 +138,13 @@ class ContactResponse(BaseModel):
 
 class ContactSummaryResponse(BaseModel):
     """
-    Summary counts for contact inbox badges.
+    Summary counts for contact inbox filter pills and sidebar badge.
     """
 
     total: int
     unread: int
+    read: int
+    archived: int
 
 
 class ContactListResponse(BaseModel):
@@ -154,3 +158,52 @@ class ContactListResponse(BaseModel):
     limit: int
     offset: int
     has_more: bool
+
+
+def _validate_positive_contact_ids(contact_ids: list[int]) -> list[int]:
+    for contact_id in contact_ids:
+        if contact_id <= 0:
+            raise ValueError("All contact IDs must be positive integers.")
+    return contact_ids
+
+
+class ContactBulkStatusRequest(BaseModel):
+    """
+    Request schema for updating status of multiple contacts at once.
+    """
+
+    contact_ids: list[int] = Field(
+        min_length=1,
+        max_length=MAX_BULK_CONTACT_IDS,
+    )
+    status: ContactStatus
+
+    @field_validator("contact_ids")
+    @classmethod
+    def validate_ids(cls, value: list[int]) -> list[int]:
+        return _validate_positive_contact_ids(value)
+
+
+class ContactBulkDeleteRequest(BaseModel):
+    """
+    Request schema for deleting multiple contacts at once.
+    """
+
+    contact_ids: list[int] = Field(
+        min_length=1,
+        max_length=MAX_BULK_CONTACT_IDS,
+    )
+
+    @field_validator("contact_ids")
+    @classmethod
+    def validate_ids(cls, value: list[int]) -> list[int]:
+        return _validate_positive_contact_ids(value)
+
+
+class ContactBulkActionResponse(BaseModel):
+    """
+    Response schema for bulk triage actions.
+    """
+
+    affected_count: int
+    summary: ContactSummaryResponse

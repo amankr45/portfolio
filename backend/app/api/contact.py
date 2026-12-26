@@ -4,13 +4,18 @@ Contact API
 REST API endpoints for Contact.
 """
 
-from fastapi import APIRouter, Depends, Query, status
+from datetime import datetime, timezone
 
+from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import StreamingResponse
 from app.constants.contact import ContactStatus
 from app.core.dependencies import get_contact_service
 from app.core.security import require_admin
 
 from app.schemas.contact import (
+    ContactBulkActionResponse,
+    ContactBulkDeleteRequest,
+    ContactBulkStatusRequest,
     ContactConstraintsResponse,
     ContactCreate,
     ContactListResponse,
@@ -65,10 +70,72 @@ def get_contact_summary(
     service: ContactService = Depends(get_contact_service),
 ):
     """
-    Return total and unread contact counts.
+    Return total, unread, read, and archived contact counts.
     """
 
     return service.get_summary()
+
+
+@router.get(
+    "/export",
+    dependencies=[Depends(require_admin)],
+)
+def export_contacts_csv(
+    status_filter: ContactStatus | None = Query(default=None, alias="status"),
+    q: str | None = Query(default=None),
+    service: ContactService = Depends(get_contact_service),
+):
+    """
+    Stream matching contacts as a UTF-8 RFC 4180 CSV download.
+    """
+
+    date_stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    filename = f"contacts-export-{date_stamp}.csv"
+
+    return StreamingResponse(
+        service.stream_csv_export(status=status_filter, q=q),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
+
+
+@router.post(
+    "/bulk-status",
+    response_model=ContactBulkActionResponse,
+    dependencies=[Depends(require_admin)],
+)
+def bulk_update_contact_status(
+    payload: ContactBulkStatusRequest,
+    service: ContactService = Depends(get_contact_service),
+):
+    """
+    Update status for up to 100 contacts in a single transaction.
+    """
+
+    return service.bulk_update_status(
+        contact_ids=payload.contact_ids,
+        status=payload.status,
+    )
+
+
+@router.post(
+    "/bulk-delete",
+    response_model=ContactBulkActionResponse,
+    dependencies=[Depends(require_admin)],
+)
+def bulk_delete_contacts(
+    payload: ContactBulkDeleteRequest,
+    service: ContactService = Depends(get_contact_service),
+):
+    """
+    Delete up to 100 contacts in a single transaction.
+    """
+
+    return service.bulk_delete(
+        contact_ids=payload.contact_ids,
+    )
 
 
 @router.get(

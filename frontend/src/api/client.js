@@ -58,9 +58,13 @@ const extractErrorMessage = (errorResponse, fallbackMessage) => {
   return fallbackMessage || 'Unknown error occurred';
 };
 
-const parseResponseBody = async (response) => {
+const parseResponseBody = async (response, responseType) => {
   if (response.status === 204 || response.status === 205) {
     return null;
+  }
+
+  if (responseType === 'blob' && response.ok) {
+    return response.blob();
   }
 
   const contentType = response.headers?.get?.('content-type') || '';
@@ -155,7 +159,7 @@ const request = async (method, url, data, config = {}) => {
 
   try {
     const response = await fetch(fullUrl, fetchOptions);
-    const parsedData = await parseResponseBody(response);
+    const parsedData = await parseResponseBody(response, config.responseType);
 
     if (!response.ok) {
       const errorMessage = extractErrorMessage(

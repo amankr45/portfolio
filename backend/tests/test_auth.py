@@ -74,6 +74,21 @@ class TestRouteProtection:
 
     def test_protected_endpoints_require_auth(self, unauthenticated_client):
         assert unauthenticated_client.get("/contacts/summary").status_code == 401
+        assert unauthenticated_client.get("/contacts/export").status_code == 401
+        assert (
+            unauthenticated_client.post(
+                "/contacts/bulk-status",
+                json={"contact_ids": [1], "status": "read"},
+            ).status_code
+            == 401
+        )
+        assert (
+            unauthenticated_client.post(
+                "/contacts/bulk-delete",
+                json={"contact_ids": [1]},
+            ).status_code
+            == 401
+        )
         assert unauthenticated_client.get("/contacts").status_code == 401
         assert unauthenticated_client.get("/contacts/1").status_code == 401
         assert unauthenticated_client.patch("/contacts/1", json={"status": "read"}).status_code == 401
