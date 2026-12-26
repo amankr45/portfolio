@@ -10,7 +10,7 @@
  * - Development debug logging
  */
 
-export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+export const API_BASE_URL = import.meta.env?.VITE_BACKEND_URL || 'http://localhost:8000';
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
@@ -202,15 +202,15 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details,
-      fieldErrors: errorResponse?.field_errors,
+      details: undefined,
+      fieldErrors: undefined,
     });
 
     return Promise.reject({
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details || null,
-      fieldErrors: errorResponse?.field_errors || null,
+      details: null,
+      fieldErrors: null,
       originalError: error,
     });
   } finally {

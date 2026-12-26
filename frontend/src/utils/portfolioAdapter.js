@@ -5,8 +5,8 @@
  * Handles snake_case to camelCase conversion and data restructuring
  */
 
-import { API_BASE_URL } from '../api/client';
-import * as mockData from '../data/mock';
+import { API_BASE_URL } from '../api/client.js';
+import * as mockData from '../data/mock.js';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -97,6 +97,88 @@ export const resolveAssetUrl = (url) => {
   return trimmed;
 };
 
+const hasUnsafeControlChar = (value) => {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 31 || code === 127) return true;
+  }
+  return false;
+};
+
+/**
+ * Safely resolve and validate an image or media asset URL.
+ * - Resolves relative /uploads/... paths against API_BASE_URL via resolveAssetUrl.
+ * - Allows valid http:// and https:// URLs.
+ * - Rejects unsafe schemes (javascript:, data:, vbscript:, etc.) and malformed URLs.
+ *
+ * @param {unknown} url
+ * @returns {string|null}
+ */
+export const resolveSafeAssetUrl = (url) => {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#' || trimmed.startsWith('//')) return null;
+  // Reject control characters or backslash path separators
+  if (hasUnsafeControlChar(trimmed) || trimmed.includes('\\')) return null;
+
+  if (trimmed.startsWith('/uploads/')) {
+    if (trimmed.length <= '/uploads/'.length || trimmed.includes('..')) {
+      return null;
+    }
+    const resolved = resolveAssetUrl(trimmed);
+    if (!resolved) return null;
+    if (resolved.startsWith('/uploads/')) {
+      return resolved;
+    }
+    try {
+      const parsed = new URL(resolved);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? resolved : null;
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Sort collection items with featured entries first, preserving displayOrder
+ * ascending within each group and original order on ties.
+ *
+ * @template T
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+export const sortFeaturedItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  return [...items].sort((a, b) => {
+    const featuredDiff = Number(Boolean(b?.featured)) - Number(Boolean(a?.featured));
+    if (featuredDiff !== 0) return featuredDiff;
+    const orderA = Number.isFinite(Number(a?.displayOrder)) ? Number(a.displayOrder) : 0;
+    const orderB = Number.isFinite(Number(b?.displayOrder)) ? Number(b.displayOrder) : 0;
+    return orderA - orderB;
+  });
+};
+
+/**
+ * Determine whether a card image should be rendered or fall back
+ * when the URL is missing or has already failed to load.
+ *
+ * @param {unknown} src
+ * @param {string|null} [failedSrc]
+ * @returns {boolean}
+ */
+export const shouldRenderCardImage = (src, failedSrc = null) =>
+  Boolean(typeof src === 'string' && src.trim() && failedSrc !== src);
+
 /**
  * Validate that a resume URL points to a real document rather than an empty value,
  * "#" placeholder, or non-document profile link.
@@ -171,18 +253,6 @@ export const isValidSocialUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
-const sanitizeExternalUrl = (url) => (isValidExternalUrl(url) ? url.trim() : null);
-
-/**
- * Check whether a social link URL is a valid http(s) or mailto URL
- */
-export const isValidSocialUrl = (url) => {
-  if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return false;
-  return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
-};
-
 /**
  * Normalize a project status string into a CSS modifier class name
  */
@@ -209,7 +279,7 @@ export const adaptProject = (project) => {
     github: sanitizeExternalUrl(project.github_url ?? project.github),
     live: sanitizeExternalUrl(project.live_url ?? project.live),
     image: sanitizeExternalUrl(project.image_url ?? project.image),
-    status: project.status || 'ACTIVE',
+    status,
     featured: Boolean(project.featured),
   };
 };
@@ -236,9 +306,9 @@ export const adaptPortfolioResponse = (backendData) => {
       projectsData: normalizeMockProjects(mockData.projectsData),
       skillsData: normalizeMockSkills(mockData.skillsData),
       achievementsData: mockData.achievementsData,
-      experiencesData: mockData.experiencesData,
-      educationsData: mockData.educationsData,
-      certificatesData: mockData.certificatesData,
+      experiencesData: [],
+      educationsData: [],
+      certificatesData: [],
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
     };
@@ -305,8 +375,9 @@ export const adaptPortfolioResponse = (backendData) => {
         description: achievement.description,
         issuer: achievement.issuer,
         achievementDate: achievement.achievement_date,
-        image: sanitizeExternalUrl(achievement.image_url),
-        featured: achievement.featured || false,
+        image: resolveSafeAssetUrl(achievement.image_url),
+        featured: Boolean(achievement.featured),
+        displayOrder: achievement.display_order ?? 0,
       }))
     : mockData.achievementsData;
 
@@ -323,10 +394,10 @@ export const adaptPortfolioResponse = (backendData) => {
         currentlyWorking: Boolean(exp.currently_working),
         dateRange: formatDateRange(exp.start_date, exp.end_date, exp.currently_working),
         description: exp.description,
-        companyLogo: exp.company_logo,
+        companyLogo: resolveSafeAssetUrl(exp.company_logo),
         displayOrder: exp.display_order ?? 0,
       }))
-    : mockData.experiencesData;
+    : [];
 
   // Transform educations data
   const educationsData = Array.isArray(backendData?.educations)
@@ -342,10 +413,10 @@ export const adaptPortfolioResponse = (backendData) => {
         dateRange: formatDateRange(edu.start_date, edu.end_date, edu.currently_studying),
         grade: edu.grade,
         description: edu.description,
-        institutionLogo: edu.institution_logo,
+        institutionLogo: resolveSafeAssetUrl(edu.institution_logo),
         displayOrder: edu.display_order ?? 0,
       }))
-    : mockData.educationsData;
+    : [];
 
   // Transform certificates data
   const certificatesData = Array.isArray(backendData?.certificates)
@@ -360,11 +431,11 @@ export const adaptPortfolioResponse = (backendData) => {
           : formatMonthYear(cert.issue_date),
         credentialId: cert.credential_id,
         credentialUrl: cert.credential_url,
-        imageUrl: cert.image_url,
+        imageUrl: resolveSafeAssetUrl(cert.image_url),
         featured: Boolean(cert.featured),
         displayOrder: cert.display_order ?? 0,
       }))
-    : mockData.certificatesData;
+    : [];
 
   // Compute metrics from data
   const metrics = [
@@ -395,176 +466,11 @@ export const adaptPortfolioResponse = (backendData) => {
   };
 };
 
-const formatValidationDetailMessage = (detail) => {
-  if (!detail) return null;
-  if (typeof detail === 'string') return detail;
-  if (typeof detail.msg === 'string' && detail.msg.trim()) {
-    return detail.msg.replace(/^Value error,\s*/i, '').trim();
-  }
-  return null;
-};
-
-/**
- * Extract field-level validation errors from HTTP 422 details
- *
- * @param {Object} error - Standardized API error or Axios error
- * @param {string[]|null} [allowedFields] - Optional list of form field names to match
- * @returns {Object.<string, string>} Map of field name to error message
- */
-export const getFieldErrors = (error, allowedFields = null) => {
-  const details = error?.details ?? error?.response?.data?.details;
-  if (!Array.isArray(details)) return {};
-
-  const fieldErrors = {};
-
-  for (const item of details) {
-    if (!item || typeof item !== 'object') continue;
-    const loc = Array.isArray(item.loc) ? item.loc : [];
-    const fieldPath = loc.filter(
-      (segment) => segment !== 'body' && segment !== 'query' && segment !== 'path'
-    );
-    const fieldName = fieldPath.length > 0 ? String(fieldPath[fieldPath.length - 1]) : null;
-    if (!fieldName) continue;
-    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
-    if (fieldErrors[fieldName]) continue;
-
-    const message = formatValidationDetailMessage(item);
-    if (message) {
-      fieldErrors[fieldName] = message;
-    }
-  }
-
-  return fieldErrors;
-};
+const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
 
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
-const formatValidationDetailMessage = (field, item) => {
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
-  const ctx = item?.ctx || {};
-
-  if (type === 'string_too_short' && ctx.min_length != null) {
-    return `Must be at least ${ctx.min_length} characters.`;
-  }
-
-  if (type === 'string_too_long' && ctx.max_length != null) {
-    return `Must be at most ${ctx.max_length} characters.`;
-  }
-
-  if (type === 'missing') {
-    return 'This field is required.';
-  }
-
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
-    return 'Please enter a valid email address.';
-  }
-
-  if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
-  }
-
-  return 'Invalid value.';
-};
-
-/**
- * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
- *
- * Maps each item in error.details using the last entry in `loc`
- * (e.g. `name`, `email`, `subject`, `message`) to plain user text.
- *
- * @param {Object} error - Standardized API client error or Axios error
- * @returns {Object<string, string>} Map of field names to readable error messages
- */
-export const parseValidationErrors = (error) => {
-  const details = error?.details || error?.response?.data?.details;
-  if (!Array.isArray(details) || details.length === 0) {
-    return {};
-  }
-
-  return details.reduce((acc, item) => {
-    const loc = item?.loc;
-    if (!Array.isArray(loc) || loc.length === 0) {
-      return acc;
-    }
-
-    const field = String(loc[loc.length - 1]);
-    if (!field || field === 'body' || acc[field]) {
-      return acc;
-    }
-
-    acc[field] = formatValidationDetailMessage(field, item);
-    return acc;
-  }, {});
-};
-
-/**
- * Adapt backend errors to user-friendly messages
- */
-export const getErrorMessage = (error) => {
-  if (!error) return 'An unknown error occurred. Please try again.';
-
-  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
-  const rawMessage =
-    typeof error === 'string'
-      ? error
-      : error.response?.data?.error ||
-        error.response?.data?.detail ||
-        error.message ||
-        error.originalError?.message ||
-        '';
-
-  const details = error.details ?? error.response?.data?.details;
-  const baseMessage = error.message || error.response?.data?.error;
-
-  if (Array.isArray(details) && details.length > 0) {
-    const detailMessages = details
-      .map(formatValidationDetailMessage)
-      .filter(Boolean);
-    if (
-      detailMessages.length > 0 &&
-      (!baseMessage || baseMessage === 'Request validation failed')
-    ) {
-      return [...new Set(detailMessages)].join('. ');
-    }
-  }
-
-  // Handle standardized error format from API client
-  if (error.message) return error.message;
-
-  // Translate Axios timeout failures into plain language
-  if (
-    code === 'ECONNABORTED' ||
-    code === 'ETIMEDOUT' ||
-    /timeout/i.test(normalizedMessage)
-  ) {
-    return 'The request timed out while connecting to the server. Please try again.';
-  }
-
-  // Translate Axios / browser network failures into plain language
-  const hasNetworkCode = code === 'ERR_NETWORK';
-  const hasNetworkText =
-    /^network error$/i.test(normalizedMessage) ||
-    /failed to fetch/i.test(normalizedMessage) ||
-    /network request failed/i.test(normalizedMessage);
-  const hasUnansweredRequest =
-    typeof error === 'object' &&
-    !error.status &&
-    !error.response &&
-    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
-
-  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
-    return 'Unable to reach the server right now. Please check your connection and try again.';
-  }
-
-  if (normalizedMessage) return normalizedMessage;
-
-  return 'Failed to load portfolio data. Please try again.';
-};
-
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
-
 const formatValidationDetailMessage = (fieldName, detail) => {
   const errType = detail?.type || '';
   const ctx = detail?.ctx || {};
@@ -603,10 +509,97 @@ const formatValidationDetailMessage = (fieldName, detail) => {
 };
 
 /**
+ * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
+ */
+export const parseValidationErrors = (error) => {
+  const details = error?.details || error?.response?.data?.details;
+  if (!Array.isArray(details) || details.length === 0) {
+    return {};
+  }
+
+  return details.reduce((acc, item) => {
+    const loc = item?.loc;
+    if (!Array.isArray(loc) || loc.length === 0) {
+      return acc;
+    }
+
+    const field = String(loc[loc.length - 1]);
+    if (!field || field === 'body' || acc[field]) {
+      return acc;
+    }
+
+    acc[field] = formatValidationDetailMessage(field, item);
+    return acc;
+  }, {});
+};
+
+/**
+ * Adapt backend errors to user-friendly messages
+ */
+export const getErrorMessage = (error) => {
+  if (!error) return 'An unknown error occurred. Please try again.';
+
+  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        error.originalError?.message ||
+        '';
+  const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
+
+  const details = error.details ?? error.response?.data?.details;
+  const baseMessage = error.message || error.response?.data?.error;
+
+  if (Array.isArray(details) && details.length > 0) {
+    const detailMessages = details
+      .map((item) => formatValidationDetailMessage('', item))
+      .filter(Boolean);
+    if (
+      detailMessages.length > 0 &&
+      (!baseMessage || baseMessage === 'Request validation failed')
+    ) {
+      return [...new Set(detailMessages)].join(' ');
+    }
+  }
+
+  // Translate Axios timeout failures into plain language
+  if (
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(normalizedMessage)
+  ) {
+    return 'The request timed out while connecting to the server. Please try again.';
+  }
+
+  // Translate Axios / browser network failures into plain language
+  const hasNetworkCode = code === 'ERR_NETWORK';
+  const hasNetworkText =
+    /^network error$/i.test(normalizedMessage) ||
+    /failed to fetch/i.test(normalizedMessage) ||
+    /network request failed/i.test(normalizedMessage);
+  const hasUnansweredRequest =
+    typeof error === 'object' &&
+    !error.status &&
+    !error.response &&
+    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
+
+  if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
+    return 'Unable to reach the server right now. Please check your connection and try again.';
+  }
+
+  if (normalizedMessage) return normalizedMessage;
+
+  return 'Failed to load portfolio data. Please try again.';
+};
+
+/**
  * Extract normalized field-level validation errors from an API error object.
  * Prefers error.fieldErrors (from backend field_errors) and falls back to parsing error.details.
  */
-export const getFieldErrors = (error) => {
+export const getFieldErrors = (error, allowedFields = null) => {
   if (!error || typeof error !== 'object') return {};
 
   const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
@@ -617,6 +610,7 @@ export const getFieldErrors = (error) => {
   ) {
     const normalized = {};
     for (const [key, value] of Object.entries(directFieldErrors)) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
       if (typeof value === 'string' && value.trim()) {
         normalized[key] = value;
       }
@@ -642,6 +636,7 @@ export const getFieldErrors = (error) => {
     }
     const fieldName = parts.map(String).join('.');
     if (!fieldName || parsed[fieldName]) continue;
+    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
     parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
   }
 

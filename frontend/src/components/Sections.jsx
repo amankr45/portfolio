@@ -2,15 +2,20 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
-  Code2, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw
+  AlertCircle, Award, Check, Code2, Copy, Layers, GraduationCap, GitBranch, ExternalLink,
+  ArrowRight, Send, Mail, MapPin, Pin, X,
+  ChevronRight, Braces, Server, Wrench, Star, RotateCcw,
+  Database, Container, Cloud
 } from "lucide-react";
 import { createContact } from "../api";
 import {
   getErrorMessage,
+  getFieldErrors,
   isValidExternalUrl,
-  parseValidationErrors,
+  normalizeCategoryKey,
+  normalizeStatusKey,
+  shouldRenderCardImage,
+  sortFeaturedItems,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import ProjectCover from "./ProjectCover";
@@ -76,6 +81,38 @@ const formatProjectStatus = (status = "") => {
     "in-dev": "In Dev",
   };
   return labels[normalized] || status.replace(/_/g, " ");
+};
+
+const SafeCardImage = ({
+  src,
+  alt,
+  className,
+  wrapperClassName,
+  width,
+  height,
+  fallback = null,
+}) => {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const canRender = shouldRenderCardImage(src, failedSrc);
+
+  if (!canRender) {
+    return fallback;
+  }
+
+  return (
+    <div className={wrapperClassName}>
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedSrc(src)}
+      />
+    </div>
+  );
 };
 
 const iconMap = {
@@ -202,10 +239,14 @@ const CareerTimeline = ({
   const primaryEducationSummary = primaryEducation
     ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(", ")
     : "View Academic Background";
+  const sortedCertificates = useMemo(
+    () => sortFeaturedItems(certificatesData),
+    [certificatesData]
+  );
   const certificateCountLabel =
-    certificatesData.length === 1
+    sortedCertificates.length === 1
       ? "1 Verified Credential"
-      : `${certificatesData.length} Verified Credentials`;
+      : `${sortedCertificates.length} Verified Credentials`;
 
   return (
     <section id="career" tabIndex={-1} className="career-section">
@@ -265,9 +306,19 @@ const CareerTimeline = ({
                       <span className="timeline-dot" aria-hidden="true" />
                       <article className="timeline-card">
                         <div className="timeline-card-header">
-                          <div>
-                            <h3 className="timeline-title">{exp.position}</h3>
-                            {meta && <p className="timeline-meta">{meta}</p>}
+                          <div className="timeline-card-identity">
+                            <SafeCardImage
+                              src={exp.companyLogo}
+                              alt={`${exp.companyName || exp.position || "Company"} logo`}
+                              wrapperClassName="timeline-logo-wrap"
+                              className="timeline-logo"
+                              width={44}
+                              height={44}
+                            />
+                            <div className="timeline-card-heading">
+                              <h3 className="timeline-title">{exp.position}</h3>
+                              {meta && <p className="timeline-meta">{meta}</p>}
+                            </div>
                           </div>
                           {exp.dateRange && (
                             <span className="timeline-date">{exp.dateRange}</span>
@@ -341,9 +392,19 @@ const CareerTimeline = ({
                       <span className="timeline-dot" aria-hidden="true" />
                       <article className="timeline-card">
                         <div className="timeline-card-header">
-                          <div>
-                            <h3 className="timeline-title">{heading}</h3>
-                            {meta && <p className="timeline-meta">{meta}</p>}
+                          <div className="timeline-card-identity">
+                            <SafeCardImage
+                              src={edu.institutionLogo}
+                              alt={`${edu.institutionName || heading || "Institution"} logo`}
+                              wrapperClassName="timeline-logo-wrap"
+                              className="timeline-logo"
+                              width={44}
+                              height={44}
+                            />
+                            <div className="timeline-card-heading">
+                              <h3 className="timeline-title">{heading}</h3>
+                              {meta && <p className="timeline-meta">{meta}</p>}
+                            </div>
                           </div>
                           {edu.dateRange && (
                             <span className="timeline-date">{edu.dateRange}</span>
@@ -370,14 +431,33 @@ const CareerTimeline = ({
             aria-labelledby="tab-certificates"
             className="career-panel"
           >
-            {certificatesData.length > 0 ? (
+            {sortedCertificates.length > 0 ? (
               <div className="certificates-grid">
-                {certificatesData.map((cert, index) => (
-                  <article key={cert.id} className="certificate-card">
+                {sortedCertificates.map((cert, index) => (
+                  <article
+                    key={cert.id}
+                    className={`certificate-card${cert.featured ? " is-featured" : ""}`}
+                  >
+                    <SafeCardImage
+                      src={cert.imageUrl}
+                      alt={`${cert.title || "Certificate"} preview`}
+                      wrapperClassName="certificate-thumb-wrap"
+                      className="certificate-thumb"
+                      width={400}
+                      height={225}
+                    />
                     <div className="certificate-card-top">
-                      <span className="certificate-tag">
-                        Verified Credential // {String(index + 1).padStart(2, "0")}
-                      </span>
+                      <div className="certificate-card-badges">
+                        <span className="certificate-tag">
+                          Verified Credential // {String(index + 1).padStart(2, "0")}
+                        </span>
+                        {cert.featured && (
+                          <span className="certificate-featured-badge">
+                            <Star size={11} aria-hidden="true" />
+                            FEATURED
+                          </span>
+                        )}
+                      </div>
                       {cert.dateRange && (
                         <span className="certificate-date">{cert.dateRange}</span>
                       )}
@@ -448,6 +528,9 @@ const Projects = ({ projectsData = [] }) => {
       return matchesTech && matchesStatus && matchesFeatured;
     });
   }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
+
+  const hasActiveFilters =
+    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
 
   const resetFilters = () => {
     setSelectedTech("ALL");
@@ -564,12 +647,14 @@ const Projects = ({ projectsData = [] }) => {
           {filteredProjects.map((project, i) => {
             const statusKey = project.statusKey || normalizeStatusKey(project.status);
             return (
-              <motion.article
+              <article
                 key={project.id}
-                className="project-card"
-                initial={{ opacity: 0, y: 24 }}
-                animate={isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: Math.min(0.1 * i, 0.3) }}
+                className={`project-card reveal-up ${isInView ? "is-visible" : ""}`}
+                style={{
+                  "--reveal-y": "24px",
+                  "--reveal-duration": "0.4s",
+                  "--reveal-delay": `${Math.min(0.1 * i, 0.3)}s`,
+                }}
               >
                 <Link
                   to={`/projects/${project.id}`}
@@ -593,7 +678,7 @@ const Projects = ({ projectsData = [] }) => {
                       )}
                       <span className={`project-status status-${statusKey}`}>
                         <span className="status-indicator" />
-                        {project.status}
+                        {formatProjectStatus(project.status)}
                       </span>
                     </div>
                   </div>
@@ -618,17 +703,17 @@ const Projects = ({ projectsData = [] }) => {
                   </div>
                   <div className="project-links">
                     <Link to={`/projects/${project.id}`} className="project-link details">
-                      VIEW DETAILS <ArrowRight size={14} />
+                      View Details <ArrowRight size={14} />
                     </Link>
                     {isValidExternalUrl(project.github) && (
                       <AccessibleLink
                         href={project.github}
                         external
-                        icon={<Github size={15} />}
+                        icon={<GitHubIcon size={15} />}
                         srSuffix={project.title ? `for ${project.title}` : undefined}
                         className="project-link"
                       >
-                        SOURCE
+                        Source
                       </AccessibleLink>
                     )}
                     {isValidExternalUrl(project.live) && (
@@ -644,55 +729,9 @@ const Projects = ({ projectsData = [] }) => {
                     )}
                   </div>
                 </div>
-                <h3 className="project-title">
-                  <Link to={`/projects/${project.id}`} className="project-title-link">
-                    {project.title}
-                  </Link>
-                </h3>
-                <p className="project-desc">{project.description}</p>
-                <ul className="project-highlights">
-                  {(project.highlights || []).map((h, j) => (
-                    <li key={j}>
-                      <ChevronRight size={12} className="hl-arrow" />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-                <div className="project-tech">
-                  {(project.techStack || []).map((t, j) => (
-                    <span key={j} className="tech-badge">{t}</span>
-                  ))}
-                </div>
-                <div className="project-links">
-                  <Link to={`/projects/${project.id}`} className="project-link details">
-                    View Details <ArrowRight size={14} />
-                  </Link>
-                  {isValidExternalUrl(project.github) && (
-                    <AccessibleLink
-                      href={project.github}
-                      external
-                      icon={<GitHubIcon size={15} />}
-                      srSuffix={project.title ? `for ${project.title}` : undefined}
-                      className="project-link"
-                    >
-                      Source
-                    </AccessibleLink>
-                  )}
-                  {isValidExternalUrl(project.live) && (
-                    <AccessibleLink
-                      href={project.live}
-                      external
-                      icon={<ExternalLink size={15} />}
-                      srSuffix={project.title ? `demo for ${project.title}` : undefined}
-                      className="project-link live"
-                    >
-                      LIVE
-                    </AccessibleLink>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
@@ -749,31 +788,54 @@ const Skills = ({ skillsData }) => {
   );
 };
 
-const Achievements = ({ achievementsData }) => {
+const Achievements = ({ achievementsData = [] }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
+  const sortedAchievements = useMemo(
+    () => sortFeaturedItems(achievementsData),
+    [achievementsData]
+  );
+
   return (
     <section id="achievements" tabIndex={-1} className="achievements-section">
       <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
       <div ref={ref} className="achievements-grid">
-        {achievementsData.map((a, i) => {
-          const Icon = iconMap[a.icon] || Code2;
+        {sortedAchievements.map((a, i) => {
+          const Icon = iconMap[a.icon] || Award;
           const hasMetric = Boolean(a.metric || a.metricLabel);
           const formattedDate = formatAchievementDate(a.achievementDate);
           const issuer = a.issuer ? String(a.issuer).trim() : "";
           const hasMeta = Boolean(formattedDate || issuer);
           return (
-            <div
+            <article
               key={a.id}
-              className={`achievement-card reveal-up ${isInView ? "is-visible" : ""}`}
+              className={`achievement-card${a.featured ? " is-featured" : ""} reveal-up ${isInView ? "is-visible" : ""}`}
               style={{
                 "--reveal-duration": "0.5s",
                 "--reveal-delay": `${0.12 * i}s`,
               }}
             >
-              <div className="ach-icon-wrap">
-                <Icon size={22} />
-              </div>
+              {a.featured && (
+                <div className="ach-card-top">
+                  <span className="ach-featured-badge">
+                    <Pin size={11} aria-hidden="true" />
+                    FEATURED
+                  </span>
+                </div>
+              )}
+              <SafeCardImage
+                src={a.image}
+                alt={`${a.title || "Achievement"} image`}
+                wrapperClassName="ach-media-wrap"
+                className="ach-media-img"
+                width={320}
+                height={200}
+                fallback={
+                  <div className="ach-icon-wrap" aria-hidden="true">
+                    <Icon size={22} />
+                  </div>
+                }
+              />
               {hasMetric && (
                 <div className="ach-metric">
                   {a.metric && <span className="ach-number">{a.metric}</span>}
@@ -788,7 +850,7 @@ const Achievements = ({ achievementsData }) => {
               )}
               <h4 className="ach-title">{a.title}</h4>
               <p className="ach-desc">{a.description}</p>
-            </div>
+            </article>
           );
         })}
       </div>
@@ -797,45 +859,11 @@ const Achievements = ({ achievementsData }) => {
 };
 
 const CONTACT_FIELDS = ["name", "email", "subject", "message"];
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const validateContactForm = (values) => {
-  const errors = {};
-  const name = values.name.trim();
-  const email = values.email.trim();
-  const subject = values.subject.trim();
-  const message = values.message.trim();
-
-  if (name.length < 2) {
-    errors.name = "Name must be at least 2 characters.";
-  } else if (name.length > 100) {
-    errors.name = "Name must be at most 100 characters.";
-  }
-
-  if (!email || !EMAIL_REGEX.test(email)) {
-    errors.email = "Please enter a valid email address.";
-  }
-
-  if (subject.length < 5) {
-    errors.subject = "Subject must be at least 5 characters.";
-  } else if (subject.length > 255) {
-    errors.subject = "Subject must be at most 255 characters.";
-  }
-
-  if (message.length < 10) {
-    errors.message = "Message must be at least 10 characters.";
-  } else if (message.length > 2000) {
-    errors.message = "Message must be at most 2000 characters.";
-  }
-
-  return errors;
-};
 
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const copyTimersRef = useRef({});
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  const prefersReducedMotion = useReducedMotion();
+  const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -897,6 +925,7 @@ const Contact = ({ personalInfo }) => {
     }
     setError(null);
     setFieldErrors({});
+    setSubmitting(true);
 
     try {
       await createContact({
@@ -921,42 +950,6 @@ const Contact = ({ personalInfo }) => {
       setSubmitting(false);
     }
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitted(false);
-
-    const validationErrors = validateContactForm(form);
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      setError("Please fix the highlighted fields before sending.");
-      return;
-    }
-
-    await submitContact();
-  };
-
-  const handleFieldChange = (field) => (e) => {
-    if (error) setError(null);
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  };
-
-  const getDescribedBy = (field, hasHint = false) => {
-    const ids = [];
-    if (hasHint) ids.push(`contact-${field}-hint`);
-    if (fieldErrors[field]) ids.push(`contact-${field}-error`);
-    return ids.length > 0 ? ids.join(" ") : undefined;
-  };
-
-  const nameHint = formatConstraintHint(form.name, constraints.name);
-  const subjectHint = formatConstraintHint(form.subject, constraints.subject);
-  const messageHint = formatConstraintHint(form.message, constraints.message);
 
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
