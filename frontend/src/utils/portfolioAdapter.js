@@ -428,7 +428,6 @@ const formatValidationDetailMessage = (field, item) => {
 
   return 'Invalid value.';
 };
-
 /**
  * Parse FastAPI/Pydantic HTTP 422 validation error details into a per-field map
  *

@@ -188,6 +188,14 @@ const CareerTimeline = ({
     }
   };
 
+  const handlePreviewTabSelect = (tabId) => {
+    const nextIndex = CAREER_TABS.findIndex((tab) => tab.id === tabId);
+    setActiveTab(tabId);
+    if (nextIndex !== -1) {
+      tabRefs.current[nextIndex]?.focus({ preventScroll: true });
+    }
+  };
+
   const primaryEducation = educationsData[0];
   const primaryEducationSummary = primaryEducation
     ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(", ")
@@ -279,7 +287,7 @@ const CareerTimeline = ({
               <button
                 type="button"
                 className="career-preview-card"
-                onClick={() => setActiveTab("education")}
+                onClick={() => handlePreviewTabSelect("education")}
               >
                 <div>
                   <span className="career-preview-label">EDUCATION</span>
@@ -292,7 +300,7 @@ const CareerTimeline = ({
               <button
                 type="button"
                 className="career-preview-card"
-                onClick={() => setActiveTab("certificates")}
+                onClick={() => handlePreviewTabSelect("certificates")}
               >
                 <div>
                   <span className="career-preview-label">CERTIFICATES</span>
@@ -449,7 +457,7 @@ const Projects = ({ projectsData = [] }) => {
   };
 
   return (
-    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
+    <section id="projects" tabIndex={-1} ref={ref} aria-labelledby="projects-heading" className="projects-section">
       <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">

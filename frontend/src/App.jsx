@@ -1,16 +1,17 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
-import { Header, Hero } from "./components/Header";
+import { Hero } from "./components/Header";
+import PageShell from "./components/PageShell";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
-import NotFound from "./components/NotFound";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
-import { scrollToSection } from "./utils/scrollToSection";
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
 
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
+const NotFound = lazy(() => import("./components/NotFound"));
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
@@ -78,6 +79,8 @@ const Portfolio = () => {
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const location = useLocation();
 
+  useDocumentTitle("Aman Kumar | Software Engineer");
+
   useEffect(() => {
     if (loading || !data) return;
     const targetId =
@@ -95,6 +98,7 @@ const Portfolio = () => {
           behavior: prefersReducedMotion ? "auto" : "smooth",
           block: "start",
         });
+        el.focus({ preventScroll: true });
       }
     }, 60);
 
@@ -116,7 +120,7 @@ const Portfolio = () => {
 
   if (!data) {
     return (
-      <main className="portfolio-app error-screen">
+      <main id="main-content" tabIndex={-1} className="portfolio-app error-screen">
         <div className="error-container" role="alert">
           <h1>Failed to Load Portfolio</h1>
           <p>{error || "An unexpected error occurred"}</p>
@@ -126,66 +130,61 @@ const Portfolio = () => {
     );
   }
 
-  return (
-    <div className="portfolio-app">
-      <a
-        href="#main-content"
-        className="skip-link"
-        onClick={(e) => {
-          e.preventDefault();
-          scrollToSection("#main-content");
-        }}
-      >
-        Skip to main content
-      </a>
-      <Header personalInfo={data.personalInfo} />
-      {isOffline && !bannerDismissed && (
-        <div className="offline-banner" role="status" aria-live="polite">
-          <div className="offline-banner-inner">
-            <span className="offline-banner-text">
-              Live data is currently unavailable — showing static preview data.
-            </span>
-            <div className="offline-banner-actions">
-              <button
-                type="button"
-                className="offline-banner-retry"
-                onClick={retryFetch}
-                disabled={retrying}
-              >
-                {retrying ? "Retrying..." : "Retry"}
-              </button>
-              <button
-                type="button"
-                className="offline-banner-dismiss"
-                onClick={() => setBannerDismissed(true)}
-                aria-label="Dismiss offline notice"
-              >
-                Dismiss
-              </button>
-            </div>
+  const offlineBanner =
+    isOffline && !bannerDismissed ? (
+      <div className="offline-banner" role="status" aria-live="polite">
+        <div className="offline-banner-inner">
+          <span className="offline-banner-text">
+            Live data is currently unavailable — showing static preview data.
+          </span>
+          <div className="offline-banner-actions">
+            <button
+              type="button"
+              className="offline-banner-retry"
+              onClick={retryFetch}
+              disabled={retrying}
+            >
+              {retrying ? "Retrying..." : "Retry"}
+            </button>
+            <button
+              type="button"
+              className="offline-banner-dismiss"
+              onClick={() => {
+                setBannerDismissed(true);
+                document.getElementById("main-content")?.focus({ preventScroll: true });
+              }}
+              aria-label="Dismiss offline notice"
+            >
+              Dismiss
+            </button>
           </div>
         </div>
-      )}
-      <main id="main-content" tabIndex={-1}>
-        <Hero
-          personalInfo={data.personalInfo}
-          metrics={data.metrics}
-          educationsData={data.educationsData}
-          socialLinksData={data.socialLinksData}
-        />
-        <About aboutData={data.aboutData} />
-        <CareerTimeline
-          experiencesData={data.experiencesData}
-          educationsData={data.educationsData}
-          certificatesData={data.certificatesData}
-        />
-        <Projects projectsData={data.projectsData} />
-        <Skills skillsData={data.skillsData} />
-        <Achievements achievementsData={data.achievementsData} />
-        <Contact personalInfo={data.personalInfo} />
-      </main>
-      <Footer personalInfo={data.personalInfo} />
-    </div>
+      </div>
+    ) : null;
+
+  return (
+    <PageShell
+      personalInfo={data.personalInfo}
+      banner={offlineBanner}
+      footer={<Footer personalInfo={data.personalInfo} />}
+    >
+      <Hero
+        personalInfo={data.personalInfo}
+        metrics={data.metrics}
+        educationsData={data.educationsData}
+        socialLinksData={data.socialLinksData}
+      />
+      <About aboutData={data.aboutData} />
+      <CareerTimeline
+        experiencesData={data.experiencesData}
+        educationsData={data.educationsData}
+        certificatesData={data.certificatesData}
+      />
+      <Projects projectsData={data.projectsData} />
+      <Skills skillsData={data.skillsData} />
+      <Achievements achievementsData={data.achievementsData} />
+      <Contact personalInfo={data.personalInfo} />
+    </PageShell>
   );
 };
 

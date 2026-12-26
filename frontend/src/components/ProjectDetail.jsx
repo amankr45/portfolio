@@ -9,10 +9,11 @@ import {
   ExternalLink,
   Link2,
 } from "lucide-react";
-import { Header } from "./Header";
+import PageShell from "./PageShell";
 import CopyButton from "./CopyButton";
 import LoadingStatus from "./LoadingStatus";
 import ProjectCover from "./ProjectCover";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { usePortfolio } from "../context/portfolioContext";
 import { getProjectById } from "../api";
 import * as mockData from "../data/mock";
@@ -89,6 +90,13 @@ const ProjectDetail = () => {
     !contextProject && (!isValidNumericId || (fetched.id === id && fetched.notFound));
   const isLoading = !project && !isNotFound;
 
+  const pageTitle = isLoading
+    ? "Loading Project | Aman Kumar"
+    : isNotFound || !project
+      ? "Project Not Found | Aman Kumar"
+      : `${project.title} | Aman Kumar`;
+  useDocumentTitle(pageTitle);
+
   const currentIndex = project
     ? projectsList.findIndex((p) => String(p.id) === String(project.id))
     : -1;
@@ -100,49 +108,54 @@ const ProjectDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="portfolio-app project-detail-page">
-        <Header />
-        <main className="project-detail-main project-detail-centered" aria-busy="true">
-          <LoadingStatus label="LOADING_PROJECT_DATA" />
-        </main>
-      </div>
+      <PageShell
+        className="project-detail-page"
+        mainClassName="project-detail-main project-detail-centered"
+        personalInfo={portfolio?.data?.personalInfo}
+        mainProps={{ "aria-busy": "true" }}
+      >
+        <LoadingStatus label="LOADING_PROJECT_DATA" />
+      </PageShell>
     );
   }
 
   if (isNotFound || !project) {
     return (
-      <div className="portfolio-app project-detail-page">
-        <Header />
-        <main className="project-detail-main project-detail-centered">
-          <div className="project-not-found-card">
-            <span className="project-detail-codename">ERROR_404</span>
-            <h1 className="project-not-found-title">Project Not Found</h1>
-            <p className="project-not-found-desc">
-              The project you requested ({id}) does not exist or may have been removed.
-            </p>
-            <Link
-              to="/#projects"
-              state={{ scrollTo: "projects" }}
-              className="project-not-found-cta"
-            >
-              <ArrowLeft size={16} />
-              <span>BACK TO PROJECTS</span>
-            </Link>
-          </div>
-        </main>
-        <footer className="project-detail-footer">
-          <div className="project-detail-footer-inner">
-            <span className="footer-brand">AMAN_KUMAR</span>
-            <Link
-              to="/#projects"
-              state={{ scrollTo: "projects" }}
-              className="project-nav-link"
-            >
-              VIEW ALL PROJECTS <ArrowRight size={15} />
-            </Link>
-          </div>
-        </footer>
-      </div>
+      <PageShell
+        className="project-detail-page"
+        mainClassName="project-detail-main project-detail-centered"
+        personalInfo={portfolio?.data?.personalInfo}
+        footer={
+          <footer className="project-detail-footer">
+            <div className="project-detail-footer-inner">
+              <span className="footer-brand">AMAN_KUMAR</span>
+              <Link
+                to="/#projects"
+                state={{ scrollTo: "projects" }}
+                className="project-nav-link"
+              >
+                VIEW ALL PROJECTS <ArrowRight size={15} />
+              </Link>
+            </div>
+          </footer>
+        }
+      >
+        <div className="project-not-found-card">
+          <span className="project-detail-codename">ERROR_404</span>
+          <h1 className="project-not-found-title">Project Not Found</h1>
+          <p className="project-not-found-desc">
+            The project you requested ({id}) does not exist or may have been removed.
+          </p>
+          <Link
+            to="/#projects"
+            state={{ scrollTo: "projects" }}
+            className="project-not-found-cta"
+          >
+            <ArrowLeft size={16} />
+            <span>BACK TO PROJECTS</span>
+          </Link>
+        </div>
+      </PageShell>
     );
   }
 
@@ -150,11 +163,53 @@ const ProjectDetail = () => {
   const hasValidLive = isValidExternalUrl(project.live);
   const statusClass = getStatusClassName(project.status);
 
-  return (
-    <div className="portfolio-app project-detail-page">
-      <Header />
+  const detailFooter = (
+    <footer className="project-detail-footer">
+      <div className="project-detail-footer-inner">
+        <div className="project-footer-left">
+          <span className="footer-brand">AMAN_KUMAR</span>
+          {prevProject && (
+            <Link
+              to={`/projects/${prevProject.id}`}
+              className="project-nav-link project-nav-prev"
+            >
+              <ArrowLeft size={14} />
+              <span>PREVIOUS PROJECT: {prevProject.title}</span>
+            </Link>
+          )}
+        </div>
 
-      <main className="project-detail-main">
+        <div className="project-footer-right">
+          {nextProject ? (
+            <Link
+              to={`/projects/${nextProject.id}`}
+              className="project-nav-link project-nav-next"
+            >
+              <span>NEXT PROJECT: {nextProject.title}</span>
+              <ArrowRight size={14} />
+            </Link>
+          ) : (
+            <Link
+              to="/#projects"
+              state={{ scrollTo: "projects" }}
+              className="project-nav-link project-nav-next"
+            >
+              <span>ALL PROJECTS</span>
+              <ArrowRight size={14} />
+            </Link>
+          )}
+        </div>
+      </div>
+    </footer>
+  );
+
+  return (
+    <PageShell
+      className="project-detail-page"
+      mainClassName="project-detail-main"
+      personalInfo={portfolio?.data?.personalInfo}
+      footer={detailFooter}
+    >
         {/* 1. Top Action Strip */}
         <div className="project-detail-action-strip">
           <Link
@@ -282,47 +337,7 @@ const ProjectDetail = () => {
             )}
           </aside>
         </section>
-      </main>
-
-      {/* Footer with Previous / Next Project Navigation */}
-      <footer className="project-detail-footer">
-        <div className="project-detail-footer-inner">
-          <div className="project-footer-left">
-            <span className="footer-brand">AMAN_KUMAR</span>
-            {prevProject && (
-              <Link
-                to={`/projects/${prevProject.id}`}
-                className="project-nav-link project-nav-prev"
-              >
-                <ArrowLeft size={14} />
-                <span>PREVIOUS PROJECT: {prevProject.title}</span>
-              </Link>
-            )}
-          </div>
-
-          <div className="project-footer-right">
-            {nextProject ? (
-              <Link
-                to={`/projects/${nextProject.id}`}
-                className="project-nav-link project-nav-next"
-              >
-                <span>NEXT PROJECT: {nextProject.title}</span>
-                <ArrowRight size={14} />
-              </Link>
-            ) : (
-              <Link
-                to="/#projects"
-                state={{ scrollTo: "projects" }}
-                className="project-nav-link project-nav-next"
-              >
-                <span>ALL PROJECTS</span>
-                <ArrowRight size={14} />
-              </Link>
-            )}
-          </div>
-        </div>
-      </footer>
-    </div>
+      </PageShell>
   );
 };
 

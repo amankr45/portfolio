@@ -1,13 +1,20 @@
 import React from "react";
 import { Link, useLocation } from "../utils/router";
 import { ArrowLeft, Terminal } from "lucide-react";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const NotFound = () => {
   const location = useLocation();
+  useDocumentTitle("Page Not Found | Aman Kumar");
 
   return (
     <div className="portfolio-app not-found-page">
-      <main className="not-found-card" role="main" aria-labelledby="not-found-title">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="not-found-card"
+        aria-labelledby="not-found-title"
+      >
         <div className="not-found-tag">
           <Terminal size={15} />
           <span>ERROR_404 // ROUTE_NOT_FOUND</span>

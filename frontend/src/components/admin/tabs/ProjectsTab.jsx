@@ -279,7 +279,7 @@ export default function ProjectsTab({ notify }) {
         </div>
       </section>
 
-      <main className="cms-editor-pane">
+      <section className="cms-editor-pane">
         <div className="cms-editor-header">
           <div className="cms-editor-title-group">
             <h2 className="cms-pane-title">
@@ -585,7 +585,7 @@ export default function ProjectsTab({ notify }) {
             </button>
           </div>
         </footer>
-      </main>
+      </section>
     </>
   );
 }

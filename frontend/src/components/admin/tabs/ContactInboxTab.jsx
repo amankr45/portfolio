@@ -274,7 +274,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         </footer>
       </section>
 
-      <main className="cms-editor-pane">
+      <section className="cms-editor-pane">
         {!active ? (
           <div className="cms-empty-state">
             <Mail size={28} />
@@ -367,7 +367,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
             </footer>
           </>
         )}
-      </main>
+      </section>
     </>
   );
 }

@@ -61,7 +61,7 @@ export default function MediaUploadsTab({ notify }) {
   };
 
   return (
-    <main className="cms-editor-pane">
+    <section className="cms-editor-pane">
       <div className="cms-editor-header">
         <div className="cms-editor-title-group">
           <h2 className="cms-pane-title">Media Uploads</h2>
@@ -152,6 +152,6 @@ export default function MediaUploadsTab({ notify }) {
           )}
         </div>
       </div>
-    </main>
+    </section>
   );
 }
