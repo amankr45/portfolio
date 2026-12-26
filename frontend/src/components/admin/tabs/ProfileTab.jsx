@@ -1,23 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import React, { useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import {
   createPersonalInfo,
   getPersonalInfo,
   updatePersonalInfo,
-} from '../../../api';
-import FileUploadDropzone from '../FileUploadDropzone';
+} from "../../../api";
+import FileUploadDropzone from "../FileUploadDropzone";
 
 const EMPTY_PROFILE = {
-  name: '',
-  tagline: '',
-  hero_title: '',
-  hero_description: '',
-  email: '',
-  github: '',
-  linkedin: '',
-  location: '',
-  resume_url: '',
-  status: 'AVAILABLE_FOR_OPPORTUNITIES',
+  name: "",
+  tagline: "",
+  hero_title: "",
+  hero_description: "",
+  email: "",
+  github: "",
+  linkedin: "",
+  location: "",
+  resume_url: "",
+  status: "AVAILABLE_FOR_OPPORTUNITIES",
 };
 
 export default function ProfileTab({ notify }) {
@@ -41,7 +41,7 @@ export default function ProfileTab({ notify }) {
         setForm(EMPTY_PROFILE);
         setInitial(EMPTY_PROFILE);
       } else {
-        notify(err?.message || 'Failed to load profile.', 'error');
+        notify(err?.message || "Failed to load profile.", "error");
       }
     } finally {
       setLoading(false);
@@ -75,9 +75,9 @@ export default function ProfileTab({ notify }) {
       setForm(res.data);
       setInitial(res.data);
       setExists(true);
-      notify('Profile updated and live on portfolio.');
+      notify("Profile updated and live on portfolio.");
     } catch (err) {
-      notify(err?.message || 'Failed to update profile.', 'error');
+      notify(err?.message || "Failed to update profile.", "error");
     } finally {
       setSaving(false);
     }
@@ -111,7 +111,11 @@ export default function ProfileTab({ notify }) {
         )}
       </div>
 
-      <form className="cms-editor-scroll" id="profile-editor-form" onSubmit={handleSave}>
+      <form
+        className="cms-editor-scroll"
+        id="profile-editor-form"
+        onSubmit={handleSave}
+      >
         <div className="cms-form-container">
           <div className="cms-grid-12">
             <div className="cms-col-6 cms-field">
@@ -253,9 +257,11 @@ export default function ProfileTab({ notify }) {
             isPdf
             onUploaded={(url) => {
               setForm((prev) => ({ ...prev, resume_url: url }));
-              notify('Resume PDF uploaded to resumes folder. Save Changes to apply.');
+              notify(
+                "Resume PDF uploaded to resumes folder. Save Changes to apply.",
+              );
             }}
-            onError={(msg) => notify(msg, 'error')}
+            onError={(msg) => notify(msg, "error")}
           />
 
           <div className="cms-field">
@@ -290,7 +296,7 @@ export default function ProfileTab({ notify }) {
             className="cms-btn cms-btn-primary"
             disabled={saving}
           >
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </footer>

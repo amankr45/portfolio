@@ -16,8 +16,9 @@ frontend/src/api/
 ### `client.js` - Base Axios Client
 
 Configures the HTTP client with:
+
 - **Base URL**: Reads from `VITE_BACKEND_URL` environment variable (default: `http://localhost:8000/api`)
-- **Request Interceptors**: 
+- **Request Interceptors**:
   - Adds auth token from localStorage
   - Logs requests in development mode
 - **Response Interceptors**:
@@ -27,11 +28,12 @@ Configures the HTTP client with:
   - Returns consistent error object: `{status, message, details}`
 
 **Usage**:
+
 ```javascript
-import apiClient from '@/api/client';
+import apiClient from "@/api/client";
 
 // Direct use (uncommon)
-apiClient.get('/portfolio')
+apiClient.get("/portfolio");
 ```
 
 ### `portfolio.js` - API Functions
@@ -39,16 +41,19 @@ apiClient.get('/portfolio')
 Exports all portfolio-related API functions with consistent naming:
 
 **Portfolio Data**:
+
 - `getPortfolio()` - Complete portfolio (all sections)
 
 **Contact**:
+
 - `createContact(data)` - Submit contact form
 
 ### `index.js` - Central Export
 
 Exports all API functions for convenient importing:
+
 ```javascript
-import { getPortfolio, createContact } from '@/api';
+import { getPortfolio, createContact } from "@/api";
 ```
 
 ## Usage Examples
@@ -56,8 +61,8 @@ import { getPortfolio, createContact } from '@/api';
 ### In Components
 
 ```javascript
-import { getPortfolio, createContact } from '@/api';
-import { useEffect, useState } from 'react';
+import { getPortfolio, createContact } from "@/api";
+import { useEffect, useState } from "react";
 
 function Portfolio() {
   const [data, setData] = useState(null);
@@ -81,7 +86,7 @@ function Portfolio() {
 
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;
-  
+
   return <div>{/* Render data */}</div>;
 }
 ```
@@ -97,9 +102,9 @@ async function handleSubmit(formData) {
       subject: formData.subject,
       message: formData.message,
     });
-    console.log('Message sent:', response.data);
+    console.log("Message sent:", response.data);
   } catch (error) {
-    console.error('Failed to send message:', error.message);
+    console.error("Failed to send message:", error.message);
     // Show error to user
   }
 }
@@ -108,6 +113,7 @@ async function handleSubmit(formData) {
 ## Error Handling
 
 All API errors are normalized to:
+
 ```javascript
 {
   status: 400,  // HTTP status code
@@ -120,13 +126,17 @@ All API errors are normalized to:
 ## Environment Configuration
 
 ### Development
+
 Set `VITE_BACKEND_URL` in `.env.development`:
+
 ```
 VITE_BACKEND_URL=http://localhost:8000
 ```
 
 ### Production
+
 Set `VITE_BACKEND_URL` in `.env.production`:
+
 ```
 VITE_BACKEND_URL=https://api.example.com
 ```
@@ -134,10 +144,12 @@ VITE_BACKEND_URL=https://api.example.com
 ## Interceptors
 
 ### Request Interceptor
+
 - Adds `Authorization: Bearer <token>` if token exists in localStorage
 - Logs requests in development (`import.meta.env.DEV`)
 
 ### Response Interceptor
+
 - Logs responses in development
 - Normalizes error format
 - Handles 401 (Unauthorized) by:
@@ -150,21 +162,23 @@ To test API client locally:
 
 ```javascript
 // In browser console
-import { getPortfolio } from '/src/api/portfolio.js'
+import { getPortfolio } from "/src/api/portfolio.js";
 
 getPortfolio()
-  .then(res => console.log(res.data))
-  .catch(err => console.error(err))
+  .then((res) => console.log(res.data))
+  .catch((err) => console.error(err));
 ```
 
 ## Best Practices
 
-1. **Always use named imports**: 
+1. **Always use named imports**:
+
    ```javascript
-   import { getPortfolio, createContact } from '@/api';
+   import { getPortfolio, createContact } from "@/api";
    ```
 
 2. **Handle errors in catch blocks**:
+
    ```javascript
    try {
      const { data } = await getPortfolio();
@@ -174,6 +188,7 @@ getPortfolio()
    ```
 
 3. **Add loading/error states**:
+
    ```javascript
    const [loading, setLoading] = useState(false);
    const [error, setError] = useState(null);
@@ -181,8 +196,8 @@ getPortfolio()
 
 4. **Use destructuring for response data**:
    ```javascript
-   const { data } = await getPortfolio();  // ✓ Good
-   const data = await getPortfolio();      // ✗ Gets full response object
+   const { data } = await getPortfolio(); // ✓ Good
+   const data = await getPortfolio(); // ✗ Gets full response object
    ```
 
 ## Extending the Client
@@ -190,17 +205,19 @@ getPortfolio()
 To add new endpoints:
 
 1. Add function to `frontend/src/api/portfolio.js`:
+
    ```javascript
-   export const getNewEndpoint = (params) => 
-     apiClient.get('/new-endpoint', { params });
+   export const getNewEndpoint = (params) =>
+     apiClient.get("/new-endpoint", { params });
    ```
 
 2. Export from `frontend/src/api/index.js`:
+
    ```javascript
-   export { getNewEndpoint } from './portfolio';
+   export { getNewEndpoint } from "./portfolio";
    ```
 
 3. Use in components:
    ```javascript
-   import { getNewEndpoint } from '@/api';
+   import { getNewEndpoint } from "@/api";
    ```

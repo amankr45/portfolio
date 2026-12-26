@@ -16,7 +16,11 @@ const ProjectCover = ({ image, title, codeName, variant = "card" }) => {
           onError={() => setFailedSrc(image)}
         />
       ) : (
-        <div className="project-cover-fallback" role="img" aria-label={`${title || codeName} preview banner`}>
+        <div
+          className="project-cover-fallback"
+          role="img"
+          aria-label={`${title || codeName} preview banner`}
+        >
           <div className="project-cover-grid" aria-hidden="true" />
           <div className="project-cover-glow" aria-hidden="true" />
           <div className="project-cover-fallback-inner">
@@ -24,7 +28,9 @@ const ProjectCover = ({ image, title, codeName, variant = "card" }) => {
               <Terminal size={variant === "hero" ? 20 : 14} />
               <span>~/projects/{(codeName || "project").toLowerCase()}</span>
             </span>
-            <span className="project-cover-codename">{codeName || "PROJECT_PREVIEW"}</span>
+            <span className="project-cover-codename">
+              {codeName || "PROJECT_PREVIEW"}
+            </span>
           </div>
         </div>
       )}

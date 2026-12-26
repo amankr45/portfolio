@@ -1,5 +1,11 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { Check, Copy } from "lucide-react";
 import LiveAnnouncer from "../LiveAnnouncer";
 import LoadingStatus from "../LoadingStatus";
@@ -87,13 +93,18 @@ describe("LiveAnnouncer", () => {
 
 describe("LoadingStatus", () => {
   it("renders a polite status container with decorative loader bar hidden", () => {
-    const { container } = render(<LoadingStatus label="LOADING_PROJECT_DATA" />);
+    const { container } = render(
+      <LoadingStatus label="LOADING_PROJECT_DATA" />,
+    );
 
     const status = screen.getByRole("status");
     expect(status).toHaveClass("loader");
     expect(status).toHaveAttribute("aria-live", "polite");
     expect(status).toHaveTextContent("LOADING_PROJECT_DATA");
-    expect(container.querySelector(".loader-bar")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".loader-bar")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 });
 
@@ -113,7 +124,7 @@ describe("CopyButton", () => {
         errorMessage="Unable to copy project link."
         className="copy-link-btn"
         copiedClassName="copied"
-      />
+      />,
     );
 
     const statusRegion = screen.getByRole("status");
@@ -155,7 +166,7 @@ describe("CopyButton", () => {
         errorMessage="Unable to copy project link."
         className="copy-link-btn"
         copiedClassName="copied"
-      />
+      />,
     );
 
     const button = screen.getByRole("button", { name: "COPY LINK" });
@@ -183,7 +194,7 @@ describe("CopyButton", () => {
         successMessage="Email copied."
         errorMessage="Clipboard unavailable."
         className="copy-email-btn"
-      />
+      />,
     );
 
     const button = screen.getByRole("button", { name: "COPY_EMAIL" });
@@ -206,7 +217,7 @@ describe("CopyButton", () => {
         value="aman@example.com"
         idleLabel="COPY_EMAIL"
         copiedLabel="COPIED"
-      />
+      />,
     );
 
     const button = screen.getByRole("button", { name: "COPY_EMAIL" });
@@ -228,7 +239,7 @@ describe("ProjectDetail loading and copy status", () => {
       () =>
         new Promise((resolve) => {
           resolveProject = resolve;
-        })
+        }),
     );
 
     window.history.pushState({}, "", "/projects/42");
@@ -240,7 +251,7 @@ describe("ProjectDetail loading and copy status", () => {
             <Route path="/projects/:id" element={<ProjectDetail />} />
           </Routes>
         </BrowserRouter>
-      </PortfolioContext.Provider>
+      </PortfolioContext.Provider>,
     );
 
     const loadingMain = screen.getByRole("main");
@@ -254,7 +265,9 @@ describe("ProjectDetail loading and copy status", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Accessible Portfolio" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Accessible Portfolio" }),
+      ).toBeInTheDocument();
     });
 
     const loadedMain = screen.getByRole("main");
@@ -268,7 +281,9 @@ describe("ProjectDetail loading and copy status", () => {
     });
 
     expect(copyBtn).toHaveAccessibleName("COPIED!");
-    expect(screen.getByRole("status")).toHaveTextContent("Project link copied to clipboard.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Project link copied to clipboard.",
+    );
     expect(document.activeElement).toBe(copyBtn);
   });
 });
@@ -290,7 +305,9 @@ describe("Contact copy controls and single-alert form validation", () => {
 
     const statusRegions = screen.getAllByRole("status");
     expect(
-      statusRegions.some((node) => node.textContent.includes("Email address copied to clipboard."))
+      statusRegions.some((node) =>
+        node.textContent.includes("Email address copied to clipboard."),
+      ),
     ).toBe(true);
   });
 
@@ -305,7 +322,9 @@ describe("Contact copy controls and single-alert form validation", () => {
 
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toHaveTextContent("Please fix the highlighted fields below.");
+    expect(alerts[0]).toHaveTextContent(
+      "Please fix the highlighted fields below.",
+    );
 
     const fieldErrorNodes = document.querySelectorAll("p.field-error");
     expect(fieldErrorNodes).toHaveLength(4);
@@ -321,11 +340,20 @@ describe("Contact copy controls and single-alert form validation", () => {
     expect(nameInput).toHaveAttribute("aria-invalid", "true");
     expect(nameInput).toHaveAttribute("aria-describedby", "contact-name-error");
     expect(emailInput).toHaveAttribute("aria-invalid", "true");
-    expect(emailInput).toHaveAttribute("aria-describedby", "contact-email-error");
+    expect(emailInput).toHaveAttribute(
+      "aria-describedby",
+      "contact-email-error",
+    );
     expect(subjectInput).toHaveAttribute("aria-invalid", "true");
-    expect(subjectInput).toHaveAttribute("aria-describedby", "contact-subject-error");
+    expect(subjectInput).toHaveAttribute(
+      "aria-describedby",
+      "contact-subject-error",
+    );
     expect(messageInput).toHaveAttribute("aria-invalid", "true");
-    expect(messageInput).toHaveAttribute("aria-describedby", "contact-message-error");
+    expect(messageInput).toHaveAttribute(
+      "aria-describedby",
+      "contact-message-error",
+    );
 
     const bannerCopyBtn = screen.getByRole("button", { name: "Copy email" });
     bannerCopyBtn.focus();
@@ -338,7 +366,9 @@ describe("Contact copy controls and single-alert form validation", () => {
     expect(document.activeElement).toBe(bannerCopyBtn);
     const statusRegions = screen.getAllByRole("status");
     expect(
-      statusRegions.some((node) => node.textContent.includes("Clipboard unavailable"))
+      statusRegions.some((node) =>
+        node.textContent.includes("Clipboard unavailable"),
+      ),
     ).toBe(true);
   });
 });

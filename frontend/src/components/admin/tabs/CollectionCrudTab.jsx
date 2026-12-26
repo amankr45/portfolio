@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
-import FileUploadDropzone from '../FileUploadDropzone';
+import React, { useEffect, useMemo, useState } from "react";
+import { Plus, Search, Trash2 } from "lucide-react";
+import FileUploadDropzone from "../FileUploadDropzone";
 
 export default function CollectionCrudTab({ config, notify }) {
   const {
@@ -17,7 +17,7 @@ export default function CollectionCrudTab({ config, notify }) {
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState(emptyItem);
@@ -27,12 +27,12 @@ export default function CollectionCrudTab({ config, notify }) {
     const next = { ...emptyItem };
     fields.forEach((f) => {
       const val = item?.[f.name];
-      if (f.type === 'boolean') {
+      if (f.type === "boolean") {
         next[f.name] = Boolean(val);
-      } else if (f.type === 'number') {
+      } else if (f.type === "number") {
         next[f.name] = val ?? 0;
       } else {
-        next[f.name] = val ?? '';
+        next[f.name] = val ?? "";
       }
     });
     return next;
@@ -65,7 +65,7 @@ export default function CollectionCrudTab({ config, notify }) {
         setForm(emptyItem);
       }
     } catch (err) {
-      notify(err?.message || `Failed to load ${title.toLowerCase()}.`, 'error');
+      notify(err?.message || `Failed to load ${title.toLowerCase()}.`, "error");
     } finally {
       setLoading(false);
     }
@@ -74,7 +74,7 @@ export default function CollectionCrudTab({ config, notify }) {
   useEffect(() => {
     setIsNew(false);
     setSelectedId(null);
-    setSearch('');
+    setSearch("");
     loadItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title]);
@@ -84,8 +84,8 @@ export default function CollectionCrudTab({ config, notify }) {
     if (!q) return items;
     return items.filter(
       (item) =>
-        (getRowTitle(item) || '').toLowerCase().includes(q) ||
-        (getRowCode(item) || '').toLowerCase().includes(q)
+        (getRowTitle(item) || "").toLowerCase().includes(q) ||
+        (getRowCode(item) || "").toLowerCase().includes(q),
     );
   }, [items, search, getRowTitle, getRowCode]);
 
@@ -115,13 +115,13 @@ export default function CollectionCrudTab({ config, notify }) {
     const payload = {};
     fields.forEach((f) => {
       const val = form[f.name];
-      if (f.type === 'boolean') {
+      if (f.type === "boolean") {
         payload[f.name] = Boolean(val);
-      } else if (f.type === 'number') {
+      } else if (f.type === "number") {
         payload[f.name] = Number(val) || 0;
       } else {
-        const trimmed = typeof val === 'string' ? val.trim() : val;
-        payload[f.name] = trimmed === '' ? null : trimmed;
+        const trimmed = typeof val === "string" ? val.trim() : val;
+        payload[f.name] = trimmed === "" ? null : trimmed;
       }
     });
     return payload;
@@ -142,7 +142,10 @@ export default function CollectionCrudTab({ config, notify }) {
         await loadItems(res.data?.id || selectedId);
       }
     } catch (err) {
-      notify(err?.message || `Failed to save ${singular.toLowerCase()}.`, 'error');
+      notify(
+        err?.message || `Failed to save ${singular.toLowerCase()}.`,
+        "error",
+      );
     } finally {
       setSaving(false);
     }
@@ -157,13 +160,16 @@ export default function CollectionCrudTab({ config, notify }) {
       setSelectedId(null);
       await loadItems();
     } catch (err) {
-      notify(err?.message || `Failed to delete ${singular.toLowerCase()}.`, 'error');
+      notify(
+        err?.message || `Failed to delete ${singular.toLowerCase()}.`,
+        "error",
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  const formId = `crud-form-${title.toLowerCase().replace(/\s+/g, '-')}`;
+  const formId = `crud-form-${title.toLowerCase().replace(/\s+/g, "-")}`;
 
   return (
     <>
@@ -194,9 +200,13 @@ export default function CollectionCrudTab({ config, notify }) {
 
         <div className="cms-list-body">
           {loading ? (
-            <div className="cms-empty-state">Loading {title.toLowerCase()}...</div>
+            <div className="cms-empty-state">
+              Loading {title.toLowerCase()}...
+            </div>
           ) : filtered.length === 0 ? (
-            <div className="cms-empty-state">No {title.toLowerCase()} found.</div>
+            <div className="cms-empty-state">
+              No {title.toLowerCase()} found.
+            </div>
           ) : (
             filtered.map((item) => {
               const badge = getRowBadge ? getRowBadge(item) : null;
@@ -205,7 +215,7 @@ export default function CollectionCrudTab({ config, notify }) {
                   key={item.id}
                   type="button"
                   className={`cms-list-row ${
-                    !isNew && selectedId === item.id ? 'selected' : ''
+                    !isNew && selectedId === item.id ? "selected" : ""
                   }`}
                   onClick={() => handleSelect(item)}
                 >
@@ -213,7 +223,9 @@ export default function CollectionCrudTab({ config, notify }) {
                   <div className="cms-row-meta">
                     <span className="cms-row-code">{getRowCode(item)}</span>
                     {badge && (
-                      <span className={`cms-status-pill ${badge.variant || 'primary'}`}>
+                      <span
+                        className={`cms-status-pill ${badge.variant || "primary"}`}
+                      >
                         {badge.label}
                       </span>
                     )}
@@ -253,12 +265,14 @@ export default function CollectionCrudTab({ config, notify }) {
             <div className="cms-grid-12">
               {fields.map((field) => {
                 const colClass = `cms-col-${field.col || 12}`;
-                if (field.type === 'boolean') {
+                if (field.type === "boolean") {
                   return (
                     <div key={field.name} className={colClass}>
                       <div className="cms-toggle-card">
                         <div>
-                          <span className="cms-toggle-title">{field.label}</span>
+                          <span className="cms-toggle-title">
+                            {field.label}
+                          </span>
                           {field.hint && (
                             <span className="cms-toggle-sub">{field.hint}</span>
                           )}
@@ -267,7 +281,7 @@ export default function CollectionCrudTab({ config, notify }) {
                           type="button"
                           role="switch"
                           aria-checked={Boolean(form[field.name])}
-                          className={`cms-switch ${form[field.name] ? 'checked' : ''}`}
+                          className={`cms-switch ${form[field.name] ? "checked" : ""}`}
                           onClick={() =>
                             setForm((prev) => ({
                               ...prev,
@@ -282,21 +296,24 @@ export default function CollectionCrudTab({ config, notify }) {
                   );
                 }
 
-                if (field.type === 'textarea') {
+                if (field.type === "textarea") {
                   return (
                     <div key={field.name} className={`${colClass} cms-field`}>
-                      <label className="cms-label" htmlFor={`${formId}-${field.name}`}>
+                      <label
+                        className="cms-label"
+                        htmlFor={`${formId}-${field.name}`}
+                      >
                         {field.label}
                       </label>
                       <textarea
                         id={`${formId}-${field.name}`}
                         className="cms-textarea"
                         rows={3}
-                        value={form[field.name] ?? ''}
+                        value={form[field.name] ?? ""}
                         onChange={(e) =>
                           setForm({ ...form, [field.name]: e.target.value })
                         }
-                        placeholder={field.placeholder || ''}
+                        placeholder={field.placeholder || ""}
                         required={Boolean(field.required)}
                       />
                     </div>
@@ -305,19 +322,22 @@ export default function CollectionCrudTab({ config, notify }) {
 
                 return (
                   <div key={field.name} className={`${colClass} cms-field`}>
-                    <label className="cms-label" htmlFor={`${formId}-${field.name}`}>
+                    <label
+                      className="cms-label"
+                      htmlFor={`${formId}-${field.name}`}
+                    >
                       {field.label}
                     </label>
                     <input
                       id={`${formId}-${field.name}`}
-                      className={`cms-input ${field.mono ? 'mono' : ''}`}
-                      type={field.type || 'text'}
-                      min={field.type === 'number' ? 0 : undefined}
-                      value={form[field.name] ?? ''}
+                      className={`cms-input ${field.mono ? "mono" : ""}`}
+                      type={field.type || "text"}
+                      min={field.type === "number" ? 0 : undefined}
+                      value={form[field.name] ?? ""}
                       onChange={(e) =>
                         setForm({ ...form, [field.name]: e.target.value })
                       }
-                      placeholder={field.placeholder || ''}
+                      placeholder={field.placeholder || ""}
                       required={Boolean(field.required)}
                     />
                   </div>
@@ -331,12 +351,12 @@ export default function CollectionCrudTab({ config, notify }) {
                 folder={uploadConfig.folder}
                 accept="image/png,image/jpeg,image/webp"
                 buttonText="Upload Image"
-                currentUrl={form[uploadConfig.field] || ''}
+                currentUrl={form[uploadConfig.field] || ""}
                 onUploaded={(url) => {
                   setForm((prev) => ({ ...prev, [uploadConfig.field]: url }));
-                  notify('Image uploaded. Click Save Changes to persist.');
+                  notify("Image uploaded. Click Save Changes to persist.");
                 }}
-                onError={(msg) => notify(msg, 'error')}
+                onError={(msg) => notify(msg, "error")}
               />
             )}
           </div>
@@ -358,7 +378,7 @@ export default function CollectionCrudTab({ config, notify }) {
               className="cms-btn cms-btn-primary"
               disabled={saving}
             >
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </footer>

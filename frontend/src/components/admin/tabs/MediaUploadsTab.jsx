@@ -1,25 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { Copy, FileText, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from "react";
+import { Copy, FileText, Trash2 } from "lucide-react";
 import {
   deleteUploadedFile,
   getUploadedFiles,
   resolveAssetUrl,
-} from '../../../api';
-import FileUploadDropzone from '../FileUploadDropzone';
+} from "../../../api";
+import FileUploadDropzone from "../FileUploadDropzone";
 
 const FOLDERS = [
-  'projects',
-  'resumes',
-  'profile',
-  'certificates',
-  'companies',
-  'education',
-  'achievements',
-  'temp',
+  "projects",
+  "resumes",
+  "profile",
+  "certificates",
+  "companies",
+  "education",
+  "achievements",
+  "temp",
 ];
 
 export default function MediaUploadsTab({ notify }) {
-  const [folder, setFolder] = useState('projects');
+  const [folder, setFolder] = useState("projects");
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,7 +29,7 @@ export default function MediaUploadsTab({ notify }) {
       const res = await getUploadedFiles(targetFolder);
       setFiles(res.data || []);
     } catch (err) {
-      notify(err?.message || 'Failed to load uploaded files.', 'error');
+      notify(err?.message || "Failed to load uploaded files.", "error");
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export default function MediaUploadsTab({ notify }) {
     const full = resolveAssetUrl(fileUrl);
     try {
       await navigator.clipboard.writeText(full);
-      notify('Asset URL copied to clipboard.');
+      notify("Asset URL copied to clipboard.");
     } catch {
       notify(full);
     }
@@ -53,10 +53,10 @@ export default function MediaUploadsTab({ notify }) {
   const handleDelete = async (filePath) => {
     try {
       await deleteUploadedFile(filePath);
-      notify('File deleted.');
+      notify("File deleted.");
       await loadFiles(folder);
     } catch (err) {
-      notify(err?.message || 'Failed to delete file.', 'error');
+      notify(err?.message || "Failed to delete file.", "error");
     }
   };
 
@@ -89,12 +89,12 @@ export default function MediaUploadsTab({ notify }) {
             folder={folder}
             accept="image/png,image/jpeg,image/webp,application/pdf"
             buttonText="Upload File"
-            isPdf={folder === 'resumes'}
+            isPdf={folder === "resumes"}
             onUploaded={() => {
               notify(`File uploaded to ${folder}.`);
               loadFiles(folder);
             }}
-            onError={(msg) => notify(msg, 'error')}
+            onError={(msg) => notify(msg, "error")}
           />
 
           {loading ? (
@@ -107,7 +107,7 @@ export default function MediaUploadsTab({ notify }) {
             <div className="cms-media-grid">
               {files.map((item) => {
                 const fullUrl = resolveAssetUrl(item.file_url);
-                const isImage = (item.content_type || '').startsWith('image/');
+                const isImage = (item.content_type || "").startsWith("image/");
                 return (
                   <div key={item.file_path} className="cms-media-card">
                     <div className="cms-media-preview">
@@ -123,7 +123,9 @@ export default function MediaUploadsTab({ notify }) {
                       </span>
                       <div className="cms-media-meta">
                         <span>{item.folder}</span>
-                        <span>{Math.max(1, Math.round(item.file_size / 1024))} KB</span>
+                        <span>
+                          {Math.max(1, Math.round(item.file_size / 1024))} KB
+                        </span>
                       </div>
                       <div className="cms-media-actions">
                         <button

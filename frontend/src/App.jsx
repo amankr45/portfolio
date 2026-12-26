@@ -1,13 +1,30 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import "./App.css";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/router";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "./utils/router";
 import { Header, Hero } from "./components/Header";
-import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
+import {
+  About,
+  Achievements,
+  CareerTimeline,
+  Contact,
+  Footer,
+  Projects,
+  Skills,
+} from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NotFound from "./components/NotFound";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
-import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
+import {
+  adaptPortfolioResponse,
+  getErrorMessage,
+} from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
@@ -67,14 +84,17 @@ const PortfolioProvider = ({ children }) => {
   }, [fetchPortfolio]);
 
   return (
-    <PortfolioContext.Provider value={{ data, loading, error, isOffline, retrying, retryFetch }}>
+    <PortfolioContext.Provider
+      value={{ data, loading, error, isOffline, retrying, retryFetch }}
+    >
       {children}
     </PortfolioContext.Provider>
   );
 };
 
 const Portfolio = () => {
-  const { data, loading, error, isOffline, retrying, retryFetch } = usePortfolio();
+  const { data, loading, error, isOffline, retrying, retryFetch } =
+    usePortfolio();
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const location = useLocation();
 
@@ -104,7 +124,12 @@ const Portfolio = () => {
   if (loading) {
     return (
       <main className="portfolio-app loading-screen">
-        <div className="loader" role="status" aria-live="polite" aria-busy="true">
+        <div
+          className="loader"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
           <span className="loader-text">Loading portfolio</span>
           <div className="loader-bar" aria-hidden="true">
             <div className="loader-bar-fill" />
@@ -120,7 +145,9 @@ const Portfolio = () => {
         <div className="error-container" role="alert">
           <h1>Failed to Load Portfolio</h1>
           <p>{error || "An unexpected error occurred"}</p>
-          <button type="button" onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload
+          </button>
         </div>
       </main>
     );

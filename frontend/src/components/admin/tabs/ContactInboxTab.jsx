@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
   CheckCircle2,
@@ -7,15 +7,15 @@ import {
   Mail,
   Search,
   Trash2,
-} from 'lucide-react';
-import { deleteContact, getContacts, updateContact } from '../../../api';
+} from "lucide-react";
+import { deleteContact, getContacts, updateContact } from "../../../api";
 
 const PAGE_SIZE = 50;
 
 const statusClass = (status) => {
-  if (status === 'unread') return 'primary';
-  if (status === 'read') return 'secondary';
-  return 'muted';
+  if (status === "unread") return "primary";
+  if (status === "read") return "secondary";
+  return "muted";
 };
 
 export default function ContactInboxTab({ notify, onUnreadChange }) {
@@ -24,9 +24,9 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
   const [unread, setUnread] = useState(0);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,8 +41,10 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         });
         const payload = res.data || {};
         const list = Array.isArray(payload.items) ? payload.items : [];
-        const serverTotal = typeof payload.total === 'number' ? payload.total : list.length;
-        const serverUnread = typeof payload.unread === 'number' ? payload.unread : 0;
+        const serverTotal =
+          typeof payload.total === "number" ? payload.total : list.length;
+        const serverUnread =
+          typeof payload.unread === "number" ? payload.unread : 0;
         const serverHasMore = Boolean(payload.has_more);
 
         setContacts(list);
@@ -61,16 +63,16 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
           return exists ? exists.id : list[0].id;
         });
       } catch (err) {
-        notify(err?.message || 'Failed to load contact inbox.', 'error');
+        notify(err?.message || "Failed to load contact inbox.", "error");
       } finally {
         setLoading(false);
       }
     },
-    [notify, offset, onUnreadChange, statusFilter]
+    [notify, offset, onUnreadChange, statusFilter],
   );
 
   useEffect(() => {
-    loadContacts(0, '');
+    loadContacts(0, "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -82,7 +84,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         c.name.toLowerCase().includes(q) ||
         c.email.toLowerCase().includes(q) ||
         c.subject.toLowerCase().includes(q) ||
-        c.message.toLowerCase().includes(q)
+        c.message.toLowerCase().includes(q),
     );
   }, [contacts, search]);
 
@@ -109,13 +111,13 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
     try {
       const res = await updateContact(active.id, { status: statusValue });
       const updated = res.data || { ...active, status: statusValue };
-      const prevStatus = active.status || 'unread';
+      const prevStatus = active.status || "unread";
       const nextStatus = updated.status || statusValue;
 
       let nextUnread = unread;
-      if (prevStatus === 'unread' && nextStatus !== 'unread') {
+      if (prevStatus === "unread" && nextStatus !== "unread") {
         nextUnread = Math.max(0, unread - 1);
-      } else if (prevStatus !== 'unread' && nextStatus === 'unread') {
+      } else if (prevStatus !== "unread" && nextStatus === "unread") {
         nextUnread = unread + 1;
       }
 
@@ -139,13 +141,13 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         }
       } else {
         setContacts((prev) =>
-          prev.map((item) => (item.id === active.id ? updated : item))
+          prev.map((item) => (item.id === active.id ? updated : item)),
         );
       }
 
       notify(`Message marked as ${nextStatus}.`);
     } catch (err) {
-      notify(err?.message || 'Failed to update message status.', 'error');
+      notify(err?.message || "Failed to update message status.", "error");
     } finally {
       setBusy(false);
     }
@@ -156,7 +158,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
     setBusy(true);
     try {
       await deleteContact(active.id);
-      const wasUnread = (active.status || 'unread') === 'unread';
+      const wasUnread = (active.status || "unread") === "unread";
       const nextUnread = wasUnread ? Math.max(0, unread - 1) : unread;
       const nextTotal = Math.max(0, total - 1);
       const remaining = contacts.filter((c) => c.id !== active.id);
@@ -166,7 +168,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         onUnreadChange(nextUnread);
       }
 
-      notify('Message deleted.');
+      notify("Message deleted.");
 
       if (remaining.length === 0 && offset > 0) {
         const targetOffset =
@@ -179,7 +181,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
         setSelectedId(remaining.length > 0 ? remaining[0].id : null);
       }
     } catch (err) {
-      notify(err?.message || 'Failed to delete message.', 'error');
+      notify(err?.message || "Failed to delete message.", "error");
     } finally {
       setBusy(false);
     }
@@ -231,15 +233,17 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                 key={item.id}
                 type="button"
                 className={`cms-list-row ${
-                  selectedId === item.id ? 'selected' : ''
+                  selectedId === item.id ? "selected" : ""
                 }`}
                 onClick={() => setSelectedId(item.id)}
               >
                 <span className="cms-row-title">{item.subject}</span>
                 <div className="cms-row-meta">
                   <span className="cms-row-code">{item.name}</span>
-                  <span className={`cms-status-pill ${statusClass(item.status)}`}>
-                    {item.status || 'unread'}
+                  <span
+                    className={`cms-status-pill ${statusClass(item.status)}`}
+                  >
+                    {item.status || "unread"}
                   </span>
                 </div>
               </button>
@@ -247,9 +251,12 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
           )}
         </div>
 
-        <footer className="cms-list-footer" aria-label="Contact inbox pagination">
+        <footer
+          className="cms-list-footer"
+          aria-label="Contact inbox pagination"
+        >
           <span className="cms-pagination-meta">
-            {total > 0 ? `${rangeStart}–${rangeEnd} of ${total}` : '0 of 0'}
+            {total > 0 ? `${rangeStart}–${rangeEnd} of ${total}` : "0 of 0"}
           </span>
           <div className="cms-pagination-actions">
             <button
@@ -285,8 +292,10 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
             <div className="cms-editor-header">
               <div className="cms-editor-title-group">
                 <h2 className="cms-pane-title">{active.subject}</h2>
-                <span className={`cms-status-pill ${statusClass(active.status)}`}>
-                  {active.status || 'unread'}
+                <span
+                  className={`cms-status-pill ${statusClass(active.status)}`}
+                >
+                  {active.status || "unread"}
                 </span>
               </div>
               <button
@@ -312,7 +321,10 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                       <span className="cms-label">Email</span>
                       <a
                         href={`mailto:${active.email}`}
-                        style={{ color: 'var(--cms-primary)', textDecoration: 'none' }}
+                        style={{
+                          color: "var(--cms-primary)",
+                          textDecoration: "none",
+                        }}
                       >
                         {active.email}
                       </a>
@@ -323,7 +335,7 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                     <span className="cms-row-code">
                       {active.created_at
                         ? new Date(active.created_at).toLocaleString()
-                        : '—'}
+                        : "—"}
                     </span>
                   </div>
                   <div className="cms-field">
@@ -339,8 +351,8 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                 <button
                   type="button"
                   className="cms-btn cms-btn-secondary"
-                  disabled={busy || active.status === 'unread'}
-                  onClick={() => handleStatusChange('unread')}
+                  disabled={busy || active.status === "unread"}
+                  onClick={() => handleStatusChange("unread")}
                 >
                   <Mail size={14} />
                   <span>Mark Unread</span>
@@ -348,8 +360,8 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                 <button
                   type="button"
                   className="cms-btn cms-btn-secondary"
-                  disabled={busy || active.status === 'archived'}
-                  onClick={() => handleStatusChange('archived')}
+                  disabled={busy || active.status === "archived"}
+                  onClick={() => handleStatusChange("archived")}
                 >
                   <Archive size={14} />
                   <span>Archive</span>
@@ -357,8 +369,8 @@ export default function ContactInboxTab({ notify, onUnreadChange }) {
                 <button
                   type="button"
                   className="cms-btn cms-btn-primary"
-                  disabled={busy || active.status === 'read'}
-                  onClick={() => handleStatusChange('read')}
+                  disabled={busy || active.status === "read"}
+                  onClick={() => handleStatusChange("read")}
                 >
                   <CheckCircle2 size={14} />
                   <span>Mark as Read</span>

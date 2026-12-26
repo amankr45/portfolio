@@ -13,7 +13,9 @@ const useInView = (ref, { rootMargin = "-80px", once = true } = {}) => {
   const [isInView, setIsInView] = useState(() => {
     if (typeof window === "undefined") return false;
     if (typeof IntersectionObserver === "undefined") return true;
-    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    return (
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+    );
   });
 
   useEffect(() => {
@@ -33,7 +35,7 @@ const useInView = (ref, { rootMargin = "-80px", once = true } = {}) => {
           setIsInView(false);
         }
       },
-      { rootMargin }
+      { rootMargin },
     );
 
     observer.observe(element);

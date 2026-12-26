@@ -16,15 +16,16 @@ This document provides testing steps for the complete backend-frontend integrati
 
 ```javascript
 // In browser console (F12)
-import { getPortfolio } from '/src/api/index.js'
+import { getPortfolio } from "/src/api/index.js";
 
 // Should return portfolio data
 getPortfolio()
-  .then(res => console.log('Success:', res.data))
-  .catch(err => console.error('Error:', err.message))
+  .then((res) => console.log("Success:", res.data))
+  .catch((err) => console.error("Error:", err.message));
 ```
 
 **Expected Result**:
+
 - If backend has data: Full portfolio response with personal_info, projects, skills, achievements
 - If backend empty: Mock data automatically used (fallback)
 - Error message: Standardized format with `message` and `details` fields
@@ -35,21 +36,33 @@ getPortfolio()
 
 ```javascript
 // In browser console
-import { adaptPortfolioResponse } from '/src/utils/portfolioAdapter.js'
+import { adaptPortfolioResponse } from "/src/utils/portfolioAdapter.js";
 
 // Test adapter with mock backend response
 const mockBackendData = {
-  personal_info: { name: 'Test', tagline: 'Test tagline', hero_title: 'Test', hero_description: 'Test', email: 'test@test.com', github: 'https://github.com', linkedin: 'https://linkedin.com', location: 'India', resume_url: 'https://example.com', status: 'OPEN_TO_WORK' },
+  personal_info: {
+    name: "Test",
+    tagline: "Test tagline",
+    hero_title: "Test",
+    hero_description: "Test",
+    email: "test@test.com",
+    github: "https://github.com",
+    linkedin: "https://linkedin.com",
+    location: "India",
+    resume_url: "https://example.com",
+    status: "OPEN_TO_WORK",
+  },
   projects: [],
   skills: [],
-  achievements: []
+  achievements: [],
 };
 
 const adapted = adaptPortfolioResponse(mockBackendData);
-console.log('Adapted:', adapted);
+console.log("Adapted:", adapted);
 ```
 
 **Expected Result**:
+
 - `personalInfo` (camelCase) instead of `personal_info`
 - `projectsData` array with transformed structure
 - `skillsData.categories` nested structure
@@ -72,6 +85,7 @@ console.log('Adapted:', adapted);
 4. Click "SEND"
 
 **Expected Results**:
+
 - ✅ Success message appears (if backend running)
 - ✅ Form clears after submission
 - ✅ Message saved in database
@@ -89,6 +103,7 @@ curl http://localhost:8000/contacts | python -m json.tool
 ## Test 4: Error Handling
 
 ### Test 1: Backend Offline
+
 1. Stop backend server (Ctrl+C)
 2. Refresh frontend (F5)
 3. Observe:
@@ -98,21 +113,25 @@ curl http://localhost:8000/contacts | python -m json.tool
    - ✅ Portfolio renders with mock data
 
 ### Test 2: API Error
+
 1. Start backend
 2. Open browser console
 3. Test invalid endpoint:
 
 ```javascript
-import { apiClient } from '/src/api/client.js'
+import { apiClient } from "/src/api/client.js";
 
-apiClient.get('/invalid-endpoint')
-  .catch(err => console.log('Error:', err.message, err.status))
+apiClient
+  .get("/invalid-endpoint")
+  .catch((err) => console.log("Error:", err.message, err.status));
 ```
 
-**Expected**: 
+**Expected**:
+
 - Standardized error format: `{message, status, details}`
 
 ### Test 3: Form Validation Error
+
 1. Try to submit contact form with invalid email
 2. Observe:
    - ✅ Browser validation message
@@ -123,6 +142,7 @@ apiClient.get('/invalid-endpoint')
 ## Test 5: Development Logging
 
 Check browser console for:
+
 - `[API] GET /portfolio` - Request logging
 - `[API] Response 200 from /portfolio` - Response logging
 - `✓ Portfolio loaded from API` - Success message
@@ -131,7 +151,7 @@ Check browser console for:
 
 ```javascript
 // Check if in dev mode
-console.log(import.meta.env.DEV)  // Should be true in npm run dev
+console.log(import.meta.env.DEV); // Should be true in npm run dev
 ```
 
 ---
@@ -142,13 +162,13 @@ console.log(import.meta.env.DEV)  // Should be true in npm run dev
 
 ```javascript
 // In browser console, modify API client
-import { apiClient } from '/src/api/client.js'
+import { apiClient } from "/src/api/client.js";
 
 // Add delay to responses
 const original = apiClient.interceptors.response;
 apiClient.interceptors.response.handlers[0].fulfilled = (res) => {
-  return new Promise(resolve => setTimeout(() => resolve(res), 3000))
-}
+  return new Promise((resolve) => setTimeout(() => resolve(res), 3000));
+};
 ```
 
 2. Refresh page
@@ -162,10 +182,11 @@ Force an error:
 
 ```javascript
 // In browser console
-throw new Error("Test error boundary")
+throw new Error("Test error boundary");
 ```
 
-**Expected**: 
+**Expected**:
+
 - ✅ Error boundary catches error
 - ✅ Error details shown
 - ✅ "Try Again" button available
@@ -190,33 +211,37 @@ Open Chrome DevTools → Network tab:
 ### Issue: "Profile not found" error
 
 **Cause**: Database is empty
-**Solution**: 
+**Solution**:
+
 - Seed database with test data, OR
 - Mock data will be used automatically
 
 ### Issue: CORS error in console
 
 **Cause**: CORS not configured
-**Solution**: 
+**Solution**:
+
 - Verify backend has CORSMiddleware (Phase 1)
 - Check allowed origins include localhost:5173
 
 ### Issue: API functions not found
 
 **Cause**: Import path incorrect
-**Solution**: 
+**Solution**:
+
 ```javascript
 // Correct
-import { getPortfolio } from '@/api'
+import { getPortfolio } from "@/api";
 
 // Wrong
-import { getPortfolio } from '@/api/portfolio'
+import { getPortfolio } from "@/api/portfolio";
 ```
 
 ### Issue: Form submission fails
 
 **Cause**: Backend `/contacts` endpoint not working
 **Solution**:
+
 - Verify backend is running
 - Check API response format
 - See backend test: `pytest tests/test_contact.py`
@@ -229,12 +254,13 @@ import { getPortfolio } from '@/api/portfolio'
 
 ```javascript
 // In browser console
-performance.mark('start')
+performance.mark("start");
 // Refresh page
 setTimeout(() => {
-  const duration = performance.now() - performance.getEntriesByName('start')[0].startTime
-  console.log('Page load:', duration, 'ms')
-}, 1000)
+  const duration =
+    performance.now() - performance.getEntriesByName("start")[0].startTime;
+  console.log("Page load:", duration, "ms");
+}, 1000);
 ```
 
 **Expected**: < 2 seconds with real API, < 3 seconds with mock fallback

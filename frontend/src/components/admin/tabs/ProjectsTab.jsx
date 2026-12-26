@@ -1,62 +1,62 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from "react";
+import { Plus, Search, Trash2, X } from "lucide-react";
 import {
   createProject,
   deleteProject,
   getProjects,
   updateProject,
-} from '../../../api';
-import FileUploadDropzone from '../FileUploadDropzone';
+} from "../../../api";
+import FileUploadDropzone from "../FileUploadDropzone";
 
 const EMPTY_PROJECT = {
-  title: '',
-  code_name: '',
-  status: 'DEPLOYED',
+  title: "",
+  code_name: "",
+  status: "DEPLOYED",
   featured: false,
-  description: '',
-  github_url: '',
-  live_url: '',
-  image_url: '',
+  description: "",
+  github_url: "",
+  live_url: "",
+  image_url: "",
   display_order: 0,
   technologies: [],
   highlights: [],
 };
 
 const statusPillClass = (status) => {
-  const s = (status || '').toUpperCase();
-  if (s === 'DEPLOYED') return 'primary';
-  if (s === 'ACTIVE') return 'secondary';
-  if (s === 'IN_DEV') return 'tertiary';
-  return 'muted';
+  const s = (status || "").toUpperCase();
+  if (s === "DEPLOYED") return "primary";
+  if (s === "ACTIVE") return "secondary";
+  if (s === "IN_DEV") return "tertiary";
+  return "muted";
 };
 
 const mapProjectToForm = (project) => ({
-  title: project.title || '',
-  code_name: project.code_name || '',
-  status: project.status || 'DEPLOYED',
+  title: project.title || "",
+  code_name: project.code_name || "",
+  status: project.status || "DEPLOYED",
   featured: Boolean(project.featured),
-  description: project.description || '',
-  github_url: project.github_url || '',
-  live_url: project.live_url || '',
-  image_url: project.image_url || '',
+  description: project.description || "",
+  github_url: project.github_url || "",
+  live_url: project.live_url || "",
+  image_url: project.image_url || "",
   display_order: project.display_order ?? 0,
   technologies: (project.technologies || []).map((t) =>
-    typeof t === 'string' ? t : t.technology
+    typeof t === "string" ? t : t.technology,
   ),
   highlights: (project.highlights || []).map((h) =>
-    typeof h === 'string' ? h : h.highlight
+    typeof h === "string" ? h : h.highlight,
   ),
 });
 
 export default function ProjectsTab({ notify }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState(EMPTY_PROJECT);
-  const [techInput, setTechInput] = useState('');
-  const [highlightInput, setHighlightInput] = useState('');
+  const [techInput, setTechInput] = useState("");
+  const [highlightInput, setHighlightInput] = useState("");
   const [saving, setSaving] = useState(false);
 
   const loadProjects = async (selectIdAfter) => {
@@ -86,7 +86,7 @@ export default function ProjectsTab({ notify }) {
         setForm(EMPTY_PROJECT);
       }
     } catch (err) {
-      notify(err?.message || 'Failed to load projects.', 'error');
+      notify(err?.message || "Failed to load projects.", "error");
     } finally {
       setLoading(false);
     }
@@ -104,7 +104,7 @@ export default function ProjectsTab({ notify }) {
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.code_name.toLowerCase().includes(q) ||
-        (p.status || '').toLowerCase().includes(q)
+        (p.status || "").toLowerCase().includes(q),
     );
   }, [projects, search]);
 
@@ -112,16 +112,16 @@ export default function ProjectsTab({ notify }) {
     setIsNew(false);
     setSelectedId(project.id);
     setForm(mapProjectToForm(project));
-    setTechInput('');
-    setHighlightInput('');
+    setTechInput("");
+    setHighlightInput("");
   };
 
   const handleNew = () => {
     setIsNew(true);
     setSelectedId(null);
     setForm({ ...EMPTY_PROJECT, display_order: projects.length });
-    setTechInput('');
-    setHighlightInput('');
+    setTechInput("");
+    setHighlightInput("");
   };
 
   const handleDiscard = () => {
@@ -146,7 +146,7 @@ export default function ProjectsTab({ notify }) {
         technologies: [...prev.technologies, val],
       }));
     }
-    setTechInput('');
+    setTechInput("");
   };
 
   const removeTech = (tech) => {
@@ -163,7 +163,7 @@ export default function ProjectsTab({ notify }) {
       ...prev,
       highlights: [...prev.highlights, val],
     }));
-    setHighlightInput('');
+    setHighlightInput("");
   };
 
   const removeHighlight = (index) => {
@@ -193,15 +193,15 @@ export default function ProjectsTab({ notify }) {
 
       if (isNew) {
         const res = await createProject(payload);
-        notify('Project created successfully.');
+        notify("Project created successfully.");
         await loadProjects(res.data?.id);
       } else {
         const res = await updateProject(selectedId, payload);
-        notify('Project updated successfully.');
+        notify("Project updated successfully.");
         await loadProjects(res.data?.id || selectedId);
       }
     } catch (err) {
-      notify(err?.message || 'Failed to save project.', 'error');
+      notify(err?.message || "Failed to save project.", "error");
     } finally {
       setSaving(false);
     }
@@ -212,11 +212,11 @@ export default function ProjectsTab({ notify }) {
     setSaving(true);
     try {
       await deleteProject(selectedId);
-      notify('Project deleted.');
+      notify("Project deleted.");
       setSelectedId(null);
       await loadProjects();
     } catch (err) {
-      notify(err?.message || 'Failed to delete project.', 'error');
+      notify(err?.message || "Failed to delete project.", "error");
     } finally {
       setSaving(false);
     }
@@ -260,7 +260,7 @@ export default function ProjectsTab({ notify }) {
                 key={project.id}
                 type="button"
                 className={`cms-list-row ${
-                  !isNew && selectedId === project.id ? 'selected' : ''
+                  !isNew && selectedId === project.id ? "selected" : ""
                 }`}
                 onClick={() => handleSelect(project)}
               >
@@ -283,7 +283,7 @@ export default function ProjectsTab({ notify }) {
         <div className="cms-editor-header">
           <div className="cms-editor-title-group">
             <h2 className="cms-pane-title">
-              {isNew ? 'New Project' : 'Edit Project'}
+              {isNew ? "New Project" : "Edit Project"}
             </h2>
             {form.code_name && (
               <span className="cms-code-badge">{form.code_name}</span>
@@ -302,7 +302,11 @@ export default function ProjectsTab({ notify }) {
           )}
         </div>
 
-        <form className="cms-editor-scroll" id="project-editor-form" onSubmit={handleSave}>
+        <form
+          className="cms-editor-scroll"
+          id="project-editor-form"
+          onSubmit={handleSave}
+        >
           <div className="cms-form-container">
             <div className="cms-grid-12">
               <div className="cms-col-7 cms-field">
@@ -337,7 +341,7 @@ export default function ProjectsTab({ notify }) {
               </div>
             </div>
 
-            <div className="cms-grid-12" style={{ alignItems: 'end' }}>
+            <div className="cms-grid-12" style={{ alignItems: "end" }}>
               <div className="cms-col-6 cms-field">
                 <label className="cms-label" htmlFor="project-status">
                   Status
@@ -367,7 +371,7 @@ export default function ProjectsTab({ notify }) {
                     role="switch"
                     aria-checked={form.featured}
                     aria-label="Toggle Featured Project"
-                    className={`cms-switch ${form.featured ? 'checked' : ''}`}
+                    className={`cms-switch ${form.featured ? "checked" : ""}`}
                     onClick={() =>
                       setForm((prev) => ({ ...prev, featured: !prev.featured }))
                     }
@@ -455,7 +459,7 @@ export default function ProjectsTab({ notify }) {
                   value={techInput}
                   onChange={(e) => setTechInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === "Enter") {
                       e.preventDefault();
                       addTech();
                     }
@@ -500,7 +504,7 @@ export default function ProjectsTab({ notify }) {
                     value={highlightInput}
                     onChange={(e) => setHighlightInput(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === "Enter") {
                         e.preventDefault();
                         addHighlight();
                       }
@@ -525,9 +529,11 @@ export default function ProjectsTab({ notify }) {
               currentUrl={form.image_url}
               onUploaded={(url) => {
                 setForm((prev) => ({ ...prev, image_url: url }));
-                notify('Project image uploaded. Click Save Changes to persist.');
+                notify(
+                  "Project image uploaded. Click Save Changes to persist.",
+                );
               }}
-              onError={(msg) => notify(msg, 'error')}
+              onError={(msg) => notify(msg, "error")}
             />
 
             <div className="cms-grid-12">
@@ -581,7 +587,7 @@ export default function ProjectsTab({ notify }) {
               className="cms-btn cms-btn-primary"
               disabled={saving}
             >
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </footer>

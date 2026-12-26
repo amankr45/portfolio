@@ -5,12 +5,22 @@
  * Handles snake_case to camelCase conversion and data restructuring
  */
 
-import { API_BASE_URL } from '../api/client';
-import * as mockData from '../data/mock';
+import { API_BASE_URL } from "../api/client";
+import * as mockData from "../data/mock";
 
 const MONTH_NAMES = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 /**
@@ -18,26 +28,26 @@ const MONTH_NAMES = [
  * Replaces all spaces and underscores with hyphens and strips unsafe characters.
  */
 export const normalizeStatusKey = (status) => {
-  if (!status || typeof status !== 'string') return 'default';
+  if (!status || typeof status !== "string") return "default";
   const normalized = status
     .trim()
     .toLowerCase()
-    .replace(/[\s_]+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-  return normalized || 'default';
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return normalized || "default";
 };
 
 /**
  * Format a project status for display.
  */
 export const formatProjectStatus = (status) => {
-  if (!status || typeof status !== 'string') return '';
+  if (!status || typeof status !== "string") return "";
   return status
     .trim()
     .toLowerCase()
-    .replace(/[_-]+/g, ' ')
+    .replace(/[_-]+/g, " ")
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 };
 
@@ -45,8 +55,8 @@ export const formatProjectStatus = (status) => {
  * Normalize a skill category name for case-insensitive icon lookup.
  */
 export const normalizeCategoryKey = (name) => {
-  if (!name || typeof name !== 'string') return '';
-  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!name || typeof name !== "string") return "";
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
 };
 
 const normalizeMockProjects = (projects) =>
@@ -67,8 +77,8 @@ const normalizeMockSkills = (skills) => ({
  * Format an ISO date string (YYYY-MM-DD) as "Mon YYYY" without timezone drift.
  */
 export const formatMonthYear = (dateStr) => {
-  if (!dateStr) return '';
-  if (typeof dateStr === 'string') {
+  if (!dateStr) return "";
+  if (typeof dateStr === "string") {
     const match = dateStr.match(/^(\d{4})-(\d{2})(?:-\d{2})?/);
     if (match) {
       const year = match[1];
@@ -89,7 +99,7 @@ export const formatMonthYear = (dateStr) => {
  */
 export const formatDateRange = (startDate, endDate, isCurrent = false) => {
   const start = formatMonthYear(startDate);
-  if (!start) return '';
+  if (!start) return "";
   if (isCurrent || !endDate) {
     return `${start} - Present`;
   }
@@ -101,10 +111,10 @@ export const formatDateRange = (startDate, endDate, isCurrent = false) => {
  * Resolve backend-relative upload paths (e.g. /uploads/resumes/...) against API_BASE_URL.
  */
 export const resolveAssetUrl = (url) => {
-  if (!url || typeof url !== 'string') return '';
+  if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
-  if (trimmed.startsWith('/uploads/')) {
-    return `${API_BASE_URL.replace(/\/$/, '')}${trimmed}`;
+  if (trimmed.startsWith("/uploads/")) {
+    return `${API_BASE_URL.replace(/\/$/, "")}${trimmed}`;
   }
   return trimmed;
 };
@@ -114,40 +124,38 @@ export const resolveAssetUrl = (url) => {
  * "#" placeholder, or non-document profile link.
  */
 export const isValidResumeUrl = (url) => {
-  if (!url || typeof url !== 'string') return false;
+  if (!url || typeof url !== "string") return false;
   const trimmed = url.trim();
-  if (!trimmed || trimmed === '#' || trimmed.startsWith('#')) return false;
+  if (!trimmed || trimmed === "#" || trimmed.startsWith("#")) return false;
 
   const lower = trimmed.toLowerCase();
-  if (lower.startsWith('javascript:') || lower.startsWith('data:')) return false;
+  if (lower.startsWith("javascript:") || lower.startsWith("data:"))
+    return false;
 
-  if (trimmed.startsWith('/uploads/resumes/')) {
-    return lower.endsWith('.pdf');
+  if (trimmed.startsWith("/uploads/resumes/")) {
+    return lower.endsWith(".pdf");
   }
 
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return false;
     }
     const pathname = parsed.pathname.toLowerCase();
     const hostname = parsed.hostname.toLowerCase();
 
     if (
-      pathname.endsWith('.pdf') ||
-      pathname.endsWith('.doc') ||
-      pathname.endsWith('.docx') ||
-      pathname.includes('/uploads/resumes/') ||
-      pathname.includes('/resume') ||
-      pathname.includes('/cv')
+      pathname.endsWith(".pdf") ||
+      pathname.endsWith(".doc") ||
+      pathname.endsWith(".docx") ||
+      pathname.includes("/uploads/resumes/") ||
+      pathname.includes("/resume") ||
+      pathname.includes("/cv")
     ) {
       return true;
     }
 
-    if (
-      hostname === 'drive.google.com' ||
-      hostname === 'docs.google.com'
-    ) {
+    if (hostname === "drive.google.com" || hostname === "docs.google.com") {
       return true;
     }
 
@@ -161,9 +169,9 @@ export const isValidResumeUrl = (url) => {
  * Validate external HTTP/HTTPS URLs (rejects '#', empty strings, and non-HTTP schemes)
  */
 export const isValidExternalUrl = (url) => {
-  if (typeof url !== 'string') return false;
+  if (typeof url !== "string") return false;
   const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return false;
+  if (!trimmed || trimmed === "#") return false;
   return /^https?:\/\//i.test(trimmed);
 };
 
@@ -177,9 +185,9 @@ export const sanitizeExternalUrl = (url) =>
  * Validate social link URLs (supports http://, https://, and mailto:)
  */
 export const isValidSocialUrl = (url) => {
-  if (typeof url !== 'string') return false;
+  if (typeof url !== "string") return false;
   const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return false;
+  if (!trimmed || trimmed === "#") return false;
   return /^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed);
 };
 
@@ -187,24 +195,28 @@ export const isValidSocialUrl = (url) => {
  * Normalize a project status string into a CSS modifier class name
  */
 export const getStatusClassName = (status) =>
-  `status-${normalizeStatusKey(status || 'ACTIVE')}`;
+  `status-${normalizeStatusKey(status || "ACTIVE")}`;
 
 /**
  * Adapt a single backend ProjectResponse to frontend format
  */
 export const adaptProject = (project) => {
   if (!project) return null;
-  const status = project.status || 'ACTIVE';
+  const status = project.status || "ACTIVE";
   return {
     id: project.id,
     title: project.title,
     codeName: project.code_name || project.codeName || `PROJECT_${project.id}`,
-    description: project.description || '',
+    description: project.description || "",
     techStack: Array.isArray(project.technologies)
-      ? project.technologies.map((t) => (typeof t === 'string' ? t : t.technology || t.name))
+      ? project.technologies.map((t) =>
+          typeof t === "string" ? t : t.technology || t.name,
+        )
       : project.techStack || [],
     highlights: Array.isArray(project.highlights)
-      ? project.highlights.map((h) => (typeof h === 'string' ? h : h.highlight || h.text))
+      ? project.highlights.map((h) =>
+          typeof h === "string" ? h : h.highlight || h.text,
+        )
       : [],
     github: sanitizeExternalUrl(project.github_url ?? project.github),
     live: sanitizeExternalUrl(project.live_url ?? project.live),
@@ -251,7 +263,9 @@ export const adaptPortfolioResponse = (backendData) => {
         id: backendData.personal_info.id,
         name: backendData.personal_info.name,
         tagline: backendData.personal_info.tagline,
-        heroTitle: (backendData.personal_info.hero_title || '').split(',').map((s) => s.trim()),
+        heroTitle: (backendData.personal_info.hero_title || "")
+          .split(",")
+          .map((s) => s.trim()),
         heroDescription: backendData.personal_info.hero_description,
         email: backendData.personal_info.email,
         github: sanitizeExternalUrl(backendData.personal_info.github),
@@ -265,14 +279,18 @@ export const adaptPortfolioResponse = (backendData) => {
   // Transform projects data
   const projectsData = Array.isArray(backendData?.projects)
     ? backendData.projects.map((project) => {
-        const status = project.status || 'ACTIVE';
+        const status = project.status || "ACTIVE";
         return {
           id: project.id,
           title: project.title,
           codeName: project.code_name,
           description: project.description,
-          techStack: (project.technologies || []).map((t) => t.technology || t.name),
-          highlights: (project.highlights || []).map((h) => h.highlight || h.text),
+          techStack: (project.technologies || []).map(
+            (t) => t.technology || t.name,
+          ),
+          highlights: (project.highlights || []).map(
+            (h) => h.highlight || h.text,
+          ),
           github: sanitizeExternalUrl(project.github_url),
           live: sanitizeExternalUrl(project.live_url),
           image: sanitizeExternalUrl(project.image_url),
@@ -322,7 +340,11 @@ export const adaptPortfolioResponse = (backendData) => {
         startDate: exp.start_date,
         endDate: exp.end_date,
         currentlyWorking: Boolean(exp.currently_working),
-        dateRange: formatDateRange(exp.start_date, exp.end_date, exp.currently_working),
+        dateRange: formatDateRange(
+          exp.start_date,
+          exp.end_date,
+          exp.currently_working,
+        ),
         description: exp.description,
         companyLogo: exp.company_logo,
         displayOrder: exp.display_order ?? 0,
@@ -340,7 +362,11 @@ export const adaptPortfolioResponse = (backendData) => {
         startDate: edu.start_date,
         endDate: edu.end_date,
         currentlyStudying: Boolean(edu.currently_studying),
-        dateRange: formatDateRange(edu.start_date, edu.end_date, edu.currently_studying),
+        dateRange: formatDateRange(
+          edu.start_date,
+          edu.end_date,
+          edu.currently_studying,
+        ),
         grade: edu.grade,
         description: edu.description,
         institutionLogo: edu.institution_logo,
@@ -370,16 +396,16 @@ export const adaptPortfolioResponse = (backendData) => {
   // Compute metrics from data
   const metrics = [
     {
-      label: 'Problems Solved',
-      value: '100+', // Static for now, could be computed from API
+      label: "Problems Solved",
+      value: "100+", // Static for now, could be computed from API
     },
     {
-      label: 'Projects Built',
+      label: "Projects Built",
       value: `${projectsData.length}+`,
     },
     {
-      label: 'Stack',
-      value: 'Full Stack',
+      label: "Stack",
+      value: "Full Stack",
     },
   ];
 
@@ -400,33 +426,33 @@ export const adaptPortfolioResponse = (backendData) => {
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
 const formatValidationDetailMessage = (field, item) => {
-  if (!item) return 'Invalid value.';
-  if (typeof item === 'string') return item;
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
+  if (!item) return "Invalid value.";
+  if (typeof item === "string") return item;
+  const type = item?.type || "";
+  const msg = typeof item?.msg === "string" ? item.msg.trim() : "";
   const ctx = item?.ctx || {};
 
-  if (type === 'string_too_short' && ctx.min_length != null) {
+  if (type === "string_too_short" && ctx.min_length != null) {
     return `Must be at least ${ctx.min_length} characters.`;
   }
 
-  if (type === 'string_too_long' && ctx.max_length != null) {
+  if (type === "string_too_long" && ctx.max_length != null) {
     return `Must be at most ${ctx.max_length} characters.`;
   }
 
-  if (type === 'missing') {
-    return 'This field is required.';
+  if (type === "missing") {
+    return "This field is required.";
   }
 
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
-    return 'Please enter a valid email address.';
+  if (field === "email" && (type === "value_error" || /email/i.test(msg))) {
+    return "Please enter a valid email address.";
   }
 
   if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
+    return msg.replace(/^Value error,\s*/i, "");
   }
 
-  return 'Invalid value.';
+  return "Invalid value.";
 };
 
 /**
@@ -451,7 +477,7 @@ export const parseValidationErrors = (error) => {
     }
 
     const field = String(loc[loc.length - 1]);
-    if (!field || field === 'body' || acc[field]) {
+    if (!field || field === "body" || acc[field]) {
       return acc;
     }
 
@@ -468,21 +494,29 @@ export const parseValidationErrors = (error) => {
  * @param {string[]|null} [allowedFields] - Optional list of form field names to match
  * @returns {Object.<string, string>} Map of field name to error message
  */
-const VALIDATION_LOCATION_PREFIXES = new Set(['body', 'query', 'path', 'header', 'cookie']);
+const VALIDATION_LOCATION_PREFIXES = new Set([
+  "body",
+  "query",
+  "path",
+  "header",
+  "cookie",
+]);
 
 export const getFieldErrors = (error, allowedFields = null) => {
-  if (!error || typeof error !== 'object') return {};
+  if (!error || typeof error !== "object") return {};
 
-  const directFieldErrors = error.fieldErrors || error.response?.data?.field_errors;
+  const directFieldErrors =
+    error.fieldErrors || error.response?.data?.field_errors;
   if (
     directFieldErrors &&
-    typeof directFieldErrors === 'object' &&
+    typeof directFieldErrors === "object" &&
     !Array.isArray(directFieldErrors)
   ) {
     const normalized = {};
     for (const [key, value] of Object.entries(directFieldErrors)) {
-      if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
-      if (typeof value === 'string' && value.trim()) {
+      if (Array.isArray(allowedFields) && !allowedFields.includes(key))
+        continue;
+      if (typeof value === "string" && value.trim()) {
         normalized[key] = value;
       }
     }
@@ -496,18 +530,27 @@ export const getFieldErrors = (error, allowedFields = null) => {
 
   const parsed = {};
   for (const item of details) {
-    if (!item || typeof item !== 'object' || !Array.isArray(item.loc) || item.loc.length === 0) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      !Array.isArray(item.loc) ||
+      item.loc.length === 0
+    ) {
       continue;
     }
     let parts = item.loc;
     if (parts.length > 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
       parts = parts.slice(1);
-    } else if (parts.length === 1 && VALIDATION_LOCATION_PREFIXES.has(parts[0])) {
+    } else if (
+      parts.length === 1 &&
+      VALIDATION_LOCATION_PREFIXES.has(parts[0])
+    ) {
       continue;
     }
-    const fieldName = parts.map(String).join('.');
+    const fieldName = parts.map(String).join(".");
     if (!fieldName || parsed[fieldName]) continue;
-    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName)) continue;
+    if (Array.isArray(allowedFields) && !allowedFields.includes(fieldName))
+      continue;
     parsed[fieldName] = formatValidationDetailMessage(fieldName, item);
   }
 
@@ -518,18 +561,22 @@ export const getFieldErrors = (error, allowedFields = null) => {
  * Adapt backend errors to user-friendly messages
  */
 export const getErrorMessage = (error) => {
-  if (!error) return 'An unknown error occurred. Please try again.';
+  if (!error) return "An unknown error occurred. Please try again.";
 
-  const code = typeof error === 'object' ? error.code || error.originalError?.code : undefined;
+  const code =
+    typeof error === "object"
+      ? error.code || error.originalError?.code
+      : undefined;
   const rawMessage =
-    typeof error === 'string'
+    typeof error === "string"
       ? error
       : error.response?.data?.error ||
         error.response?.data?.detail ||
         error.message ||
         error.originalError?.message ||
-        '';
-  const normalizedMessage = typeof rawMessage === 'string' ? rawMessage.trim() : '';
+        "";
+  const normalizedMessage =
+    typeof rawMessage === "string" ? rawMessage.trim() : "";
   const details = error.details ?? error.response?.data?.details;
   const baseMessage = error.message || error.response?.data?.error;
 
@@ -537,46 +584,50 @@ export const getErrorMessage = (error) => {
     const detailMessages = details
       .map((item) => {
         const loc = Array.isArray(item?.loc) ? item.loc : [];
-        const field = loc.length > 0 ? String(loc[loc.length - 1]) : '';
+        const field = loc.length > 0 ? String(loc[loc.length - 1]) : "";
         return formatValidationDetailMessage(field, item);
       })
       .filter(Boolean);
     if (
       detailMessages.length > 0 &&
-      (!baseMessage || baseMessage === 'Request validation failed')
+      (!baseMessage || baseMessage === "Request validation failed")
     ) {
-      return [...new Set(detailMessages)].join(' ');
+      return [...new Set(detailMessages)].join(" ");
     }
   }
 
   // Translate Axios timeout failures into plain language
   if (
-    code === 'ECONNABORTED' ||
-    code === 'ETIMEDOUT' ||
+    code === "ECONNABORTED" ||
+    code === "ETIMEDOUT" ||
     /timeout/i.test(normalizedMessage)
   ) {
-    return 'The request timed out while connecting to the server. Please try again.';
+    return "The request timed out while connecting to the server. Please try again.";
   }
 
   // Translate Axios / browser network failures into plain language
-  const hasNetworkCode = code === 'ERR_NETWORK';
+  const hasNetworkCode = code === "ERR_NETWORK";
   const hasNetworkText =
     /^network error$/i.test(normalizedMessage) ||
     /failed to fetch/i.test(normalizedMessage) ||
     /network request failed/i.test(normalizedMessage);
   const hasUnansweredRequest =
-    typeof error === 'object' &&
+    typeof error === "object" &&
     !error.status &&
     !error.response &&
-    Boolean(error.originalError && !error.originalError.response && error.originalError.request);
+    Boolean(
+      error.originalError &&
+      !error.originalError.response &&
+      error.originalError.request,
+    );
 
   if (hasNetworkCode || hasNetworkText || hasUnansweredRequest) {
-    return 'Unable to reach the server right now. Please check your connection and try again.';
+    return "Unable to reach the server right now. Please check your connection and try again.";
   }
 
   if (normalizedMessage) return normalizedMessage;
 
-  return 'Failed to load portfolio data. Please try again.';
+  return "Failed to load portfolio data. Please try again.";
 };
 
 /**

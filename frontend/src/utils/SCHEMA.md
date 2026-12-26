@@ -80,24 +80,29 @@
 ## Schema Field Mappings
 
 ### PersonalInfoResponse Fields
+
 - id, name, tagline, hero_title, hero_description
 - email, github, linkedin, location, resume_url, status
 - created_at, updated_at
 
 ### ProjectResponse Fields
+
 - id, title, code_name, description
 - github_url, live_url, image_url, status
 - featured, display_order
 - technologies[], highlights[]
 
 ### SkillCategoryResponse Fields
+
 - id, name, display_order
 - skills[] (list of SkillResponse)
 
 ### SkillResponse Fields
+
 - id, name, icon, proficiency
 
 ### AchievementResponse Fields
+
 - id, title, description, issuer
 - achievement_date, image_url, featured, display_order
 
@@ -119,6 +124,7 @@
 ## Adapter Conversion
 
 The `portfolioAdapter.js` handles:
+
 1. snake_case → camelCase conversion
 2. Nested skills structure
 3. Fallback to mock data

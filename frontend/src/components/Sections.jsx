@@ -2,9 +2,28 @@ import React, { useState, useRef, useMemo } from "react";
 import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
-  AlertCircle, Check, Cloud, Code2, Container, Copy, Database, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin,
-  ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
+  AlertCircle,
+  Check,
+  Cloud,
+  Code2,
+  Container,
+  Copy,
+  Database,
+  Layers,
+  GraduationCap,
+  GitBranch,
+  ExternalLink,
+  ArrowRight,
+  Send,
+  Mail,
+  MapPin,
+  ChevronRight,
+  Braces,
+  Server,
+  Wrench,
+  Star,
+  RotateCcw,
+  X,
 } from "lucide-react";
 import { createContact } from "../api";
 import {
@@ -91,7 +110,13 @@ const formatAchievementDate = (dateValue) => {
   if (!raw) return null;
   const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   const date = isoDateMatch
-    ? new Date(Date.UTC(Number(isoDateMatch[1]), Number(isoDateMatch[2]) - 1, Number(isoDateMatch[3])))
+    ? new Date(
+        Date.UTC(
+          Number(isoDateMatch[1]),
+          Number(isoDateMatch[2]) - 1,
+          Number(isoDateMatch[3]),
+        ),
+      )
     : new Date(raw);
   if (Number.isNaN(date.getTime())) return raw;
   return new Intl.DateTimeFormat("en-US", {
@@ -190,7 +215,9 @@ const CareerTimeline = ({
 
   const primaryEducation = educationsData[0];
   const primaryEducationSummary = primaryEducation
-    ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(", ")
+    ? [primaryEducation.degree, primaryEducation.fieldOfStudy]
+        .filter(Boolean)
+        .join(", ")
     : "View Academic Background";
   const certificateCountLabel =
     certificatesData.length === 1
@@ -247,7 +274,11 @@ const CareerTimeline = ({
             {experiencesData.length > 0 ? (
               <div className="timeline-rail">
                 {experiencesData.map((exp) => {
-                  const meta = [exp.companyName, exp.employmentType, exp.location]
+                  const meta = [
+                    exp.companyName,
+                    exp.employmentType,
+                    exp.location,
+                  ]
                     .filter(Boolean)
                     .join(" · ");
                   return (
@@ -260,7 +291,9 @@ const CareerTimeline = ({
                             {meta && <p className="timeline-meta">{meta}</p>}
                           </div>
                           {exp.dateRange && (
-                            <span className="timeline-date">{exp.dateRange}</span>
+                            <span className="timeline-date">
+                              {exp.dateRange}
+                            </span>
                           )}
                         </div>
                         {exp.description && (
@@ -336,7 +369,9 @@ const CareerTimeline = ({
                             {meta && <p className="timeline-meta">{meta}</p>}
                           </div>
                           {edu.dateRange && (
-                            <span className="timeline-date">{edu.dateRange}</span>
+                            <span className="timeline-date">
+                              {edu.dateRange}
+                            </span>
                           )}
                         </div>
                         {edu.description && (
@@ -366,10 +401,13 @@ const CareerTimeline = ({
                   <article key={cert.id} className="certificate-card">
                     <div className="certificate-card-top">
                       <span className="certificate-tag">
-                        Verified Credential // {String(index + 1).padStart(2, "0")}
+                        Verified Credential //{" "}
+                        {String(index + 1).padStart(2, "0")}
                       </span>
                       {cert.dateRange && (
-                        <span className="certificate-date">{cert.dateRange}</span>
+                        <span className="certificate-date">
+                          {cert.dateRange}
+                        </span>
                       )}
                     </div>
                     <h3 className="cert-title">{cert.title}</h3>
@@ -449,13 +487,26 @@ const Projects = ({ projectsData = [] }) => {
   };
 
   return (
-    <section id="projects" ref={ref} aria-labelledby="projects-heading" className="projects-section">
-      <SectionHeader headingId="projects-heading" title="PROJECTS" subtitle="Selected works and side projects" />
+    <section
+      id="projects"
+      ref={ref}
+      aria-labelledby="projects-heading"
+      className="projects-section"
+    >
+      <SectionHeader
+        headingId="projects-heading"
+        title="PROJECTS"
+        subtitle="Selected works and side projects"
+      />
 
       <div className="projects-filter-toolbar" aria-label="Project filters">
         <div className="filter-group">
           <span className="filter-label">TECH_STACK</span>
-          <div className="filter-chips" role="group" aria-label="Filter by technology">
+          <div
+            className="filter-chips"
+            role="group"
+            aria-label="Filter by technology"
+          >
             <button
               type="button"
               className={`filter-chip ${selectedTech === "ALL" ? "active" : ""}`}
@@ -483,7 +534,11 @@ const Projects = ({ projectsData = [] }) => {
         <div className="filter-controls-row">
           <div className="filter-group">
             <span className="filter-label">STATUS</span>
-            <div className="filter-chips" role="group" aria-label="Filter by status">
+            <div
+              className="filter-chips"
+              role="group"
+              aria-label="Filter by status"
+            >
               <button
                 type="button"
                 className={`filter-chip ${selectedStatus === "ALL" ? "active" : ""}`}
@@ -498,7 +553,9 @@ const Projects = ({ projectsData = [] }) => {
                   type="button"
                   className={`filter-chip ${selectedStatus === status ? "active" : ""}`}
                   onClick={() =>
-                    setSelectedStatus((prev) => (prev === status ? "ALL" : status))
+                    setSelectedStatus((prev) =>
+                      prev === status ? "ALL" : status,
+                    )
                   }
                   aria-pressed={selectedStatus === status}
                 >
@@ -541,7 +598,8 @@ const Projects = ({ projectsData = [] }) => {
         <div className="projects-empty-state">
           <p className="projects-empty-title">No Matching Projects</p>
           <p className="projects-empty-desc">
-            No projects match the current filter combination. Clear filters to view all projects.
+            No projects match the current filter combination. Clear filters to
+            view all projects.
           </p>
           <button
             type="button"
@@ -555,7 +613,8 @@ const Projects = ({ projectsData = [] }) => {
       ) : (
         <div className="projects-grid">
           {filteredProjects.map((project, i) => {
-            const statusKey = project.statusKey || normalizeStatusKey(project.status);
+            const statusKey =
+              project.statusKey || normalizeStatusKey(project.status);
             return (
               <article
                 key={project.id}
@@ -593,7 +652,10 @@ const Projects = ({ projectsData = [] }) => {
                     </div>
                   </div>
                   <h3 className="project-title">
-                    <Link to={`/projects/${project.id}`} className="project-title-link">
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="project-title-link"
+                    >
                       {project.title}
                     </Link>
                   </h3>
@@ -608,11 +670,16 @@ const Projects = ({ projectsData = [] }) => {
                   </ul>
                   <div className="project-tech">
                     {(project.techStack || []).map((t, j) => (
-                      <span key={j} className="tech-badge">{t}</span>
+                      <span key={j} className="tech-badge">
+                        {t}
+                      </span>
                     ))}
                   </div>
                   <div className="project-links">
-                    <Link to={`/projects/${project.id}`} className="project-link details">
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="project-link details"
+                    >
                       View Details <ArrowRight size={14} />
                     </Link>
                     {isValidExternalUrl(project.github) && (
@@ -620,7 +687,9 @@ const Projects = ({ projectsData = [] }) => {
                         href={project.github}
                         external
                         icon={<GitHubIcon size={15} />}
-                        srSuffix={project.title ? `for ${project.title}` : undefined}
+                        srSuffix={
+                          project.title ? `for ${project.title}` : undefined
+                        }
                         className="project-link"
                       >
                         Source
@@ -631,7 +700,11 @@ const Projects = ({ projectsData = [] }) => {
                         href={project.live}
                         external
                         icon={<ExternalLink size={15} />}
-                        srSuffix={project.title ? `demo for ${project.title}` : undefined}
+                        srSuffix={
+                          project.title
+                            ? `demo for ${project.title}`
+                            : undefined
+                        }
                         className="project-link live"
                       >
                         LIVE
@@ -653,7 +726,10 @@ const Skills = ({ skillsData }) => {
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="skills" tabIndex={-1} className="skills-section">
-      <SectionHeader title="Tech Stack" subtitle="Languages, frameworks, and tools I work with" />
+      <SectionHeader
+        title="Tech Stack"
+        subtitle="Languages, frameworks, and tools I work with"
+      />
       <div ref={ref} className="skills-grid">
         {skillsData.categories.map((cat, ci) => {
           const categoryKey = cat.categoryKey || normalizeCategoryKey(cat.name);
@@ -703,7 +779,10 @@ const Achievements = ({ achievementsData }) => {
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
   return (
     <section id="achievements" tabIndex={-1} className="achievements-section">
-      <SectionHeader title="Achievements" subtitle="Milestones and recognition" />
+      <SectionHeader
+        title="Achievements"
+        subtitle="Milestones and recognition"
+      />
       <div ref={ref} className="achievements-grid">
         {achievementsData.map((a, i) => {
           const Icon = iconMap[a.icon] || Code2;
@@ -726,12 +805,16 @@ const Achievements = ({ achievementsData }) => {
               {hasMetric && (
                 <div className="ach-metric">
                   {a.metric && <span className="ach-number">{a.metric}</span>}
-                  {a.metricLabel && <span className="ach-label">{a.metricLabel}</span>}
+                  {a.metricLabel && (
+                    <span className="ach-label">{a.metricLabel}</span>
+                  )}
                 </div>
               )}
               {hasMeta && (
                 <div className="ach-meta">
-                  {formattedDate && <span className="ach-date">{formattedDate}</span>}
+                  {formattedDate && (
+                    <span className="ach-date">{formattedDate}</span>
+                  )}
                   {issuer && <span className="ach-issuer">{issuer}</span>}
                 </div>
               )}
@@ -750,12 +833,20 @@ const CONTACT_FIELDS = ["name", "email", "subject", "message"];
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  });
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [copyUnavailable, setCopyUnavailable] = useState({ card: false, banner: false });
+  const [copyUnavailable, setCopyUnavailable] = useState({
+    card: false,
+    banner: false,
+  });
 
   const handleFieldChange = (field, value) => {
     if (error) setError(null);
@@ -808,7 +899,10 @@ const Contact = ({ personalInfo }) => {
 
   return (
     <section id="contact" tabIndex={-1} className="contact-section">
-      <SectionHeader title="INITIATE_CONTACT" subtitle="Let's build something together" />
+      <SectionHeader
+        title="INITIATE_CONTACT"
+        subtitle="Let's build something together"
+      />
       <div
         ref={ref}
         className={`contact-content reveal-up ${isInView ? "is-visible" : ""}`}
@@ -816,7 +910,8 @@ const Contact = ({ personalInfo }) => {
       >
         <div className="contact-info">
           <p className="contact-desc">
-            Have a project in mind or want to collaborate? Send me a message and I'll get back to you within 24 hours.
+            Have a project in mind or want to collaborate? Send me a message and
+            I'll get back to you within 24 hours.
           </p>
           <div className="contact-links-list">
             <div className="contact-email-card-wrap">
@@ -838,13 +933,17 @@ const Contact = ({ personalInfo }) => {
                   errorMessage={`Clipboard unavailable — click the email link or copy ${personalInfo?.email || "the email address"} manually.`}
                   className="copy-email-btn"
                   onStatusChange={(status) =>
-                    setCopyUnavailable((prev) => ({ ...prev, card: status === "error" }))
+                    setCopyUnavailable((prev) => ({
+                      ...prev,
+                      card: status === "error",
+                    }))
                   }
                 />
               </div>
               {copyUnavailable.card && (
                 <p className="copy-fallback-hint">
-                  Clipboard unavailable — click the email link or copy {personalInfo.email} manually.
+                  Clipboard unavailable — click the email link or copy{" "}
+                  {personalInfo.email} manually.
                 </p>
               )}
             </div>
@@ -876,7 +975,9 @@ const Contact = ({ personalInfo }) => {
         </div>
 
         <form className="contact-form" onSubmit={handleSubmit} noValidate>
-          <div className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}>
+          <div
+            className={`form-live-regions${submitted || error ? "" : " form-live-regions--empty"}`}
+          >
             <div role="status" aria-live="polite" aria-atomic="true">
               {submitted && (
                 <div className="form-success">
@@ -901,7 +1002,10 @@ const Contact = ({ personalInfo }) => {
                         errorMessage={`Clipboard unavailable — email ${personalInfo?.email || "the email address"} directly.`}
                         className="banner-copy-btn"
                         onStatusChange={(status) =>
-                          setCopyUnavailable((prev) => ({ ...prev, banner: status === "error" }))
+                          setCopyUnavailable((prev) => ({
+                            ...prev,
+                            banner: status === "error",
+                          }))
                         }
                       />
                       <button
@@ -909,7 +1013,10 @@ const Contact = ({ personalInfo }) => {
                         className="banner-dismiss-btn"
                         onClick={() => {
                           setError(null);
-                          setCopyUnavailable((prev) => ({ ...prev, banner: false }));
+                          setCopyUnavailable((prev) => ({
+                            ...prev,
+                            banner: false,
+                          }));
                         }}
                         aria-label="Dismiss error banner"
                       >
@@ -920,7 +1027,10 @@ const Contact = ({ personalInfo }) => {
                   {copyUnavailable.banner && (
                     <p className="copy-fallback-hint">
                       Clipboard unavailable — email{" "}
-                      <a href={`mailto:${personalInfo.email}`} className="fallback-mailto-link">
+                      <a
+                        href={`mailto:${personalInfo.email}`}
+                        className="fallback-mailto-link"
+                      >
                         {personalInfo.email}
                       </a>{" "}
                       directly.
@@ -944,7 +1054,9 @@ const Contact = ({ personalInfo }) => {
                 minLength={2}
                 maxLength={100}
                 aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+                aria-describedby={
+                  fieldErrors.name ? "contact-name-error" : undefined
+                }
                 className={fieldErrors.name ? "input-error" : undefined}
                 required
               />
@@ -965,7 +1077,9 @@ const Contact = ({ personalInfo }) => {
                 onChange={(e) => handleFieldChange("email", e.target.value)}
                 placeholder="Enter your email..."
                 aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+                aria-describedby={
+                  fieldErrors.email ? "contact-email-error" : undefined
+                }
                 className={fieldErrors.email ? "input-error" : undefined}
                 required
               />
@@ -988,7 +1102,9 @@ const Contact = ({ personalInfo }) => {
               minLength={5}
               maxLength={255}
               aria-invalid={Boolean(fieldErrors.subject)}
-              aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
+              aria-describedby={
+                fieldErrors.subject ? "contact-subject-error" : undefined
+              }
               className={fieldErrors.subject ? "input-error" : undefined}
               required
             />
@@ -1010,7 +1126,9 @@ const Contact = ({ personalInfo }) => {
               minLength={10}
               maxLength={2000}
               aria-invalid={Boolean(fieldErrors.message)}
-              aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+              aria-describedby={
+                fieldErrors.message ? "contact-message-error" : undefined
+              }
               className={fieldErrors.message ? "input-error" : undefined}
               required
             />
@@ -1041,7 +1159,9 @@ const Footer = ({ personalInfo }) => (
     <div className="footer-inner">
       <div className="footer-left">
         <span className="footer-brand">Aman Kumar</span>
-        <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
+        <span className="footer-copy">
+          &copy; {new Date().getFullYear()} All rights reserved.
+        </span>
       </div>
       <div className="footer-links">
         {isValidExternalUrl(personalInfo.github) && (
@@ -1062,7 +1182,9 @@ const Footer = ({ personalInfo }) => (
         )}
         <AccessibleLink
           href={`mailto:${personalInfo.email}`}
-          label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
+          label={
+            personalInfo.name ? `Email ${personalInfo.name}` : "Send email"
+          }
           icon={<Mail size={18} />}
         />
       </div>
@@ -1073,4 +1195,12 @@ const Footer = ({ personalInfo }) => (
   </footer>
 );
 
-export { About, CareerTimeline, Projects, Skills, Achievements, Contact, Footer };
+export {
+  About,
+  CareerTimeline,
+  Projects,
+  Skills,
+  Achievements,
+  Contact,
+  Footer,
+};
