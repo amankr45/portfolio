@@ -168,7 +168,36 @@ export const deleteSocialLink = (id) => apiClient.delete(`/social-links/${id}`);
 // Contacts
 // ==========================================================
 
-export const getContacts = () => apiClient.get('/contacts');
+export const getContactSummary = () => apiClient.get('/contacts/summary');
+
+export const getContacts = (params = {}) => {
+  const queryParams = {};
+  if (params && typeof params === 'object') {
+    if (params.status) queryParams.status = params.status;
+    if (params.limit !== undefined) queryParams.limit = params.limit;
+    if (params.offset !== undefined) queryParams.offset = params.offset;
+  }
+  return apiClient.get('/contacts', {
+    params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
+  });
+};
+
+export const exportContactsCsv = ({ status, q } = {}) =>
+  apiClient.get('/contacts/export', {
+    params: { status, q },
+    responseType: 'blob',
+  });
+
+export const bulkUpdateContactStatus = (contactIds, status) =>
+  apiClient.post('/contacts/bulk-status', {
+    contact_ids: contactIds,
+    status,
+  });
+
+export const bulkDeleteContacts = (contactIds) =>
+  apiClient.post('/contacts/bulk-delete', {
+    contact_ids: contactIds,
+  });
 
 export const getContactConstraints = () => apiClient.get('/contacts/constraints');
 

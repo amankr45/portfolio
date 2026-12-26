@@ -1047,14 +1047,222 @@
 }
 
 /* Contact Reader */
-.cms-message-card {
+.cms-inbox-list-pane {
+  width: 360px;
+}
+
+.cms-export-btn {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.cms-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.cms-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cms-text-variant);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cms-filter-pill:hover:not(:disabled) {
+  background: var(--cms-surface-high);
+  color: var(--cms-text);
+}
+
+.cms-filter-pill.active {
+  background: rgba(76, 215, 246, 0.1);
+  border-color: var(--cms-primary);
+  color: var(--cms-primary);
+}
+
+.cms-filter-pill:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cms-filter-pill-count {
+  opacity: 0.85;
+}
+
+.cms-bulk-bar {
+  padding: 8px 16px;
   background: var(--cms-surface);
+  border-bottom: 1px solid var(--cms-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.cms-bulk-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.cms-bulk-count {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--cms-text);
+}
+
+.cms-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cms-bulk-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cms-text-variant);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cms-bulk-icon-btn:hover:not(:disabled) {
+  background: var(--cms-surface-high);
+  color: var(--cms-text);
+}
+
+.cms-bulk-icon-btn.danger {
+  color: var(--cms-error);
+}
+
+.cms-bulk-icon-btn.danger:hover:not(:disabled) {
+  background: var(--cms-error-bg);
+}
+
+.cms-bulk-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cms-inbox-checkbox {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--cms-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cms-inbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--cms-border);
+  border-left: 2px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cms-inbox-row .cms-inbox-checkbox {
+  margin-top: 3px;
+}
+
+.cms-inbox-row:hover {
+  background: rgba(38, 42, 48, 0.55);
+}
+
+.cms-inbox-row.selected {
+  background: var(--cms-surface-high);
+  border-left-color: var(--cms-primary);
+}
+
+.cms-inbox-row-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cms-inbox-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cms-inbox-row-top .cms-row-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cms-row-title.muted {
+  color: var(--cms-text-variant);
+}
+
+.cms-message-card {
+  background: var(--cms-surface-low);
   border: 1px solid var(--cms-border-strong);
   border-radius: 8px;
   padding: 20px;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.cms-message-meta-grid {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--cms-border-strong);
+}
+
+.cms-message-sender {
+  font-weight: 500;
+  color: var(--cms-text);
+}
+
+.cms-message-email {
+  color: var(--cms-primary);
+  text-decoration: none;
+}
+
+.cms-message-email:hover {
+  text-decoration: underline;
+}
+
+.cms-reply-btn {
+  text-decoration: none;
 }
 
 .cms-message-body {

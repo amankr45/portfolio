@@ -14,13 +14,28 @@ export const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhos
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
-const buildUrl = (url) => {
-  if (/^https?:\/\//i.test(url)) {
-    return url;
+const buildUrl = (url, params) => {
+  const baseUrl = /^https?:\/\//i.test(url)
+    ? url
+    : `${`${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '')}${
+        url.startsWith('/') ? url : `/${url}`
+      }`;
+
+  if (!params || typeof params !== 'object') {
+    return baseUrl;
   }
-  const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
-  const path = url.startsWith('/') ? url : `/${url}`;
-  return `${base}${path}`;
+
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.append(key, String(value));
+    }
+  }
+  const query = searchParams.toString();
+  if (!query) {
+    return baseUrl;
+  }
+  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${query}`;
 };
 
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
@@ -43,9 +58,13 @@ const extractErrorMessage = (errorResponse, fallbackMessage) => {
   return fallbackMessage || 'Unknown error occurred';
 };
 
-const parseResponseBody = async (response) => {
+const parseResponseBody = async (response, responseType) => {
   if (response.status === 204 || response.status === 205) {
     return null;
+  }
+
+  if (responseType === 'blob' && response.ok) {
+    return response.blob();
   }
 
   const contentType = response.headers?.get?.('content-type') || '';
@@ -98,7 +117,7 @@ const normalizeHeaders = (customHeaders, isFormData) => {
 
 const request = async (method, url, data, config = {}) => {
   const upperMethod = method.toUpperCase();
-  const fullUrl = buildUrl(url);
+  const fullUrl = buildUrl(url, config.params);
   const timeout = config.timeout ?? DEFAULT_TIMEOUT;
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
   const headers = normalizeHeaders(config.headers, isFormData);
@@ -140,7 +159,7 @@ const request = async (method, url, data, config = {}) => {
 
   try {
     const response = await fetch(fullUrl, fetchOptions);
-    const parsedData = await parseResponseBody(response);
+    const parsedData = await parseResponseBody(response, config.responseType);
 
     if (!response.ok) {
       const errorMessage = extractErrorMessage(
@@ -202,15 +221,15 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details,
-      fieldErrors: errorResponse?.field_errors,
+      details: null,
+      fieldErrors: null,
     });
 
     return Promise.reject({
       status: undefined,
       message: errorMessage,
-      details: errorResponse?.details || null,
-      fieldErrors: errorResponse?.field_errors || null,
+      details: null,
+      fieldErrors: null,
       originalError: error,
     });
   } finally {
@@ -227,6 +246,7 @@ const apiClient = {
   get: (url, config) => request('GET', url, undefined, config),
   post: (url, data, config) => request('POST', url, data, config),
   put: (url, data, config) => request('PUT', url, data, config),
+  patch: (url, data, config) => request('PATCH', url, data, config),
   delete: (url, config) => request('DELETE', url, undefined, config),
 };
 
