@@ -9,10 +9,10 @@ import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
 import { scrollToSection } from "./utils/scrollToSection";
 
+const NotFound = lazy(() => import("./components/NotFound"));
+const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
-const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
-const NotFound = lazy(() => import("./components/NotFound"));
 
 const RouteFallback = () => (
   <main className="portfolio-app loading-screen">

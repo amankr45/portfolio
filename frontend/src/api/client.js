@@ -14,28 +14,62 @@ export const API_BASE_URL = import.meta.env?.VITE_BACKEND_URL || 'http://localho
 const API_PREFIX = '';
 const DEFAULT_TIMEOUT = 10000;
 
-const buildUrl = (url, params) => {
-  const baseUrl = /^https?:\/\//i.test(url)
-    ? url
-    : `${`${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '')}${
-        url.startsWith('/') ? url : `/${url}`
-      }`;
+const serializeParams = (params) => {
+  if (!params) {
+    return '';
+  }
 
-  if (!params || typeof params !== 'object') {
-    return baseUrl;
+  if (params instanceof URLSearchParams) {
+    return params.toString();
+  }
+
+  if (typeof params !== 'object') {
+    return '';
   }
 
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') {
+    if (value === null || value === undefined) {
+      continue;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== null && item !== undefined) {
+          searchParams.append(key, String(item));
+        }
+      }
+    } else {
       searchParams.append(key, String(value));
     }
   }
-  const query = searchParams.toString();
-  if (!query) {
-    return baseUrl;
+  return searchParams.toString();
+};
+
+const buildUrl = (url, params) => {
+  let fullUrl;
+  if (/^https?:\/\//i.test(url)) {
+    fullUrl = url;
+  } else {
+    const base = `${API_BASE_URL}${API_PREFIX}`.replace(/\/+$/, '');
+    const path = url.startsWith('/') ? url : `/${url}`;
+    fullUrl = `${base}${path}`;
   }
-  return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${query}`;
+
+  const queryString = serializeParams(params);
+  if (!queryString) {
+    return fullUrl;
+  }
+
+  const hashIndex = fullUrl.indexOf('#');
+  const baseWithoutHash = hashIndex === -1 ? fullUrl : fullUrl.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : fullUrl.slice(hashIndex);
+  const separator = baseWithoutHash.includes('?')
+    ? baseWithoutHash.endsWith('?') || baseWithoutHash.endsWith('&')
+      ? ''
+      : '&'
+    : '?';
+
+  return `${baseWithoutHash}${separator}${queryString}${hash}`;
 };
 
 const extractErrorMessage = (errorResponse, fallbackMessage) => {
@@ -118,7 +152,7 @@ const request = async (method, url, data, config = {}) => {
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
   const headers = normalizeHeaders(config.headers, isFormData);
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     console.debug(`[API] ${upperMethod} ${url}`);
   }
 
@@ -200,7 +234,7 @@ const request = async (method, url, data, config = {}) => {
       });
     }
 
-    if (import.meta.env.DEV) {
+    if (import.meta.env?.DEV) {
       console.debug(`[API] Response ${response.status} from ${url}`);
     }
 
@@ -217,8 +251,8 @@ const request = async (method, url, data, config = {}) => {
     console.error('[API] Response error:', {
       status: undefined,
       message: errorMessage,
-      details: null,
-      fieldErrors: null,
+      details: undefined,
+      fieldErrors: undefined,
     });
 
     return Promise.reject({
