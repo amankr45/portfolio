@@ -327,35 +327,55 @@ class TestContactSummaryAndPagination:
         self,
         db_session,
     ):
+        dialect = db_session.bind.dialect
         unread_sql = str(
             select(func.count())
             .select_from(Contact)
             .where(Contact.status == ContactStatus.UNREAD.value)
-            .compile(compile_kwargs={"literal_binds": True})
+            .compile(dialect=dialect, compile_kwargs={"literal_binds": True})
         )
-        unread_plan = " ".join(
-            row[-1]
-            for row in db_session.execute(
-                text(f"EXPLAIN QUERY PLAN {unread_sql}")
-            ).fetchall()
-        )
-        assert "COVERING INDEX ix_contacts_status" in unread_plan
-
         page_sql = str(
             select(Contact)
             .order_by(Contact.created_at.desc(), Contact.id.desc())
             .limit(50)
             .offset(0)
-            .compile(compile_kwargs={"literal_binds": True})
+            .compile(dialect=dialect, compile_kwargs={"literal_binds": True})
         )
-        page_plan = " ".join(
-            row[-1]
-            for row in db_session.execute(
-                text(f"EXPLAIN QUERY PLAN {page_sql}")
-            ).fetchall()
-        )
-        assert "ix_contacts_created_at" in page_plan
-        assert "USE TEMP B-TREE" not in page_plan
+
+        if dialect.name == "sqlite":
+            unread_plan = " ".join(
+                row[-1]
+                for row in db_session.execute(
+                    text(f"EXPLAIN QUERY PLAN {unread_sql}")
+                ).fetchall()
+            )
+            assert "COVERING INDEX ix_contacts_status" in unread_plan
+
+            page_plan = " ".join(
+                row[-1]
+                for row in db_session.execute(
+                    text(f"EXPLAIN QUERY PLAN {page_sql}")
+                ).fetchall()
+            )
+            assert "ix_contacts_created_at" in page_plan
+            assert "USE TEMP B-TREE" not in page_plan
+        else:
+            db_session.execute(text("SET LOCAL enable_seqscan = off"))
+            unread_plan = " ".join(
+                row[0]
+                for row in db_session.execute(
+                    text(f"EXPLAIN {unread_sql}")
+                ).fetchall()
+            )
+            assert "ix_contacts_status" in unread_plan
+
+            page_plan = " ".join(
+                row[0]
+                for row in db_session.execute(
+                    text(f"EXPLAIN {page_sql}")
+                ).fetchall()
+            )
+            assert "ix_contacts_created_at" in page_plan
 
 
 class TestContactConstraintsAndValidation:

@@ -14,7 +14,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-TEST_DATABASE_URL = "sqlite:///./test.db"
+DEFAULT_TEST_DATABASE_URL = "sqlite:///./test.db"
+TEST_DATABASE_URL = os.getenv("DATABASE_URL") or DEFAULT_TEST_DATABASE_URL
+IS_SQLITE = TEST_DATABASE_URL.startswith("sqlite")
 TEST_JWT_SECRET_KEY = "test-only-jwt-secret-key-at-least-32-bytes-long"
 TEST_ADMIN_USERNAME = "testadmin"
 TEST_ADMIN_PASSWORD = "test-admin-password-123!"
@@ -23,10 +25,7 @@ TEST_ADMIN_PASSWORD_HASH = bcrypt.hashpw(
     bcrypt.gensalt(rounds=4),
 ).decode("utf-8")
 
-os.environ.setdefault(
-    "DATABASE_URL",
-    TEST_DATABASE_URL,
-)
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["SEED_DATABASE_ON_STARTUP"] = "false"
 os.environ.setdefault(
     "JWT_SECRET_KEY",
@@ -47,11 +46,15 @@ from app.db.session import get_db
 from app.main import app
 
 
+engine_kwargs = (
+    {"connect_args": {"check_same_thread": False}}
+    if IS_SQLITE
+    else {}
+)
+
 engine = create_engine(
     TEST_DATABASE_URL,
-    connect_args={
-        "check_same_thread": False,
-    },
+    **engine_kwargs,
 )
 
 TestingSessionLocal = sessionmaker(
@@ -63,9 +66,14 @@ TestingSessionLocal = sessionmaker(
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
     """
-    Create all database tables before the test session
-    and remove them after the session completes.
+    Create all database tables before the test session and remove them
+    after the session completes when running against SQLite.
+    PostgreSQL runs use the schema applied by Alembic migrations.
     """
+
+    if not IS_SQLITE:
+        yield
+        return
 
     Base.metadata.drop_all(
         bind=engine,

@@ -19,14 +19,35 @@ jobs:
     name: Test Backend
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: portfolio_test
+          POSTGRES_USER: portfolio_test
+          POSTGRES_PASSWORD: portfolio_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portfolio_test -d portfolio_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
-      DATABASE_URL: sqlite:///./test.db
+      DATABASE_URL: postgresql+psycopg://portfolio_test:portfolio_test_password@127.0.0.1:5432/portfolio_test
       DEBUG: "false"
       SEED_DATABASE_ON_STARTUP: "false"
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
+      - name: Validate Docker Compose config
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        run: docker compose config -q
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -43,6 +64,10 @@ jobs:
         working-directory: backend
         run: python -m compileall -q app tests
 
+      - name: Run Alembic migrations
+        working-directory: backend
+        run: alembic upgrade head
+
       - name: Run backend tests
         working-directory: backend
-        run: pytest
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
