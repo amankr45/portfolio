@@ -4,7 +4,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "./utils/rou
 import { Header, Hero } from "./components/Header";
 import { About, Achievements, CareerTimeline, Contact, Footer, Projects, Skills } from "./components/Sections";
 import ErrorBoundary from "./components/ErrorBoundary";
-import NotFound from "./components/NotFound";
 import { getPortfolio } from "./api";
 import { PortfolioContext, usePortfolio } from "./context/portfolioContext";
 import { adaptPortfolioResponse, getErrorMessage } from "./utils/portfolioAdapter";
@@ -13,6 +12,7 @@ import { scrollToSection } from "./utils/scrollToSection";
 const LoginPage = lazy(() => import("./components/admin/LoginPage"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
+const NotFound = lazy(() => import("./components/NotFound"));
 
 const RouteFallback = () => (
   <main className="portfolio-app loading-screen">
