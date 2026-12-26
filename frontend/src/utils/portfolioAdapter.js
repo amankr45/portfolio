@@ -184,6 +184,46 @@ export const isValidSocialUrl = (url) => {
 };
 
 /**
+ * Normalize structured label/value profile items (About highlights and Hero metrics).
+ */
+export const normalizeProfileItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter(
+      (item) =>
+        item &&
+        typeof item.label === 'string' &&
+        item.label.trim() &&
+        typeof item.value === 'string' &&
+        item.value.trim()
+    )
+    .slice(0, 6)
+    .map((item) => ({
+      label: item.label.trim(),
+      value: item.value.trim(),
+    }));
+};
+
+/**
+ * Adapt, filter to featured & valid URLs, and sort social links by displayOrder.
+ */
+export const adaptSocialLinks = (rawLinks) => {
+  if (!Array.isArray(rawLinks)) return [];
+  return rawLinks
+    .map((link) => ({
+      id: link.id,
+      platform: typeof link.platform === 'string' ? link.platform.trim() : '',
+      url: isValidSocialUrl(link.url) ? link.url.trim() : null,
+      icon: link.icon || null,
+      username: link.username || null,
+      featured: Boolean(link.featured),
+      displayOrder: link.display_order ?? link.displayOrder ?? 0,
+    }))
+    .filter((link) => link.featured && link.platform && link.url)
+    .sort((a, b) => a.displayOrder - b.displayOrder || (a.id ?? 0) - (b.id ?? 0));
+};
+
+/**
  * Normalize a project status string into a CSS modifier class name
  */
 export const getStatusClassName = (status) =>
@@ -240,6 +280,7 @@ export const adaptPortfolioResponse = (backendData) => {
       experiencesData: mockData.experiencesData,
       educationsData: mockData.educationsData,
       certificatesData: mockData.certificatesData,
+      socialLinksData: adaptSocialLinks(mockData.socialLinksData),
       metrics: mockData.metrics,
       aboutData: mockData.aboutData,
     };
@@ -259,6 +300,9 @@ export const adaptPortfolioResponse = (backendData) => {
         location: backendData.personal_info.location,
         resumeUrl: resolveAssetUrl(backendData.personal_info.resume_url),
         status: backendData.personal_info.status,
+        aboutBio: backendData.personal_info.about_bio ?? null,
+        aboutHighlights: normalizeProfileItems(backendData.personal_info.about_highlights),
+        heroMetrics: normalizeProfileItems(backendData.personal_info.hero_metrics),
       }
     : mockData.personalInfo;
 
@@ -367,21 +411,59 @@ export const adaptPortfolioResponse = (backendData) => {
       }))
     : mockData.certificatesData;
 
-  // Compute metrics from data
-  const metrics = [
-    {
-      label: 'Problems Solved',
-      value: '100+', // Static for now, could be computed from API
-    },
-    {
-      label: 'Projects Built',
-      value: `${projectsData.length}+`,
-    },
-    {
-      label: 'Stack',
-      value: 'Full Stack',
-    },
-  ];
+  // Transform social links - sorted by displayOrder and filtered to featured valid links
+  const socialLinksData = Array.isArray(backendData?.social_links)
+    ? adaptSocialLinks(backendData.social_links)
+    : adaptSocialLinks(mockData.socialLinksData);
+
+  // Build About section data from personal_info with safe legacy fallbacks
+  const rawAboutBio =
+    typeof backendData?.personal_info?.about_bio === 'string'
+      ? backendData.personal_info.about_bio.trim()
+      : '';
+  const customHighlights = normalizeProfileItems(
+    backendData?.personal_info?.about_highlights
+  );
+  const aboutData = {
+    title: mockData.aboutData.title,
+    description: rawAboutBio || mockData.aboutData.description,
+    highlights:
+      customHighlights.length > 0
+        ? customHighlights
+        : mockData.aboutData.highlights,
+  };
+
+  // Build Hero metrics from personal_info while keeping Projects Built dynamically computed
+  // when no custom override exists
+  const computedProjectsMetric = {
+    label: 'Projects Built',
+    value: `${projectsData.length}+`,
+  };
+  const customMetrics = normalizeProfileItems(
+    backendData?.personal_info?.hero_metrics
+  );
+  let metrics;
+  if (customMetrics.length > 0) {
+    const hasProjectsOverride = customMetrics.some(
+      (m) => m.label.toLowerCase() === 'projects built'
+    );
+    metrics =
+      hasProjectsOverride || customMetrics.length >= 6
+        ? customMetrics
+        : [...customMetrics, computedProjectsMetric];
+  } else {
+    metrics = [
+      {
+        label: 'Problems Solved',
+        value: '100+',
+      },
+      computedProjectsMetric,
+      {
+        label: 'Stack',
+        value: 'Full Stack',
+      },
+    ];
+  }
 
   return {
     personalInfo,
@@ -391,42 +473,52 @@ export const adaptPortfolioResponse = (backendData) => {
     experiencesData,
     educationsData,
     certificatesData,
+    socialLinksData,
     metrics,
-    aboutData: mockData.aboutData, // Static for now
+    aboutData,
   };
 };
 
 /**
  * Format a single Pydantic/FastAPI validation error item into plain user text
  */
-const formatValidationDetailMessage = (field, item) => {
-  if (!item) return 'Invalid value.';
-  if (typeof item === 'string') return item;
-  const type = item?.type || '';
-  const msg = typeof item?.msg === 'string' ? item.msg.trim() : '';
-  const ctx = item?.ctx || {};
+const formatValidationDetailMessage = (fieldName, detail) => {
+  if (!detail) return null;
+  if (typeof detail === 'string') return detail;
+  const errType = detail?.type || '';
+  const ctx = detail?.ctx || {};
+  const rawMsg = typeof detail?.msg === 'string' ? detail.msg.trim() : '';
 
-  if (type === 'string_too_short' && ctx.min_length != null) {
-    return `Must be at least ${ctx.min_length} characters.`;
-  }
-
-  if (type === 'string_too_long' && ctx.max_length != null) {
-    return `Must be at most ${ctx.max_length} characters.`;
-  }
-
-  if (type === 'missing') {
+  if (errType === 'missing') {
     return 'This field is required.';
   }
 
-  if (field === 'email' && (type === 'value_error' || /email/i.test(msg))) {
+  if (errType === 'string_too_short' && typeof ctx.min_length === 'number') {
+    const unit = ctx.min_length === 1 ? 'character' : 'characters';
+    return `Must be at least ${ctx.min_length} ${unit}.`;
+  }
+
+  if (errType === 'string_too_long' && typeof ctx.max_length === 'number') {
+    const unit = ctx.max_length === 1 ? 'character' : 'characters';
+    return `Must be at most ${ctx.max_length} ${unit}.`;
+  }
+
+  if (
+    errType === 'value_error' &&
+    (fieldName === 'email' || rawMsg.toLowerCase().includes('email address'))
+  ) {
     return 'Please enter a valid email address.';
   }
 
-  if (msg) {
-    return msg.replace(/^Value error,\s*/i, '');
+  if (errType === 'string_type') {
+    return 'Must be a valid text value.';
   }
 
-  return 'Invalid value.';
+  let cleaned = rawMsg.replace(/^Value error,\s*/i, '').trim();
+  if (!cleaned) return 'Invalid value.';
+  cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  if (!cleaned.endsWith('.')) cleaned += '.';
+  return cleaned;
 };
 
 /**
@@ -549,7 +641,7 @@ export const getErrorMessage = (error) => {
     }
   }
 
-  // Translate Axios timeout failures into plain language
+  // Translate timeout failures into plain language
   if (
     code === 'ECONNABORTED' ||
     code === 'ETIMEDOUT' ||
@@ -558,7 +650,7 @@ export const getErrorMessage = (error) => {
     return 'The request timed out while connecting to the server. Please try again.';
   }
 
-  // Translate Axios / browser network failures into plain language
+  // Translate network failures into plain language
   const hasNetworkCode = code === 'ERR_NETWORK';
   const hasNetworkText =
     /^network error$/i.test(normalizedMessage) ||
@@ -592,6 +684,7 @@ export const mergePortfolioData = (existing, partial) => {
     experiencesData: partial.experiencesData || existing.experiencesData,
     educationsData: partial.educationsData || existing.educationsData,
     certificatesData: partial.certificatesData || existing.certificatesData,
+    socialLinksData: partial.socialLinksData || existing.socialLinksData,
     metrics: partial.metrics || existing.metrics,
     aboutData: partial.aboutData || existing.aboutData,
   };

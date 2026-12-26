@@ -311,7 +311,9 @@ const Hero = ({ personalInfo, metrics, educationsData = [], socialLinksData = []
     ? [primaryEducation.degree, primaryEducation.fieldOfStudy].filter(Boolean).join(" — ")
     : null;
   const validSocialLinks = Array.isArray(socialLinksData)
-    ? socialLinksData.filter((link) => isValidSocialUrl(link?.url))
+    ? socialLinksData.filter(
+        (link) => link?.featured !== false && isValidSocialUrl(link?.url)
+      )
     : [];
 
   useEffect(() => {

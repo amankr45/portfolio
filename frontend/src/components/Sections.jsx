@@ -3,17 +3,18 @@ import { Link } from "../utils/router";
 import useInView from "../hooks/useInView";
 import {
   AlertCircle, Check, Cloud, Code2, Container, Copy, Database, Layers, GraduationCap, GitBranch, ExternalLink,
-  ArrowRight, Send, Mail, MapPin,
+  ArrowRight, Send, Mail, MapPin, Globe, Link2,
   ChevronRight, Braces, Server, Wrench, Star, RotateCcw, X
 } from "lucide-react";
 import { createContact } from "../api";
 import {
   getErrorMessage,
-  getFieldErrors,
   isValidExternalUrl,
+  isValidSocialUrl,
   normalizeCategoryKey,
   normalizeStatusKey,
   formatProjectStatus,
+  parseValidationErrors,
 } from "../utils/portfolioAdapter";
 import AccessibleLink from "./AccessibleLink";
 import CopyButton from "./CopyButton";
@@ -439,9 +440,6 @@ const Projects = ({ projectsData = [] }) => {
     });
   }, [projectsData, selectedTech, selectedStatus, featuredOnly]);
 
-  const hasActiveFilters =
-    selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly;
-
   const resetFilters = () => {
     setSelectedTech("ALL");
     setSelectedStatus("ALL");
@@ -523,7 +521,7 @@ const Projects = ({ projectsData = [] }) => {
               SHOWING {filteredProjects.length} OF {projectsData.length}
             </span>
 
-            {hasActiveFilters && (
+            {(selectedTech !== "ALL" || selectedStatus !== "ALL" || featuredOnly) && (
               <button
                 type="button"
                 className="filter-reset-btn"
@@ -745,8 +743,6 @@ const Achievements = ({ achievementsData }) => {
   );
 };
 
-const CONTACT_FIELDS = ["name", "email", "subject", "message"];
-
 const Contact = ({ personalInfo }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, rootMargin: "-80px" });
@@ -793,7 +789,7 @@ const Contact = ({ personalInfo }) => {
       setForm({ name: "", email: "", subject: "", message: "" });
     } catch (err) {
       console.error("Contact submit error:", err);
-      const serverFieldErrors = getFieldErrors(err, CONTACT_FIELDS);
+      const serverFieldErrors = parseValidationErrors(err);
       if (Object.keys(serverFieldErrors).length > 0) {
         setFieldErrors(serverFieldErrors);
         setError("Please fix the highlighted fields below.");
@@ -1036,41 +1032,104 @@ const Contact = ({ personalInfo }) => {
   );
 };
 
-const Footer = ({ personalInfo }) => (
-  <footer className="site-footer">
-    <div className="footer-inner">
-      <div className="footer-left">
-        <span className="footer-brand">Aman Kumar</span>
-        <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
+const renderFooterSocialIcon = (link) => {
+  const key = `${link?.icon || ""} ${link?.platform || ""}`.toLowerCase();
+  if (key.includes("github")) return <GitHubIcon size={18} />;
+  if (key.includes("linkedin")) return <LinkedInIcon size={18} />;
+  if (key.includes("mail") || key.includes("email")) return <Mail size={18} />;
+  if (
+    key.includes("code") ||
+    key.includes("leetcode") ||
+    key.includes("hackerrank") ||
+    key.includes("codeforces")
+  ) {
+    return <Code2 size={18} />;
+  }
+  if (key.includes("globe") || key.includes("web") || key.includes("site")) {
+    return <Globe size={18} />;
+  }
+  return <Link2 size={18} />;
+};
+
+const Footer = ({ personalInfo, socialLinksData = [] }) => {
+  const validSocialLinks = Array.isArray(socialLinksData)
+    ? socialLinksData.filter(
+        (link) => link?.featured !== false && isValidSocialUrl(link?.url)
+      )
+    : [];
+
+  const normalizedEmail =
+    typeof personalInfo?.email === "string"
+      ? personalInfo.email.trim().toLowerCase()
+      : "";
+  const hasEmailInSocialLinks =
+    Boolean(normalizedEmail) &&
+    validSocialLinks.some(
+      (link) =>
+        typeof link.url === "string" &&
+        link.url.trim().toLowerCase() === `mailto:${normalizedEmail}`
+    );
+
+  return (
+    <footer className="site-footer">
+      <div className="footer-inner">
+        <div className="footer-left">
+          <span className="footer-brand">{personalInfo?.name || "Aman Kumar"}</span>
+          <span className="footer-copy">&copy; {new Date().getFullYear()} All rights reserved.</span>
+        </div>
+        <div className="footer-links">
+          {validSocialLinks.length > 0 ? (
+            validSocialLinks.map((link) => {
+              const isExternal = isValidExternalUrl(link.url);
+              const platformLabel = link.platform || "Social link";
+              return (
+                <AccessibleLink
+                  key={link.id || `${platformLabel}-${link.url}`}
+                  href={link.url}
+                  external={isExternal}
+                  label={
+                    isExternal
+                      ? `Visit ${platformLabel} profile`
+                      : `Contact via ${platformLabel}`
+                  }
+                  icon={renderFooterSocialIcon(link)}
+                />
+              );
+            })
+          ) : (
+            <>
+              {isValidExternalUrl(personalInfo?.github) && (
+                <AccessibleLink
+                  href={personalInfo.github}
+                  external
+                  label="Visit GitHub profile"
+                  icon={<GitHubIcon size={18} />}
+                />
+              )}
+              {isValidExternalUrl(personalInfo?.linkedin) && (
+                <AccessibleLink
+                  href={personalInfo.linkedin}
+                  external
+                  label="Visit LinkedIn profile"
+                  icon={<LinkedInIcon size={18} />}
+                />
+              )}
+            </>
+          )}
+          {personalInfo?.email && !hasEmailInSocialLinks && (
+            <AccessibleLink
+              href={`mailto:${personalInfo.email}`}
+              label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
+              icon={<Mail size={18} />}
+            />
+          )}
+        </div>
       </div>
-      <div className="footer-links">
-        {isValidExternalUrl(personalInfo.github) && (
-          <AccessibleLink
-            href={personalInfo.github}
-            external
-            label="Visit GitHub profile"
-            icon={<GitHubIcon size={18} />}
-          />
-        )}
-        {isValidExternalUrl(personalInfo.linkedin) && (
-          <AccessibleLink
-            href={personalInfo.linkedin}
-            external
-            label="Visit LinkedIn profile"
-            icon={<LinkedInIcon size={18} />}
-          />
-        )}
-        <AccessibleLink
-          href={`mailto:${personalInfo.email}`}
-          label={personalInfo.name ? `Email ${personalInfo.name}` : "Send email"}
-          icon={<Mail size={18} />}
-        />
+      <div className="footer-bar">
+        <div className="footer-bar-fill" />
       </div>
-    </div>
-    <div className="footer-bar">
-      <div className="footer-bar-fill" />
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 export { About, CareerTimeline, Projects, Skills, Achievements, Contact, Footer };

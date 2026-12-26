@@ -11,8 +11,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     EmailStr,
+    Field,
     HttpUrl,
     TypeAdapter,
+    field_validator,
 )
 
 _http_url_adapter = TypeAdapter(HttpUrl)
@@ -32,6 +34,25 @@ def _validate_resume_url(value: str) -> str:
 
 
 ResumeUrl = Annotated[str, AfterValidator(_validate_resume_url)]
+
+
+class ProfileItem(BaseModel):
+    """
+    Structured label/value entry for About highlights and Hero metrics.
+    """
+
+    label: str = Field(..., min_length=1, max_length=100)
+    value: str = Field(..., min_length=1, max_length=255)
+
+    @field_validator("label", "value", mode="before")
+    @classmethod
+    def validate_non_empty_string(cls, v: object) -> object:
+        if not isinstance(v, str):
+            raise ValueError("Must be a non-empty string.")
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Must be a non-empty string.")
+        return stripped
 
 
 class PersonalInfoCreate(BaseModel):
@@ -59,6 +80,18 @@ class PersonalInfoCreate(BaseModel):
 
     status: str
 
+    about_bio: str | None = Field(default=None, max_length=4000)
+
+    about_highlights: list[ProfileItem] | None = Field(
+        default=None,
+        max_length=6,
+    )
+
+    hero_metrics: list[ProfileItem] | None = Field(
+        default=None,
+        max_length=6,
+    )
+
 
 class PersonalInfoUpdate(BaseModel):
     """
@@ -81,9 +114,21 @@ class PersonalInfoUpdate(BaseModel):
 
     location: str | None = None
 
-    resume_url: HttpUrl | None = None
+    resume_url: ResumeUrl | None = None
 
     status: str | None = None
+
+    about_bio: str | None = Field(default=None, max_length=4000)
+
+    about_highlights: list[ProfileItem] | None = Field(
+        default=None,
+        max_length=6,
+    )
+
+    hero_metrics: list[ProfileItem] | None = Field(
+        default=None,
+        max_length=6,
+    )
 
 
 class PersonalInfoResponse(BaseModel):
@@ -112,6 +157,12 @@ class PersonalInfoResponse(BaseModel):
     resume_url: ResumeUrl
 
     status: str
+
+    about_bio: str | None = None
+
+    about_highlights: list[ProfileItem] | None = None
+
+    hero_metrics: list[ProfileItem] | None = None
 
     model_config = ConfigDict(
         from_attributes=True,

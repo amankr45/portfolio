@@ -55,6 +55,17 @@ class PersonalInfoService:
             location=data.location,
             resume_url=str(data.resume_url),
             status=data.status,
+            about_bio=data.about_bio,
+            about_highlights=(
+                [item.model_dump() for item in data.about_highlights]
+                if data.about_highlights is not None
+                else None
+            ),
+            hero_metrics=(
+                [item.model_dump() for item in data.hero_metrics]
+                if data.hero_metrics is not None
+                else None
+            ),
         )
 
         return self.repository.save(
@@ -89,10 +100,11 @@ class PersonalInfoService:
         updates = data.model_dump(exclude_unset=True)
 
         url_fields = {"github", "linkedin", "resume_url"}
+        nullable_fields = {"about_bio", "about_highlights", "hero_metrics"}
         for field, value in updates.items():
-            if value is None:
+            if value is None and field not in nullable_fields:
                 continue
-            if field in url_fields:
+            if field in url_fields and value is not None:
                 setattr(profile, field, str(value))
             else:
                 setattr(profile, field, value)

@@ -184,7 +184,10 @@ const Portfolio = () => {
         <Achievements achievementsData={data.achievementsData} />
         <Contact personalInfo={data.personalInfo} />
       </main>
-      <Footer personalInfo={data.personalInfo} />
+      <Footer
+        personalInfo={data.personalInfo}
+        socialLinksData={data.socialLinksData}
+      />
     </div>
   );
 };

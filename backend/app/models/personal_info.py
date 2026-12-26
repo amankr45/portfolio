@@ -5,6 +5,7 @@ Stores the portfolio owner's personal information.
 """
 
 from sqlalchemy import (
+    JSON,
     String,
     Text,
 )
@@ -79,4 +80,22 @@ class PersonalInfo(Base):
         String(50),
         nullable=False,
         index=True,
+    )
+
+    about_bio: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        default=None,
+    )
+
+    about_highlights: Mapped[list[dict[str, str]] | None] = mapped_column(
+        JSON,
+        nullable=True,
+        default=None,
+    )
+
+    hero_metrics: Mapped[list[dict[str, str]] | None] = mapped_column(
+        JSON,
+        nullable=True,
+        default=None,
     )
